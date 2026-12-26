@@ -42,12 +42,7 @@
       background: #120f0d;
       margin-bottom: 10px;
     }
-    .area-preview img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .area-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .area-caption {
       position: absolute;
       left: 0; right: 0; bottom: 0;
@@ -58,6 +53,24 @@
       justify-content: space-between;
       gap: 8px;
     }
+    .drop-list {
+      margin-top: 10px;
+      background: #120f0d;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.82rem;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .drop-item { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid #241d19; }
+    .drop-item:last-child { border-bottom: none; }
+    .rar-comum { color: #b8afa6; }
+    .rar-magico { color: #60a5fa; }
+    .rar-raro { color: #facc15; }
+    .rar-epico { color: #c084fc; }
+    .rar-lendario { color: #fb923c; }
+    .rar-ancestral { color: #f87171; font-weight: bold; }
   </style>
 </head>
 <body>
@@ -137,9 +150,10 @@
       </div>
 
       <button id="btnStart" onclick="startFarm()">Iniciar Caçada (Farm Auto)</button>
-      <button id="btnClaim" class="gold hidden" onclick="claimFarm()">Coletar Recompensas</button>
+      <button id="btnClaim" class="gold hidden" onclick="claimFarm()">Coletar Drops</button>
       <button id="btnStop" class="secondary hidden" onclick="stopFarm()">Parar Caçada</button>
       <p id="gameMsg" class="log"></p>
+      <div id="dropBox" class="drop-list hidden"></div>
     </div>
   </div>
 
@@ -431,6 +445,7 @@
         const data = await api('/api/farm/start', 'POST');
         character = data.character;
         document.getElementById('gameMsg').textContent = 'Caçada iniciada!';
+        document.getElementById('dropBox').classList.add('hidden');
         renderCharacter();
       } catch (e) { document.getElementById('gameMsg').textContent = e.message; }
     }
@@ -440,7 +455,20 @@
         const data = await api('/api/farm/claim', 'POST');
         character = data.character;
         const r = data.rewards;
-        document.getElementById('gameMsg').textContent = `+${r.gold} Ouro | +${r.xp} XP | +${r.essences} Essências (${r.seconds}s)`;
+        document.getElementById('gameMsg').textContent =
+          `${r.mob} (${r.difficulty}): +${r.gold} Ouro (${r.goldDrops} drops) | +${r.xp} XP | +${r.essences} Essências (${r.rolls} rolagens)`;
+
+        const dropBox = document.getElementById('dropBox');
+        if (Array.isArray(r.items) && r.items.length > 0) {
+          dropBox.innerHTML = r.items.map(item =>
+            `<div class="drop-item"><span class="rar-${item.rarity}">${item.name}</span><span class="rar-${item.rarity}">${item.rarity.toUpperCase()}</span></div>`
+          ).join('');
+          dropBox.classList.remove('hidden');
+        } else {
+          dropBox.innerHTML = '<div class="drop-item"><span>Nenhum item dropado desta vez.</span></div>';
+          dropBox.classList.remove('hidden');
+        }
+
         renderSelectors();
         renderCharacter();
       } catch (e) { document.getElementById('gameMsg').textContent = e.message; }
