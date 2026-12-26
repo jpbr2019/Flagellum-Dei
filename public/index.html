@@ -237,6 +237,10 @@
         gameAreas = cfg.areas || [];
         gameDifficulties = cfg.difficulties || [];
 
+        if (!window.supabase || !window.supabase.createClient) {
+          throw new Error('SDK do Supabase não carregou.');
+        }
+
         supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
         document.getElementById('classSelect').innerHTML =
           (cfg.classes || []).map(c => `<option value="${c}">${c}</option>`).join('');
@@ -246,7 +250,11 @@
           session = data.session;
           await loadCharacter();
         }
-      } catch (e) { showFatal(e.message); }
+      } catch (e) {
+        showFatal(e.message);
+        const authMsg = document.getElementById('authMsg');
+        if (authMsg) authMsg.textContent = 'Erro ao iniciar: ' + (e.message || e);
+      }
     }
 
     async function api(path, method = 'GET', body = null) {
@@ -263,18 +271,56 @@
 
     async function login() {
       clearFatal();
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value;
       const msg = document.getElementById('authMsg');
-      msg.textContent = 'Entrando...';
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) { msg.textContent = error.message; return; }
-      session = data.session;
-      await loadCharacter();
+      try {
+        if (!supabaseClient) {
+          msg.textContent = 'Reconectando ao servidor...';
+          await init();
+          if (!supabaseClient) throw new Error('Falha ao inicializar Supabase.');
+        }
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        msg.textContent = 'Entrando...';
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) { msg.textContent = error.message; return; }
+        session = data.session;
+        await loadCharacter();
+      } catch (e) {
+        msg.textContent = 'Erro: ' + (e.message || e);
+      }
     }
 
     async function signup() {
       clearFatal();
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value;
-      const msg = document.get
+      const msg = document.getElementById('authMsg');
+      try {
+        if (!supabaseClient) {
+          msg.textContent = 'Reconectando ao servidor...';
+          await init();
+          if (!supabaseClient) throw new Error('Falha ao inicializar Supabase.');
+        }
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        msg.textContent = 'Criando conta...';
+        const { data, error } = await supabaseClient.auth.signUp({ email, password });
+        if (error) { msg.textContent = error.message; return; }
+        session = data.session;
+        if (session) await loadCharacter();
+        else msg.textContent = 'Conta criada! Confirme o e-mail ou clique em Entrar.';
+      } catch (e) {
+        msg.textContent = 'Erro: ' + (e.message || e);
+      }
+    }
+
+    async function logout() {
+      clearFatal();
+      if (supabaseClient) await supabaseClient.auth.signOut();
+      session = null; character = null;
+      clearInterval(timerInterval);
+      document.getElementById('authSection').classList.remove('hidden');
+      document.getElementById('createSection').classList.add('hidden');
+      document.getElementById('gameSection').classList.add('hidden');
+    }
+
+    async function loadCharacter() {
+      try
