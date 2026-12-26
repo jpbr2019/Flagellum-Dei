@@ -38,7 +38,6 @@ const CLASSES = [
   'Tempestário'
 ];
 
-
 const DIFFICULTIES = [
   { key: 'normal', name: 'Normal', reqMult: 1, rewardMult: 1, requires: null },
   { key: 'pesadelo', name: 'Pesadelo', reqMult: 2, rewardMult: 2, requires: 'normal' },
@@ -191,9 +190,17 @@ function normalizeInventory(raw) {
     }));
 }
 
-function isMissingInventoryColumnError(error) {
+function isMissingOptionalColumnError(error) {
   const msg = String(error?.message || '').toLowerCase();
-  return msg.includes('inventory') && (msg.includes('column') || msg.includes('schema cache'));
+  return (
+    msg.includes('column') ||
+    msg.includes('schema cache')
+  ) && (
+    msg.includes('inventory') ||
+    msg.includes('name') ||
+    msg.includes('gender') ||
+    msg.includes('appearance')
+  );
 }
 
 function rollMobDrops(areaId, diffKey, seconds) {
@@ -201,7 +208,6 @@ function rollMobDrops(areaId, diffKey, seconds) {
   const diff = DIFFICULTIES.find((d) => d.key === diffKey) || DIFFICULTIES[0];
   const qual = DIFFICULTY_QUALITY[diffKey] || DIFFICULTY_QUALITY.normal;
 
-  // 1 rolagem de drop a cada 10s (mín. 1, máx. 360 por coleta para evitar exploit/lag)
   const rolls = Math.max(1, Math.min(360, Math.floor(seconds / 10)));
 
   let gold = 0;
@@ -211,20 +217,17 @@ function rollMobDrops(areaId, diffKey, seconds) {
   const nowIso = new Date().toISOString();
 
   for (let i = 0; i < rolls; i++) {
-    // Drop de Ouro
     if (Math.random() < Math.min(0.98, table.goldChance + qual.dropChanceBonus)) {
       const baseGold = randomInt(table.goldMin, table.goldMax);
       gold += Math.round(baseGold * qual.goldDropMult);
       goldDrops += 1;
     }
 
-    // Drop de Essência Demoníaca
     if (Math.random() < Math.min(0.90, table.essenceChance + qual.dropChanceBonus * 0.6)) {
       const qty = randomInt(table.essenceMin, table.essenceMax);
       essences += Math.max(1, Math.round(qty * (1 + (diff.rewardMult - 1) * 0.25)));
     }
 
-    // Drop de Item/Relíquia do mob específico
     if (Math.random() < Math.min(0.75, table.itemChance + qual.dropChanceBonus * 0.5)) {
       const rarity = rollRarity(diffKey);
       const name = table.itemPool[randomInt(0, table.itemPool.length - 1)];
@@ -356,7 +359,7 @@ app.post('/api/inventory/sell', requireAuth, async (req, res) => {
 });
 
 app.post('/api/character/create', requireAuth, async (req, res) => {
-  const { className } = req.body || {};
+  const { className, name, gender, appearance } = req.body || {};
   if (!CLASSES.includes(className)) return res.status(400).json({ error: 'Classe inválida.' });
 
   const { data: existing } = await supabaseAdmin
@@ -366,6 +369,10 @@ app.post('/api/character/create', requireAuth, async (req, res) => {
     .maybeSingle();
 
   if (existing) return res.status(409).json({ error: 'Você já possui um personagem.' });
+
+  const cleanName = String(name || '').trim().slice(0, 20) || null;
+  const cleanGender = gender === 'Feminino' ? 'Feminino' : 'Masculino';
+  const cleanAppearance = appearance && typeof appearance === 'object' ? appearance : {};
 
   const basePayload = {
     id: req.user.id,
@@ -381,13 +388,29 @@ app.post('/api/character/create', requireAuth, async (req, res) => {
     last_claim_at: null
   };
 
+  const fullPayload = {
+    ...basePayload,
+    name: cleanName,
+    gender: cleanGender,
+    appearance: cleanAppearance,
+    inventory: []
+  };
+
   let { data, error } = await supabaseAdmin
     .from('characters')
-    .insert({ ...basePayload, inventory: [] })
+    .insert(fullPayload)
     .select('*')
     .single();
 
-  if (error && isMissingInventoryColumnError(error)) {
+  if (error && isMissingOptionalColumnError(error)) {
+    ({ data, error } = await supabaseAdmin
+      .from('characters')
+      .insert({ ...basePayload, inventory: [] })
+      .select('*')
+      .single());
+  }
+
+  if (error && isMissingOptionalColumnError(error)) {
     ({ data, error } = await supabaseAdmin
       .from('characters')
       .insert(basePayload)
@@ -476,10 +499,7 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
   const area = AREAS.find((a) => a.id === char.current_area) || AREAS[0];
   const diff = DIFFICULTIES.find((d) => d.key === char.difficulty) || DIFFICULTIES[0];
 
-  // Ouro, Essências e Itens vêm exclusivamente da tabela de drops do mob
   const dropResult = rollMobDrops(area.id, diff.key, elapsedSeconds);
-
-  // XP escala por tempo, nível base da área e dificuldade
   const xpGained = Math.max(1, Math.floor((elapsedSeconds / 10) * (10 + area.minLevel * 2) * diff.rewardMult));
 
   let newLevel = char.level;
@@ -489,7 +509,6 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
     newLevel += 1;
   }
 
-  // Libera dificuldade atual ao concluir o Santuário Profundo (r7) ou alcançar o nível necessário
   const cleared = Array.isArray(char.cleared_difficulties) ? [...char.cleared_difficulties] : [];
   if (area.id === 'r7' && !cleared.includes(diff.key)) {
     cleared.push(diff.key);
@@ -514,7 +533,7 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
     .select('*')
     .single();
 
-  if (error && isMissingInventoryColumnError(error)) {
+  if (error && isMissingOptionalColumnError(error)) {
     ({ data, error } = await supabaseAdmin
       .from('characters')
       .update(baseUpdate)
