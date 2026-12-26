@@ -3,487 +3,701 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Diablo Idle - MVP</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <title>Diablo Idle RPG</title>
   <style>
     :root {
-      --bg: #0f0d0c; --card: #1a1614; --border: #3d2e24;
-      --accent: #c93824; --gold: #e0b354; --text: #e8e0d8; --muted: #9e9186;
+      --bg: #0c0d10;
+      --panel: #15171d;
+      --panel-2: #1c1f28;
+      --border: #2c3140;
+      --text: #eceef4;
+      --muted: #9aa3b8;
+      --accent: #d9483b;
+      --gold: #f0b429;
+      --ok: #2ecc71;
+      --comum: #b8c0cc;
+      --magico: #4da3ff;
+      --raro: #f5d042;
+      --epico: #b86bff;
+      --lendario: #ff7a1a;
+      --ancestral: #ff3b82;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 480px; margin: 0 auto; }
-    h1 { color: var(--accent); text-align: center; font-size: 1.5rem; margin-bottom: 4px; letter-spacing: 1px; }
-    .subtitle { text-align: center; color: var(--muted); font-size: 0.85rem; margin-bottom: 18px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
-    input, select, button { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 1rem; margin-bottom: 10px; }
-    input, select { background: #120f0d; color: var(--text); }
-    button { background: var(--accent); color: #fff; font-weight: bold; border: none; cursor: pointer; }
-    button.secondary { background: #2c2420; border: 1px solid var(--border); color: var(--text); }
-    button.gold { background: var(--gold); color: #1a1207; }
-    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .stat-box { background: #120f0d; border: 1px solid var(--border); padding: 10px; border-radius: 8px; text-align: center; }
-    .stat-label { font-size: 0.75rem; color: var(--muted); }
-    .stat-val { font-size: 1.1rem; font-weight: bold; margin-top: 2px; }
-    .gold-text { color: var(--gold); }
-    .bar-wrap { background: #120f0d; border-radius: 6px; height: 12px; overflow: hidden; margin-top: 6px; border: 1px solid var(--border); }
-    .bar-fill { background: var(--accent); height: 100%; width: 0%; transition: width 0.3s; }
-    .log { font-size: 0.85rem; color: var(--muted); text-align: center; min-height: 20px; margin-top: 6px; word-break: break-word; }
-    .err-box { border-color: #c93824; color: #ff9b8a; }
-    .hidden { display: none; }
-    .row { display: flex; gap: 8px; }
-    .area-preview {
-      position: relative;
-      width: 100%;
-      height: 150px;
-      border-radius: 8px;
-      overflow: hidden;
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand { font-weight: 700; letter-spacing: 0.4px; font-size: 1.05rem; }
+    .hud-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .pill {
+      background: var(--panel-2);
       border: 1px solid var(--border);
-      background: #120f0d;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .pill.gold { color: var(--gold); font-weight: 600; }
+
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { border-color: #555e78; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+    button.gold-btn { background: #8f6308; border-color: var(--gold); color: #fff7db; font-weight: 600; }
+
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
       margin-bottom: 10px;
     }
-    .area-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .area-caption {
-      position: absolute;
-      left: 0; right: 0; bottom: 0;
-      padding: 8px 10px;
-      background: linear-gradient(transparent, rgba(10, 8, 7, 0.92));
-      font-size: 0.85rem;
+
+    .area-preview {
+      width: 100%;
+      height: 150px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #101218;
+      margin-bottom: 12px;
+    }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+
+    .log {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      max-height: 260px;
+      overflow-y: auto;
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+    .log-entry { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .log-entry:last-child { border-bottom: none; }
+
+    .rarity-comum { color: var(--comum); }
+    .rarity-magico { color: var(--magico); }
+    .rarity-raro { color: var(--raro); }
+    .rarity-epico { color: var(--epico); }
+    .rarity-lendario { color: var(--lendario); }
+    .rarity-ancestral { color: var(--ancestral); }
+
+    /* Modal da Bolsa */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 660px;
+      max-height: 85vh;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
       display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header, .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-footer { border-bottom: none; border-top: 1px solid var(--border); }
+
+    .bag-list {
+      list-style: none;
+      margin: 0;
+      padding: 12px 16px;
+      overflow-y: auto;
+      display: grid;
       gap: 8px;
     }
-    .drop-list {
-      margin-top: 10px;
-      background: #120f0d;
+
+    .bag-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 0.82rem;
-      max-height: 180px;
-      overflow-y: auto;
     }
-    .drop-item { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid #241d19; }
-    .drop-item:last-child { border-bottom: none; }
-    .rar-comum { color: #b8afa6; }
-    .rar-magico { color: #60a5fa; }
-    .rar-raro { color: #facc15; }
-    .rar-epico { color: #c084fc; }
-    .rar-lendario { color: #fb923c; }
-    .rar-ancestral { color: #f87171; font-weight: bold; }
+    .bag-item label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      color: var(--text);
+      cursor: pointer;
+      flex: 1;
+    }
+    .bag-item input[type="checkbox"] { width: auto; margin: 0; }
+    .bag-meta { font-size: 0.8rem; color: var(--muted); }
+    .bag-price { color: var(--gold); font-weight: 600; white-space: nowrap; }
+
+    .status-msg { font-size: 0.88rem; color: var(--muted); }
+    .status-msg.err { color: #ff6b6b; }
+    .status-msg.ok { color: var(--ok); }
   </style>
 </head>
 <body>
-  <h1>DIABLO IDLE</h1>
-  <p class="subtitle">Santuário • Economia RMT Server-Side</p>
-
-  <div id="fatalBox" class="card err-box hidden">
-    <strong>Erro na interface:</strong>
-    <p id="fatalMsg" class="log" style="text-align:left;"></p>
-    <button class="secondary" onclick="logout()">Voltar para o Login</button>
-  </div>
-
-  <div id="authSection" class="card">
-    <label>E-mail</label>
-    <input type="email" id="email" placeholder="seu@email.com" />
-    <label>Senha</label>
-    <input type="password" id="password" placeholder="Mínimo 6 caracteres" />
-    <div class="row">
-      <button onclick="login()">Entrar</button>
-      <button class="secondary" onclick="signup()">Criar Conta</button>
+  <header>
+    <div class="brand">Diablo Idle RPG</div>
+    <div class="hud-group" id="hud" style="display:none;">
+      <span class="pill" id="hud-class">Classe: -</span>
+      <span class="pill" id="hud-level">Nv. 1 (0 XP)</span>
+      <span class="pill gold" id="hud-gold">0 Ouro</span>
+      <span class="pill" id="hud-essences">0 Essências</span>
+      <button id="btn-bag" type="button">Bolsa (<span id="bag-count">0</span>)</button>
+      <button id="btn-logout" type="button">Sair</button>
     </div>
-    <p id="authMsg" class="log"></p>
-  </div>
+  </header>
 
-  <div id="createSection" class="card hidden">
-    <label>Escolha sua Classe</label>
-    <select id="classSelect"></select>
-    <button class="gold" onclick="createCharacter()">Iniciar Jornada</button>
-    <button class="secondary" onclick="logout()">Sair</button>
-    <p id="createMsg" class="log"></p>
-  </div>
+  <main>
+    <!-- Tela de Auth -->
+    <section class="card" id="auth-section" style="max-width:440px; margin: 24px auto; width:100%;">
+      <h2 style="margin-top:0;">Entrar / Criar Conta</h2>
+      <label for="auth-email">E-mail</label>
+      <input id="auth-email" type="email" placeholder="seu@email.com" autocomplete="email" />
+      <label for="auth-password">Senha</label>
+      <input id="auth-password" type="password" placeholder="********" autocomplete="current-password" />
+      <div class="actions">
+        <button id="btn-login" class="primary" type="button">Entrar</button>
+        <button id="btn-signup" type="button">Cadastrar</button>
+      </div>
+      <p class="status-msg" id="auth-msg"></p>
+    </section>
 
-  <div id="gameSection" class="hidden">
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <!-- Criação de Personagem -->
+    <section class="card" id="create-section" style="display:none; max-width:480px; margin: 12px auto; width:100%;">
+      <h2 style="margin-top:0;">Criar Personagem</h2>
+      <label for="class-select">Escolha a classe</label>
+      <select id="class-select"></select>
+      <button id="btn-create-char" class="primary" type="button">Criar Personagem</button>
+      <p class="status-msg" id="create-msg"></p>
+    </section>
+
+    <!-- Painel Principal do Jogo -->
+    <section id="game-section" style="display:none;" class="grid-2">
+      <div class="card">
+        <h2 style="margin-top:0;">Área &amp; Caçada</h2>
+
+        <div class="area-preview" id="area-preview"></div>
+
+        <label for="area-select">Área (33 regiões)</label>
+        <select id="area-select"></select>
+
+        <label for="difficulty-select">Dificuldade</label>
+        <select id="difficulty-select"></select>
+
+        <div class="status-msg" id="area-req-msg"></div>
+
+        <div class="actions">
+          <button id="btn-select-area" type="button">Viajar / Aplicar</button>
+          <button id="btn-farm-start" class="primary" type="button">Iniciar Caçada</button>
+          <button id="btn-farm-claim" class="gold-btn" type="button">Coletar Drops</button>
+          <button id="btn-farm-stop" type="button">Parar</button>
+        </div>
+
+        <p class="status-msg" id="farm-status" style="margin-top:10px;"></p>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;">Registro de Drops</h2>
+        <div class="log" id="drop-log">
+          <div class="log-entry status-msg">Inicie uma caçada e aguarde ao menos 10s para coletar drops.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal da Bolsa -->
+  <div class="modal-backdrop" id="bag-modal" role="dialog" aria-modal="true" aria-labelledby="bag-title">
+    <div class="modal">
+      <div class="modal-header">
         <div>
-          <strong id="charClass" style="font-size:1.1rem;">-</strong>
-          <div style="font-size:0.8rem; color:var(--muted);">Nível <span id="charLevel">1</span></div>
+          <strong id="bag-title">Bolsa</strong>
+          <span class="bag-meta" id="bag-subtitle">0 itens</span>
         </div>
-        <button class="secondary" style="width:auto; padding:6px 12px; margin:0; font-size:0.8rem;" onclick="logout()">Sair</button>
-      </div>
-      <div class="stat-label">XP: <span id="charXp">0</span> / <span id="charXpMax">100</span></div>
-      <div class="bar-wrap"><div id="xpBar" class="bar-fill"></div></div>
-    </div>
-
-    <div class="card">
-      <label>Dificuldade</label>
-      <select id="diffSelect" onchange="syncAreaOptions()"></select>
-      <label>Área</label>
-      <select id="areaSelect" onchange="updateAreaPreview(this.value)"></select>
-      <div class="area-preview">
-        <img id="areaImg" src="" alt="Mapa da área" />
-        <div class="area-caption">
-          <strong id="areaImgTitle">Catedral - Andar 1</strong>
-          <span id="areaImgMob" style="color:var(--gold);">Zumbis</span>
-        </div>
-      </div>
-      <button class="secondary" onclick="selectArea()">Viajar para Área / Dificuldade</button>
-      <p id="areaMsg" class="log"></p>
-    </div>
-
-    <div class="card">
-      <div class="stats">
-        <div class="stat-box">
-          <div class="stat-label">Ouro</div>
-          <div class="stat-val gold-text" id="charGold">0</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">Essências Demoníacas</div>
-          <div class="stat-val" id="charEssences">0</div>
+        <div class="actions" style="margin:0;">
+          <button id="bag-select-all" type="button">Selecionar tudo</button>
+          <button id="bag-clear-sel" type="button">Limpar</button>
+          <button id="bag-close" type="button">Fechar</button>
         </div>
       </div>
 
-      <div style="text-align:center; font-size:0.9rem; margin-bottom:10px;">
-        Status: <strong id="farmStatus" style="color:var(--muted);">Descansando</strong><br/>
-        <span id="farmTimer" style="font-size:0.8rem; color:var(--muted);"></span>
-      </div>
+      <ul class="bag-list" id="bag-list"></ul>
 
-      <button id="btnStart" onclick="startFarm()">Iniciar Caçada (Farm Auto)</button>
-      <button id="btnClaim" class="gold hidden" onclick="claimFarm()">Coletar Drops</button>
-      <button id="btnStop" class="secondary hidden" onclick="stopFarm()">Parar Caçada</button>
-      <p id="gameMsg" class="log"></p>
-      <div id="dropBox" class="drop-list hidden"></div>
+      <div class="modal-footer">
+        <div>
+          <span class="status-msg" id="bag-warning"></span><br />
+          <span>Total selecionado: <strong class="rarity-raro" id="bag-selected-gold">0</strong> ouro</span>
+        </div>
+        <button id="bag-sell" class="gold-btn" type="button" disabled>Vender selecionados</button>
+      </div>
     </div>
   </div>
 
-  <script>
-    let supabaseClient = null, session = null, character = null, timerInterval = null;
-    let gameAreas = [], gameDifficulties = [];
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    function showFatal(msg) {
-      document.getElementById('fatalBox').classList.remove('hidden');
-      document.getElementById('fatalMsg').textContent = msg;
+    const state = {
+      config: null,
+      supabase: null,
+      session: null,
+      character: null,
+      bagItems: [],
+      selectedIds: new Set(),
+      timerId: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function setMsg(id, text, type = '') {
+      const el = $(id);
+      el.textContent = text || '';
+      el.className = `status-msg ${type}`.trim();
     }
-    function clearFatal() {
-      document.getElementById('fatalBox').classList.add('hidden');
-      document.getElementById('fatalMsg').textContent = '';
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
     }
 
-    async function parseJsonSafe(res) {
-      const text = await res.text();
-      try { return JSON.parse(text); } catch { return { error: text || `HTTP ${res.status}` }; }
-    }
-
-    function buildAreaPlaceholder(area) {
-      const id = area.id || 'f1';
-      let palette = ['#261d19', '#8c3b2b', '#e0b354'];
-
-      if (id.startsWith('f')) {
-        const floor = Number(id.slice(1)) || 1;
-        if (floor <= 4) palette = ['#1d1a19', '#6e5b4f', '#c9b79c'];
-        else if (floor <= 8) palette = ['#161b18', '#3c5245', '#9ab8a3'];
-        else if (floor <= 12) palette = ['#1f1512', '#7a331e', '#f08a4b'];
-        else palette = ['#240c0c', '#9e1b1b', '#ff5938'];
-      } else if (id === 'a2_c' || id === 'a2_n' || id === 'r3' || id === 'r4') {
-        palette = ['#2b2012', '#9c6b2f', '#f2c97d'];
-      } else if (id === 'a3_c' || id === 'r2' || id === 'r5' || id === 'r6') {
-        palette = ['#102118', '#255c3d', '#68d391'];
-      } else if (id === 'a4_n') {
-        palette = ['#1d2436', '#4c6ea8', '#dce8ff'];
-      } else if (id === 'r1' || id === 'a5_c') {
-        palette = ['#172029', '#456982', '#cfe8f7'];
-      } else {
-        palette = ['#1e141c', '#6e3452', '#e598b5'];
-      }
-
-      const [bg, mid, accent] = palette;
-      const label = (area.name || id).replace(/[<>&"]/g, '');
-      const sub = (area.mob || '').replace(/[<>&"]/g, '');
-
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="600" height="240" viewBox="0 0 600 240">
-          <defs>
-            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="${bg}"/>
-              <stop offset="60%" stop-color="${mid}"/>
-              <stop offset="100%" stop-color="#0d0b0a"/>
-            </linearGradient>
-          </defs>
-          <rect width="600" height="240" fill="url(#g)"/>
-          <circle cx="490" cy="55" r="95" fill="${accent}" opacity="0.14"/>
-          <circle cx="110" cy="210" r="120" fill="${accent}" opacity="0.09"/>
-          <path d="M0 175 Q150 120 300 170 T600 155 L600 240 L0 240 Z" fill="#0d0b0a" opacity="0.55"/>
-          <text x="24" y="42" fill="${accent}" font-family="system-ui,sans-serif" font-size="16" font-weight="700" opacity="0.9">${id.toUpperCase()}</text>
-          <text x="24" y="118" fill="#f5efe6" font-family="system-ui,sans-serif" font-size="28" font-weight="700">${label}</text>
-          <text x="24" y="148" fill="${accent}" font-family="system-ui,sans-serif" font-size="17">${sub}</text>
+    function renderAreaSvg(area) {
+      const colors = ['#3b1d24', '#1d2b3b', '#2b1d3b', '#3b2b1d', '#1d3b2e'];
+      const hash = [...(area?.id || 'f1')].reduce((a, c) => a + c.charCodeAt(0), 0);
+      const bg = colors[hash % colors.length];
+      $('area-preview').innerHTML = `
+        <svg viewBox="0 0 600 180" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <rect width="600" height="180" fill="${bg}" />
+          <circle cx="510" cy="40" r="70" fill="rgba(255,255,255,0.05)" />
+          <polygon points="0,180 120,90 240,150 380,75 600,180" fill="rgba(0,0,0,0.35)" />
+          <text x="24" y="62" fill="#f5f7fc" font-size="26" font-weight="700">${escapeHtml(area?.name || 'Área')}</text>
+          <text x="24" y="96" fill="#d3dae8" font-size="16">Inimigo: ${escapeHtml(area?.mob || '-')} · Base Nv. ${area?.minLevel ?? 1}</text>
+          <text x="24" y="148" fill="#f0b429" font-size="14">ID: ${escapeHtml((area?.id || '').toUpperCase())}</text>
         </svg>
-      `.trim();
-
-      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      `;
     }
 
-    function updateAreaPreview(areaId = null) {
-      const selectedId = areaId || document.getElementById('areaSelect').value || character?.current_area || 'f1';
-      const area = gameAreas.find(a => a.id === selectedId) || {
-        id: 'f1', name: 'Catedral - Andar 1', mob: 'Zumbis'
-      };
-
-      const img = document.getElementById('areaImg');
-      const fallback = buildAreaPlaceholder(area);
-      const realUrl = area.image || `/images/areas/${area.id}.jpg`;
-
-      img.onerror = () => {
-        img.onerror = null;
-        img.src = fallback;
-      };
-      img.src = realUrl;
-
-      document.getElementById('areaImgTitle').textContent = area.name;
-      document.getElementById('areaImgMob').textContent = area.mob || 'Monstros';
-    }
-
-    async function init() {
-      try {
-        const res = await fetch('/api/config');
-        const cfg = await parseJsonSafe(res);
-        if (!res.ok) throw new Error(cfg.error || 'Falha em /api/config');
-        gameAreas = cfg.areas || [];
-        gameDifficulties = cfg.difficulties || [];
-
-        if (!window.supabase || !window.supabase.createClient) {
-          throw new Error('SDK do Supabase não carregou.');
-        }
-
-        supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
-        document.getElementById('classSelect').innerHTML =
-          (cfg.classes || []).map(c => `<option value="${c}">${c}</option>`).join('');
-
-        const { data } = await supabaseClient.auth.getSession();
-        if (data.session) {
-          session = data.session;
-          await loadCharacter();
-        }
-      } catch (e) {
-        showFatal(e.message);
-        const authMsg = document.getElementById('authMsg');
-        if (authMsg) authMsg.textContent = 'Erro ao iniciar: ' + (e.message || e);
+    async function api(url, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (state.session?.access_token) {
+        headers.Authorization = `Bearer ${state.session.access_token}`;
       }
-    }
-
-    async function api(path, method = 'GET', body = null) {
-      const opts = {
-        method,
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` }
-      };
-      if (body) opts.body = JSON.stringify(body);
-      const res = await fetch(path, opts);
-      const data = await parseJsonSafe(res);
-      if (!res.ok) throw new Error(data.error || 'Erro na requisição');
+      if (options.body && !headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Erro HTTP ${res.status}`);
       return data;
     }
 
-    async function login() {
-      clearFatal();
-      const msg = document.getElementById('authMsg');
-      try {
-        if (!supabaseClient) {
-          msg.textContent = 'Reconectando ao servidor...';
-          await init();
-          if (!supabaseClient) throw new Error('Falha ao inicializar Supabase.');
-        }
-        const email = document.getElementById('email').value.trim();
-        const password = document.getElementById('password').value;
-        msg.textContent = 'Entrando...';
-        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (error) { msg.textContent = error.message; return; }
-        session = data.session;
-        await loadCharacter();
-      } catch (e) {
-        msg.textContent = 'Erro: ' + (e.message || e);
+    function updateHud() {
+      const c = state.character;
+      if (!c) {
+        $('hud').style.display = 'none';
+        return;
       }
+      $('hud').style.display = 'flex';
+      $('hud-class').textContent = `Classe: ${c.class_name}`;
+      $('hud-level').textContent = `Nv. ${c.level} (${c.xp} XP)`;
+      $('hud-gold').textContent = `${Number(c.gold || 0).toLocaleString('pt-BR')} Ouro`;
+      $('hud-essences').textContent = `${Number(c.essences || 0).toLocaleString('pt-BR')} Essências`;
+      $('bag-count').textContent = state.bagItems.length;
     }
 
-    async function signup() {
-      clearFatal();
-      const msg = document.getElementById('authMsg');
-      try {
-        if (!supabaseClient) {
-          msg.textContent = 'Reconectando ao servidor...';
-          await init();
-          if (!supabaseClient) throw new Error('Falha ao inicializar Supabase.');
-        }
-        const email = document.getElementById('email').value.trim();
-        const password = document.getElementById('password').value;
-        msg.textContent = 'Criando conta...';
-        const { data, error } = await supabaseClient.auth.signUp({ email, password });
-        if (error) { msg.textContent = error.message; return; }
-        session = data.session;
-        if (session) await loadCharacter();
-        else msg.textContent = 'Conta criada! Confirme o e-mail ou clique em Entrar.';
-      } catch (e) {
-        msg.textContent = 'Erro: ' + (e.message || e);
-      }
+    function updateAreaReqLabel() {
+      const area = state.config?.areas?.find((a) => a.id === $('area-select').value);
+      const diff = state.config?.difficulties?.find((d) => d.key === $('difficulty-select').value);
+      renderAreaSvg(area);
+      if (!area || !diff) return;
+      const reqLv = area.minLevel * diff.reqMult;
+      const charLv = state.character?.level ?? 1;
+      const ok = charLv >= reqLv;
+      setMsg(
+        'area-req-msg',
+        `Requisito: Nv. ${reqLv} (${diff.reqMult}x) · Seu nível: ${charLv} ${ok ? '✓' : '✕'}`,
+        ok ? 'ok' : 'err'
+      );
     }
 
-    async function logout() {
-      clearFatal();
-      if (supabaseClient) await supabaseClient.auth.signOut();
-      session = null; character = null;
-      clearInterval(timerInterval);
-      document.getElementById('authSection').classList.remove('hidden');
-      document.getElementById('createSection').classList.add('hidden');
-      document.getElementById('gameSection').classList.add('hidden');
+    function updateFarmStatus() {
+      const c = state.character;
+      if (!c) return;
+      if (!c.is_farming || !c.last_claim_at) {
+        setMsg('farm-status', 'Status: Parado.');
+        $('btn-farm-claim').disabled = true;
+        return;
+      }
+      const elapsed = Math.max(0, Math.floor((Date.now() - new Date(c.last_claim_at).getTime()) / 1000));
+      const canClaim = elapsed >= 10;
+      $('btn-farm-claim').disabled = !canClaim;
+      setMsg(
+        'farm-status',
+        `Caçando em ${c.current_area.toUpperCase()} (${c.difficulty}) · Tempo: ${elapsed}s ${canClaim ? '(Pronto para coletar!)' : '(Aguarde 10s)'}`,
+        canClaim ? 'ok' : ''
+      );
+    }
+
+    function appendLog(html) {
+      const log = $('drop-log');
+      const div = document.createElement('div');
+      div.className = 'log-entry';
+      div.innerHTML = html;
+      log.prepend(div);
+    }
+
+    function renderBag() {
+      const items = state.bagItems || [];
+      $('bag-count').textContent = items.length;
+      $('bag-subtitle').textContent = `${items.length} ${items.length === 1 ? 'item' : 'itens'} na bolsa`;
+
+      const list = $('bag-list');
+      list.innerHTML = '';
+
+      if (!items.length) {
+        list.innerHTML = '<li class="status-msg" style="padding:16px; text-align:center;">Sua bolsa está vazia.</li>';
+        $('bag-selected-gold').textContent = '0';
+        $('bag-sell').disabled = true;
+        return;
+      }
+
+      let totalSelectedGold = 0;
+      for (const item of items) {
+        const checked = state.selectedIds.has(item.id);
+        const value = Number(item.value) || 0;
+        if (checked) totalSelectedGold += value;
+
+        const li = document.createElement('li');
+        li.className = 'bag-item';
+        li.innerHTML = `
+          <label>
+            <input type="checkbox" data-id="${escapeHtml(item.id)}" ${checked ? 'checked' : ''} />
+            <div>
+              <div class="rarity-${escapeHtml(item.rarity || 'comum')}"><strong>${escapeHtml(item.name)}</strong> [${escapeHtml(item.rarity || 'comum')}]</div>
+              <div class="bag-meta">Mob: ${escapeHtml(item.mob || '-')} · Área: ${escapeHtml((item.areaId || '').toUpperCase())} · ${escapeHtml(item.difficulty || 'normal')}</div>
+            </div>
+          </label>
+          <span class="bag-price">+${value.toLocaleString('pt-BR')} ouro</span>
+        `;
+        list.appendChild(li);
+      }
+
+      $('bag-selected-gold').textContent = totalSelectedGold.toLocaleString('pt-BR');
+      $('bag-sell').disabled = state.selectedIds.size === 0;
+    }
+
+    async function openBag() {
+      $('bag-modal').classList.add('open');
+      setMsg('bag-warning', 'Carregando bolsa...');
+      try {
+        const data = await api('/api/inventory');
+        state.bagItems = Array.isArray(data.inventory) ? data.inventory : [];
+        state.selectedIds = new Set([...state.selectedIds].filter((id) => state.bagItems.some((i) => i.id === id)));
+        setMsg('bag-warning', data.columnMissing ? 'Atenção: adicione a coluna inventory (jsonb) no Supabase para persistir.' : '');
+        updateHud();
+        renderBag();
+      } catch (err) {
+        setMsg('bag-warning', err.message, 'err');
+      }
     }
 
     async function loadCharacter() {
-      try {
-        const data = await api('/api/character');
-        document.getElementById('authSection').classList.add('hidden');
-        if (!data.character) {
-          document.getElementById('createSection').classList.remove('hidden');
-          document.getElementById('gameSection').classList.add('hidden');
-        } else {
-          character = data.character;
-          document.getElementById('createSection').classList.add('hidden');
-          document.getElementById('gameSection').classList.remove('hidden');
-          renderSelectors();
-          renderCharacter();
-        }
-      } catch (e) {
-        document.getElementById('authSection').classList.remove('hidden');
-        document.getElementById('authMsg').textContent = e.message;
-        showFatal(e.message);
+      const { character } = await api('/api/character');
+      state.character = character;
+      state.bagItems = Array.isArray(character?.inventory) ? character.inventory : [];
+
+      if (!character) {
+        $('create-section').style.display = 'block';
+        $('game-section').style.display = 'none';
+        $('hud').style.display = 'none';
+        return;
       }
+
+      $('create-section').style.display = 'none';
+      $('game-section').style.display = 'grid';
+
+      if ($('area-select').querySelector(`option[value="${character.current_area}"]`)) {
+        $('area-select').value = character.current_area;
+      }
+      if ($('difficulty-select').querySelector(`option[value="${character.difficulty}"]`)) {
+        $('difficulty-select').value = character.difficulty;
+      }
+
+      updateHud();
+      updateAreaReqLabel();
+      updateFarmStatus();
     }
 
-    async function createCharacter() {
-      const className = document.getElementById('classSelect').value;
+    async function init() {
+      state.config = await api('/api/config');
+      state.supabase = createClient(state.config.supabaseUrl, state.config.supabaseAnonKey);
+
+      $('class-select').innerHTML = state.config.classes
+        .map((cls) => `<option value="${escapeHtml(cls)}">${escapeHtml(cls)}</option>`)
+        .join('');
+
+      $('area-select').innerHTML = state.config.areas
+        .map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (Nv. ${a.minLevel})</option>`)
+        .join('');
+
+      $('difficulty-select').innerHTML = state.config.difficulties
+        .map((d) => `<option value="${escapeHtml(d.key)}">${escapeHtml(d.name)} (${d.reqMult}x)</option>`)
+        .join('');
+
+      const { data: { session } } = await state.supabase.auth.getSession();
+      state.session = session;
+      if (session) {
+        $('auth-section').style.display = 'none';
+        await loadCharacter();
+      }
+
+      state.supabase.auth.onAuthStateChange(async (_event, nextSession) => {
+        state.session = nextSession;
+        if (!nextSession) {
+          state.character = null;
+          state.bagItems = [];
+          $('hud').style.display = 'none';
+          $('create-section').style.display = 'none';
+          $('game-section').style.display = 'none';
+          $('auth-section').style.display = 'block';
+        } else {
+          $('auth-section').style.display = 'none';
+          await loadCharacter();
+        }
+      });
+
+      state.timerId = setInterval(updateFarmStatus, 1000);
+    }
+
+    // Auth
+    $('btn-login').addEventListener('click', async () => {
+      setMsg('auth-msg', 'Entrando...');
+      const { error } = await state.supabase.auth.signInWithPassword({
+        email: $('auth-email').value.trim(),
+        password: $('auth-password').value
+      });
+      if (error) setMsg('auth-msg', error.message, 'err');
+      else setMsg('auth-msg', '');
+    });
+
+    $('btn-signup').addEventListener('click', async () => {
+      setMsg('auth-msg', 'Cadastrando...');
+      const { error } = await state.supabase.auth.signUp({
+        email: $('auth-email').value.trim(),
+        password: $('auth-password').value
+      });
+      if (error) setMsg('auth-msg', error.message, 'err');
+      else setMsg('auth-msg', 'Conta criada! Verifique seu e-mail se necessário e entre.', 'ok');
+    });
+
+    $('btn-logout').addEventListener('click', async () => {
+      await state.supabase.auth.signOut();
+    });
+
+    // Personagem
+    $('btn-create-char').addEventListener('click', async () => {
+      setMsg('create-msg', 'Criando...');
       try {
-        const data = await api('/api/character/create', 'POST', { className });
-        character = data.character;
-        document.getElementById('createSection').classList.add('hidden');
-        document.getElementById('gameSection').classList.remove('hidden');
-        renderSelectors();
-        renderCharacter();
-      } catch (e) { document.getElementById('createMsg').textContent = e.message; }
-    }
-
-    function renderSelectors() {
-      const cleared = Array.isArray(character.cleared_difficulties) ? character.cleared_difficulties : [];
-      const diffSel = document.getElementById('diffSelect');
-      diffSel.innerHTML = gameDifficulties.map(d => {
-        const locked = d.requires && !cleared.includes(d.requires);
-        return `<option value="${d.key}" ${locked ? 'disabled' : ''}>${d.name} (${d.reqMult}x req)${locked ? ' 🔒' : ''}</option>`;
-      }).join('');
-      diffSel.value = character.difficulty || 'normal';
-      syncAreaOptions(character.current_area || 'f1');
-    }
-
-    function syncAreaOptions(selectedAreaId = null) {
-      const diffKey = document.getElementById('diffSelect').value || 'normal';
-      const diff = gameDifficulties.find(d => d.key === diffKey) || { reqMult: 1 };
-      const areaSel = document.getElementById('areaSelect');
-      const currentVal = selectedAreaId || areaSel.value || 'f1';
-      areaSel.innerHTML = gameAreas.map(a => {
-        const reqLv = a.minLevel * diff.reqMult;
-        const locked = character.level < reqLv;
-        const mobLabel = a.mob ? ` — ${a.mob}` : '';
-        return `<option value="${a.id}" ${locked ? 'disabled' : ''}>${a.name}${mobLabel} (Nv. ${reqLv})${locked ? ' 🔒' : ''}</option>`;
-      }).join('');
-      areaSel.value = currentVal;
-      updateAreaPreview(currentVal);
-    }
-
-    async function selectArea() {
-      const msg = document.getElementById('areaMsg');
-      try {
-        const data = await api('/api/area/select', 'POST', {
-          areaId: document.getElementById('areaSelect').value,
-          difficulty: document.getElementById('diffSelect').value
+        const data = await api('/api/character/create', {
+          method: 'POST',
+          body: JSON.stringify({ className: $('class-select').value })
         });
-        character = data.character;
-        msg.textContent = 'Área e dificuldade atualizadas!';
-        renderSelectors();
-        renderCharacter();
-      } catch (e) { msg.textContent = e.message; }
-    }
-
-    function renderCharacter() {
-      document.getElementById('charClass').textContent = character.class_name;
-      document.getElementById('charLevel').textContent = character.level;
-      const xpMax = character.level * 100;
-      document.getElementById('charXp').textContent = character.xp;
-      document.getElementById('charXpMax').textContent = xpMax;
-      document.getElementById('xpBar').style.width = `${Math.min(100, (character.xp / xpMax) * 100)}%`;
-      document.getElementById('charGold').textContent = Number(character.gold).toLocaleString('pt-BR');
-      document.getElementById('charEssences').textContent = Number(character.essences).toLocaleString('pt-BR');
-
-      const farming = character.is_farming;
-      const currentAreaObj = gameAreas.find(a => a.id === character.current_area) || { mob: 'Monstros' };
-      document.getElementById('farmStatus').textContent = farming ? `Caçando ${currentAreaObj.mob}...` : 'Descansando';
-      document.getElementById('farmStatus').style.color = farming ? '#4ade80' : '#9e9186';
-      document.getElementById('btnStart').classList.toggle('hidden', farming);
-      document.getElementById('btnClaim').classList.toggle('hidden', !farming);
-      document.getElementById('btnStop').classList.toggle('hidden', !farming);
-
-      clearInterval(timerInterval);
-      if (farming && character.last_claim_at) {
-        const updateTimer = () => {
-          const secs = Math.max(0, Math.floor((Date.now() - new Date(character.last_claim_at).getTime()) / 1000));
-          document.getElementById('farmTimer').textContent = `Tempo acumulado: ${Math.floor(secs / 60)}m ${secs % 60}s`;
-        };
-        updateTimer();
-        timerInterval = setInterval(updateTimer, 1000);
-      } else {
-        document.getElementById('farmTimer').textContent = '';
+        state.character = data.character;
+        state.bagItems = data.character.inventory || [];
+        await loadCharacter();
+      } catch (err) {
+        setMsg('create-msg', err.message, 'err');
       }
-    }
+    });
 
-    async function startFarm() {
-      try {
-        const data = await api('/api/farm/start', 'POST');
-        character = data.character;
-        document.getElementById('gameMsg').textContent = 'Caçada iniciada!';
-        document.getElementById('dropBox').classList.add('hidden');
-        renderCharacter();
-      } catch (e) { document.getElementById('gameMsg').textContent = e.message; }
-    }
+    // Área e Caçada
+    $('area-select').addEventListener('change', updateAreaReqLabel);
+    $('difficulty-select').addEventListener('change', updateAreaReqLabel);
 
-    async function claimFarm() {
+    $('btn-select-area').addEventListener('click', async () => {
       try {
-        const data = await api('/api/farm/claim', 'POST');
-        character = data.character;
+        const data = await api('/api/area/select', {
+          method: 'POST',
+          body: JSON.stringify({
+            areaId: $('area-select').value,
+            difficulty: $('difficulty-select').value
+          })
+        });
+        state.character = data.character;
+        updateHud();
+        updateAreaReqLabel();
+        appendLog(`Viajou para <strong>${escapeHtml(data.character.current_area.toUpperCase())}</strong> (${escapeHtml(data.character.difficulty)}).`);
+      } catch (err) {
+        setMsg('area-req-msg', err.message, 'err');
+      }
+    });
+
+    $('btn-farm-start').addEventListener('click', async () => {
+      try {
+        const data = await api('/api/farm/start', { method: 'POST', body: '{}' });
+        state.character = data.character;
+        updateFarmStatus();
+      } catch (err) {
+        setMsg('farm-status', err.message, 'err');
+      }
+    });
+
+    $('btn-farm-claim').addEventListener('click', async () => {
+      try {
+        const data = await api('/api/farm/claim', { method: 'POST', body: '{}' });
+        state.character = data.character;
+        state.bagItems = data.character.inventory || [];
+        updateHud();
+        updateFarmStatus();
+
         const r = data.rewards;
-        document.getElementById('gameMsg').textContent =
-          `${r.mob} (${r.difficulty}): +${r.gold} Ouro (${r.goldDrops} drops) | +${r.xp} XP | +${r.essences} Essências (${r.rolls} rolagens)`;
+        const itemsText = r.items?.length
+          ? r.items.map((i) => `<span class="rarity-${escapeHtml(i.rarity)}">${escapeHtml(i.name)} (${i.value}g)</span>`).join(', ')
+          : 'nenhum item';
+        appendLog(
+          `Coletou em <strong>${r.seconds}s</strong> (${escapeHtml(r.mob)}): ` +
+          `<span class="rarity-raro">+${r.gold} ouro</span>, +${r.essences} essências, +${r.xp} XP · Itens: ${itemsText}`
+        );
+      } catch (err) {
+        setMsg('farm-status', err.message, 'err');
+      }
+    });
 
-        const dropBox = document.getElementById('dropBox');
-        if (Array.isArray(r.items) && r.items.length > 0) {
-          dropBox.innerHTML = r.items.map(item =>
-            `<div class="drop-item"><span class="rar-${item.rarity}">${item.name}</span><span class="rar-${item.rarity}">${item.rarity.toUpperCase()}</span></div>`
-          ).join('');
-          dropBox.classList.remove('hidden');
-        } else {
-          dropBox.innerHTML = '<div class="drop-item"><span>Nenhum item dropado desta vez.</span></div>';
-          dropBox.classList.remove('hidden');
-        }
-
-        renderSelectors();
-        renderCharacter();
-      } catch (e) { document.getElementById('gameMsg').textContent = e.message; }
-    }
-
-    async function stopFarm() {
+    $('btn-farm-stop').addEventListener('click', async () => {
       try {
-        const data = await api('/api/farm/stop', 'POST');
-        character = data.character;
-        document.getElementById('gameMsg').textContent = 'Você retornou para a cidade.';
-        renderCharacter();
-      } catch (e) { document.getElementById('gameMsg').textContent = e.message; }
-    }
+        const data = await api('/api/farm/stop', { method: 'POST', body: '{}' });
+        state.character = data.character;
+        updateFarmStatus();
+      } catch (err) {
+        setMsg('farm-status', err.message, 'err');
+      }
+    });
 
-    init();
+    // Bolsa
+    $('btn-bag').addEventListener('click', openBag);
+    $('bag-close').addEventListener('click', () => $('bag-modal').classList.remove('open'));
+    $('bag-modal').addEventListener('click', (e) => {
+      if (e.target === $('bag-modal')) $('bag-modal').classList.remove('open');
+    });
+
+    $('bag-select-all').addEventListener('click', () => {
+      state.selectedIds = new Set(state.bagItems.map((i) => i.id));
+      renderBag();
+    });
+
+    $('bag-clear-sel').addEventListener('click', () => {
+      state.selectedIds.clear();
+      renderBag();
+    });
+
+    $('bag-list').addEventListener('change', (e) => {
+      const id = e.target?.dataset?.id;
+      if (!id) return;
+      if (e.target.checked) state.selectedIds.add(id);
+      else state.selectedIds.delete(id);
+      renderBag();
+    });
+
+    $('bag-sell').addEventListener('click', async () => {
+      const itemIds = [...state.selectedIds];
+      if (!itemIds.length) return;
+      $('bag-sell').disabled = true;
+      setMsg('bag-warning', 'Vendendo itens...');
+      try {
+        const data = await api('/api/inventory/sell', {
+          method: 'POST',
+          body: JSON.stringify({ itemIds })
+        });
+        state.character = data.character;
+        state.bagItems = data.character.inventory || [];
+        state.selectedIds.clear();
+        updateHud();
+        renderBag();
+        setMsg('bag-warning', `Vendeu ${data.soldCount} ${data.soldCount === 1 ? 'item' : 'itens'} por +${data.goldEarned} ouro.`, 'ok');
+        appendLog(`Vendeu ${data.soldCount} item(ns) da bolsa por <span class="rarity-raro">+${data.goldEarned} ouro</span>.`);
+      } catch (err) {
+        setMsg('bag-warning', err.message, 'err');
+        renderBag();
+      }
+    });
+
+    init().catch((err) => {
+      $('auth-section').innerHTML = `<p class="status-msg err">Falha ao carregar configuração: ${escapeHtml(err.message)}</p>`;
+    });
   </script>
 </body>
 </html>
