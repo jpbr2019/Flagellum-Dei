@@ -1,0 +1,13 @@
+{
+  "name": "diablo-idle-mvp",
+  "version": "1.0.0",
+  "description": "Idle RPG estilo Diablo com farm server-side anti-trapaca",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
+    "express": "^4.19.2"
+  }
+}
