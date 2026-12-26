@@ -42,8 +42,9 @@
     .game-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
     .game-tab-btn.active { background: #2b1d22; border-color: var(--gold); color: var(--gold); font-weight: 700; }
 
-    .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-top: 12px; }
-    .stat-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+    .stat-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+    .stat-box.open-hub { border-color: var(--ok); }
     .stat-box h3 { margin: 0 0 8px 0; font-size: 0.92rem; color: var(--gold); border-bottom: 1px solid rgba(255,255,255,0.07); padding-bottom: 6px; }
     .stat-line { display: flex; justify-content: space-between; gap: 8px; font-size: 0.87rem; padding: 4px 0; }
     .stat-line span:first-child { color: var(--muted); }
@@ -75,7 +76,6 @@
     .fighter-sprite { width: 104px; height: 118px; transition: transform 0.14s ease, filter 0.14s ease; transform-origin: bottom center; }
     .fighter-sprite.hero-attack { transform: translateX(36px) scale(1.06); }
     .fighter-sprite.mob-attack { transform: translateX(-36px) scale(1.06); }
-    .fighter-sprite.hit { filter: brightness(2.2) drop-shadow(0 0 10px rgba(255,80,80,0.9)); }
     .fighter-name { font-size: 0.82rem; font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px; }
     .bars-box { width: 100%; max-width: 175px; display: grid; gap: 4px; }
     .bar-row { position: relative; height: 14px; background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; overflow: hidden; }
@@ -197,11 +197,30 @@
 
     <section id="game-shell" style="display:none; gap:14px;">
       <div class="game-tabs">
-        <button type="button" class="game-tab-btn active" data-gtab="status">Status &amp; Atributos</button>
+        <button type="button" class="game-tab-btn active" data-gtab="city">Cidade de Hespéria</button>
+        <button type="button" class="game-tab-btn" data-gtab="status">Status &amp; Atributos</button>
         <button type="button" class="game-tab-btn" data-gtab="farm">Área &amp; Auto Farm</button>
       </div>
 
-      <section class="card" id="gtab-status">
+      <!-- CIDADE DE HESPÉRIA (TUDO LIVRE) -->
+      <section class="card" id="gtab-city">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <h2 style="margin:0;">Cidade de Hespéria</h2>
+            <div class="bag-meta">Todas as instalações estão <strong>desbloqueadas e com livre acesso</strong>.</div>
+          </div>
+          <span class="pill gold">Acesso Total Liberado</span>
+        </div>
+        <p class="status-msg" id="city-msg"></p>
+
+        <div class="status-grid" id="hesperia-facilities"></div>
+
+        <h3 style="margin:18px 0 8px 0; color:var(--gold);">Mercado do Ferreiro — Catálogo Livre</h3>
+        <div class="status-grid" id="market-catalog"></div>
+      </section>
+
+      <!-- STATUS & ATRIBUTOS -->
+      <section class="card" id="gtab-status" style="display:none;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
           <div>
             <h2 style="margin:0;">Status Completo (D2 / D3 / D4 / Immortal)</h2>
@@ -209,50 +228,57 @@
           </div>
           <div class="actions" style="margin:0;">
             <span class="pill gold" id="st-paragon-pill">Excelência (Paragon): 0</span>
-            <button type="button" id="btn-prestige" class="gold-btn">Prestígio (Nv. 15+)</button>
+            <button type="button" id="btn-prestige" class="gold-btn">Prestígio (Livre)</button>
           </div>
         </div>
         <p class="status-msg" id="status-msg"></p>
 
         <div class="status-grid">
           <div class="stat-box">
-            <h3>Defesas &amp; Mitigação</h3>
-            <div class="stat-line"><span>Armadura</span><strong id="st-armor">0</strong></div>
-            <div class="stat-line"><span>Mitigação Física</span><strong id="st-phys-mit">0%</strong></div>
-            <div class="stat-line"><span>Resist. Elementais (c/ Penalidade)</span><strong id="st-res">0% (cap 75%)</strong></div>
-            <div class="stat-line"><span>Barreira / Fortificação</span><strong id="st-barrier">0 / 0</strong></div>
-            <div class="stat-line"><span>Esquiva / Bloqueio</span><strong id="st-dodge">0% / 0%</strong></div>
-            <div class="stat-line"><span>Potência / Resist. CC</span><strong id="st-pot">0 / 0</strong></div>
+            <div>
+              <h3>Defesas &amp; Mitigação</h3>
+              <div class="stat-line"><span>Armadura</span><strong id="st-armor">0</strong></div>
+              <div class="stat-line"><span>Mitigação Física</span><strong id="st-phys-mit">0%</strong></div>
+              <div class="stat-line"><span>Resist. Elementais</span><strong id="st-res">0% (cap 75%)</strong></div>
+              <div class="stat-line"><span>Barreira / Fortificação</span><strong id="st-barrier">0 / 0</strong></div>
+              <div class="stat-line"><span>Esquiva / Bloqueio</span><strong id="st-dodge">0% / 0%</strong></div>
+              <div class="stat-line"><span>Potência / Resist. CC</span><strong id="st-pot">0 / 0</strong></div>
+            </div>
           </div>
 
           <div class="stat-box">
-            <h3>Breakpoints, CR &amp; Loot</h3>
-            <div class="stat-line"><span>Taxa de Combate (CR)</span><strong id="st-cr">0 / 0</strong></div>
-            <div class="stat-line"><span>Mult. de CR</span><strong id="st-cr-mult">1.00x</strong></div>
-            <div class="stat-line"><span>Ressonância</span><strong id="st-res-mult">0 (+0%)</strong></div>
-            <div class="stat-line"><span>Breakpoint (IAS Tier)</span><strong id="st-bp">1.00x</strong></div>
-            <div class="stat-line"><span>Gold Find (GF)</span><strong id="st-gf">+0%</strong></div>
-            <div class="stat-line"><span>Magic Find (MF)</span><strong id="st-mf">+0%</strong></div>
+            <div>
+              <h3>Breakpoints, CR &amp; Loot</h3>
+              <div class="stat-line"><span>Taxa de Combate (CR)</span><strong id="st-cr">0 / 0</strong></div>
+              <div class="stat-line"><span>Mult. de CR</span><strong id="st-cr-mult">1.00x</strong></div>
+              <div class="stat-line"><span>Ressonância</span><strong id="st-res-mult">0 (+0%)</strong></div>
+              <div class="stat-line"><span>Breakpoint (IAS Tier)</span><strong id="st-bp">1.00x</strong></div>
+              <div class="stat-line"><span>Gold Find (GF)</span><strong id="st-gf">+0%</strong></div>
+              <div class="stat-line"><span>Magic Find (MF)</span><strong id="st-mf">+0%</strong></div>
+            </div>
           </div>
 
           <div class="stat-box">
-            <h3>Atributos Base (Ouro ou Paragon)</h3>
-            <div class="upgrade-row"><span>Força (<strong id="b-str">0</strong>)</span><span><button data-stat="strength" data-p="0">+Ouro</button> <button data-stat="strength" data-p="1">+P</button></span></div>
-            <div class="upgrade-row"><span>Destreza (<strong id="b-dex">0</strong>)</span><span><button data-stat="dexterity" data-p="0">+Ouro</button> <button data-stat="dexterity" data-p="1">+P</button></span></div>
-            <div class="upgrade-row"><span>Inteligência (<strong id="b-int">0</strong>)</span><span><button data-stat="intelligence" data-p="0">+Ouro</button> <button data-stat="intelligence" data-p="1">+P</button></span></div>
-            <div class="upgrade-row"><span>Vitalidade (<strong id="b-vit">0</strong>)</span><span><button data-stat="vitality" data-p="0">+Ouro</button> <button data-stat="vitality" data-p="1">+P</button></span></div>
-            <div class="upgrade-row"><span>Gold Find (<strong id="b-gf">0</strong>)</span><span><button data-stat="goldFind" data-p="0">+Ouro</button> <button data-stat="goldFind" data-p="1">+P</button></span></div>
-            <div class="upgrade-row"><span>Magic Find (<strong id="b-mf">0</strong>)</span><span><button data-stat="magicFind" data-p="0">+Ouro</button> <button data-stat="magicFind" data-p="1">+P</button></span></div>
+            <div>
+              <h3>Atributos Base (Ouro ou Paragon)</h3>
+              <div class="upgrade-row"><span>Força (<strong id="b-str">0</strong>)</span><span><button data-stat="strength" data-p="0">+Ouro</button> <button data-stat="strength" data-p="1">+P</button></span></div>
+              <div class="upgrade-row"><span>Destreza (<strong id="b-dex">0</strong>)</span><span><button data-stat="dexterity" data-p="0">+Ouro</button> <button data-stat="dexterity" data-p="1">+P</button></span></div>
+              <div class="upgrade-row"><span>Inteligência (<strong id="b-int">0</strong>)</span><span><button data-stat="intelligence" data-p="0">+Ouro</button> <button data-stat="intelligence" data-p="1">+P</button></span></div>
+              <div class="upgrade-row"><span>Vitalidade (<strong id="b-vit">0</strong>)</span><span><button data-stat="vitality" data-p="0">+Ouro</button> <button data-stat="vitality" data-p="1">+P</button></span></div>
+              <div class="upgrade-row"><span>Gold Find (<strong id="b-gf">0</strong>)</span><span><button data-stat="goldFind" data-p="0">+Ouro</button> <button data-stat="goldFind" data-p="1">+P</button></span></div>
+              <div class="upgrade-row"><span>Magic Find (<strong id="b-mf">0</strong>)</span><span><button data-stat="magicFind" data-p="0">+Ouro</button> <button data-stat="magicFind" data-p="1">+P</button></span></div>
+            </div>
           </div>
         </div>
       </section>
 
+      <!-- ÁREA & AUTO FARM -->
       <section id="gtab-farm" style="display:none;" class="grid-2">
         <div class="card">
           <h2 style="margin-top:0;">Área &amp; Auto Farm</h2>
           <div class="battle-arena">
             <div class="battle-top">
-              <span id="arena-area-label">Catedral - Andar 1</span>
+              <span id="arena-area-label">Cidade de Hespéria</span>
               <span id="arena-kills-label">Abates: 0</span>
             </div>
             <div class="battle-stage">
@@ -267,7 +293,7 @@
               <div class="vs-badge">VS</div>
               <div class="fighter" id="mob-fighter">
                 <div class="fighter-sprite" id="mob-sprite"></div>
-                <div class="fighter-name" id="mob-battle-name">Zumbis</div>
+                <div class="fighter-name" id="mob-battle-name">Guarda da Cidade</div>
                 <div class="bars-box">
                   <div class="bar-row"><div class="bar-fill hp" id="mob-hp-bar"></div><div class="bar-text" id="mob-hp-text">100 / 100 HP</div></div>
                 </div>
@@ -275,7 +301,7 @@
             </div>
           </div>
 
-          <label for="area-select">Área (33 regiões)</label><select id="area-select"></select>
+          <label for="area-select">Área (Cidade + 33 regiões)</label><select id="area-select"></select>
           <label for="difficulty-select">Dificuldade</label><select id="difficulty-select"></select>
           <div class="status-msg" id="area-req-msg"></div>
 
@@ -356,10 +382,11 @@
       const b = c.bonus_stats || {};
       const res = Number(c.resonance || 0);
       const diff = state.config?.difficulties?.find((d) => d.key === c.difficulty) || { resistPenalty: 0, crMult: 1 };
-      const area = state.config?.areas?.find((a) => a.id === c.current_area) || { id: 'f1' };
-      const recCR = Math.round((state.config?.dropTables?.[area.id]?.recommendedCR || 100) * (diff.crMult || 1));
+      const allAreas = [state.config?.cityHub, ...(state.config?.areas || [])].filter(Boolean);
+      const area = allAreas.find((a) => a.id === c.current_area) || allAreas[0] || { id: 'hesperia_city', name: 'Cidade de Hespéria', mob: 'Guarda da Cidade' };
+      const recCR = Math.round((state.config?.dropTables?.[area.id]?.recommendedCR || 0) * (diff.crMult || 1));
       const cr = Number(c.combat_rating || lv * 22);
-      const crMult = cr >= recCR ? 1 : Math.max(0.25, Number((cr / recCR).toFixed(3)));
+      const crMult = !recCR || cr >= recCR ? 1 : Math.max(0.25, Number((cr / recCR).toFixed(3)));
 
       const armor = Math.round((lv * 18 + (b.strength || 0) * 12) * (1 + res * 0.03));
       const physMit = Math.min(85, Math.round((armor / (armor + lv * 95 + 180)) * 100));
@@ -369,19 +396,79 @@
       const block = Math.min(75, 15 + Math.round((b.strength || 0) * 1.1));
       const potency = Math.round(lv * 4 + (b.intelligence || 0) * 9 + res * 12);
       const ccRes = Math.round(lv * 3 + (b.vitality || 0) * 7 + res * 10);
-
       const iasPct = (b.dexterity || 0) * 3 + res * 2;
       const bp = [...IAS_BREAKPOINTS].reverse().find((t) => iasPct >= t.pct) || IAS_BREAKPOINTS[0];
 
       return {
         lv, b, res, diff, area, recCR, cr, crMult, armor, physMit, elemRes, dodge, block, potency, ccRes,
-        bpMult: bp.mult,
-        gf: Number(c.gold_find_pct || 0),
-        mf: Number(c.magic_find_pct || 0),
+        bpMult: bp.mult, gf: Number(c.gold_find_pct || 0), mf: Number(c.magic_find_pct || 0),
         maxHp: Math.round((100 + lv * 24 + (b.vitality || 0) * 22) * (1 + res * 0.03)),
         maxMp: Math.round((50 + lv * 10 + (b.intelligence || 0) * 12) * (1 + res * 0.02)),
         dmg: Math.round((14 + lv * 5.2 + (b.strength || 0) * 8) * (1 + res * 0.03))
       };
+    }
+
+    function renderHesperiaCity() {
+      const hub = state.config?.cityHub;
+      const catalog = state.config?.marketCatalog || [];
+      const facWrap = $('hesperia-facilities');
+      if (hub && facWrap) {
+        facWrap.innerHTML = hub.facilities.map((f) => `
+          <div class="stat-box open-hub">
+            <div>
+              <h3>🔓 ${escapeHtml(f.name)}</h3>
+              <div class="bag-meta">${escapeHtml(f.description)}</div>
+            </div>
+            <div class="actions">
+              <button type="button" class="gold-btn" data-facility="${escapeHtml(f.id)}">Acessar Livre</button>
+            </div>
+          </div>
+        `).join('');
+
+        facWrap.querySelectorAll('[data-facility]').forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.dataset.facility;
+            if (id === 'blacksmith_market' || id === 'market') { $('btn-bag').click(); return; }
+            if (id === 'inn') {
+              state.combat.heroHp = state.combat.heroMaxHp;
+              state.combat.heroMp = state.combat.heroMaxMp;
+              state.combat.barrier = Math.round(state.combat.heroMaxHp * 0.25);
+              renderBars();
+              $('city-msg').textContent = 'Hotel: HP, MP e Barreira restaurados com sucesso!';
+              return;
+            }
+            if (id === 'altar') { $('btn-prestige').click(); return; }
+            switchGameTab('status');
+            $('status-msg').textContent = 'Acesso liberado: distribua atributos, Paragon e confira seu CR.';
+          };
+        });
+      }
+
+      const catWrap = $('market-catalog');
+      if (catWrap) {
+        catWrap.innerHTML = catalog.map((item) => `
+          <div class="stat-box">
+            <div>
+              <h3 class="rarity-${escapeHtml(item.rarity)}">${escapeHtml(item.name)}</h3>
+              <div class="stat-line"><span>Preço</span><strong class="rarity-raro">${item.price} ouro</strong></div>
+            </div>
+            <div class="actions">
+              <button type="button" class="primary" data-buy="${escapeHtml(item.id)}">Comprar</button>
+            </div>
+          </div>
+        `).join('');
+
+        catWrap.querySelectorAll('[data-buy]').forEach((btn) => {
+          btn.onclick = async () => {
+            try {
+              const d = await api('/api/market/buy', { method: 'POST', body: JSON.stringify({ itemId: btn.dataset.buy }) });
+              state.character = d.character; state.bagItems = d.character.inventory || [];
+              updateHud(); syncCombat(false); renderStatusTab();
+              $('city-msg').textContent = `Comprou ${d.purchased.name} no Mercado do Ferreiro!`;
+            } catch (e) { $('city-msg').textContent = e.message; }
+          };
+        });
+      }
     }
 
     function renderStatusTab() {
@@ -390,18 +477,13 @@
       const s = getDerivedStats();
       $('status-subtitle').textContent = `${c.class_name} · Nv. ${s.lv} · Prestígio ${c.prestige_count || 0}`;
       $('st-paragon-pill').textContent = `Excelência (Paragon): ${c.paragon_points || 0}`;
-      $('st-armor').textContent = s.armor;
-      $('st-phys-mit').textContent = `${s.physMit}%`;
+      $('st-armor').textContent = s.armor; $('st-phys-mit').textContent = `${s.physMit}%`;
       $('st-res').textContent = `${s.elemRes}% (pen -${s.diff.resistPenalty || 0}%)`;
       $('st-barrier').textContent = `${Math.round(state.combat.barrier)} / ${Math.round(state.combat.fortify)}`;
-      $('st-dodge').textContent = `${s.dodge}% / ${s.block}%`;
-      $('st-pot').textContent = `${s.potency} / ${s.ccRes}`;
-      $('st-cr').textContent = `${s.cr} / ${s.recCR}`;
-      $('st-cr-mult').textContent = `${s.crMult.toFixed(2)}x`;
-      $('st-res-mult').textContent = `${s.res} (+${s.res * 3}%)`;
-      $('st-bp').textContent = `${s.bpMult.toFixed(2)}x`;
-      $('st-gf').textContent = `+${s.gf}%`;
-      $('st-mf').textContent = `+${s.mf}%`;
+      $('st-dodge').textContent = `${s.dodge}% / ${s.block}%`; $('st-pot').textContent = `${s.potency} / ${s.ccRes}`;
+      $('st-cr').textContent = `${s.cr} / ${s.recCR}`; $('st-cr-mult').textContent = `${s.crMult.toFixed(2)}x`;
+      $('st-res-mult').textContent = `${s.res} (+${s.res * 3}%)`; $('st-bp').textContent = `${s.bpMult.toFixed(2)}x`;
+      $('st-gf').textContent = `+${s.gf}%`; $('st-mf').textContent = `+${s.mf}%`;
       $('b-str').textContent = s.b.strength || 0; $('b-dex').textContent = s.b.dexterity || 0;
       $('b-int').textContent = s.b.intelligence || 0; $('b-vit').textContent = s.b.vitality || 0;
       $('b-gf').textContent = s.b.goldFind || 0; $('b-mf').textContent = s.b.magicFind || 0;
@@ -417,34 +499,29 @@
         $('hero-sprite').innerHTML = `<svg viewBox="0 0 110 124" width="100%" height="100%"><ellipse cx="52" cy="116" rx="28" ry="6" fill="rgba(0,0,0,0.45)"/><path d="M26,88 L32,54 L72,54 L78,88 Z" fill="#464d5c" stroke="#b88b3a" stroke-width="2"/><circle cx="52" cy="36" r="16" fill="${app.skinColor || '#e3b593'}"/><line x1="76" y1="68" x2="102" y2="30" stroke="#dce3f0" stroke-width="4"/></svg>`;
       };
       img.src = `/sprites/${slug}.png`;
-      $('hero-sprite').innerHTML = '';
-      $('hero-sprite').appendChild(img);
+      $('hero-sprite').innerHTML = ''; $('hero-sprite').appendChild(img);
     }
 
     function renderMobSprite(area) {
       const mob = String(area?.mob || '').toLowerCase();
-      const col = mob.includes('esqueleto') ? '#cfd5e0' : mob.includes('fogo') || mob.includes('balrog') ? '#9e2a22' : '#4c5c3b';
+      const col = mob.includes('guarda') ? '#7d8fa8' : mob.includes('esqueleto') ? '#cfd5e0' : mob.includes('fogo') || mob.includes('balrog') ? '#9e2a22' : '#4c5c3b';
       $('mob-sprite').innerHTML = `<svg viewBox="0 0 110 124" width="100%" height="100%"><ellipse cx="56" cy="116" rx="30" ry="6" fill="rgba(0,0,0,0.45)"/><path d="M28,90 L35,50 L77,50 L84,90 Z" fill="${col}" stroke="#14161a" stroke-width="2"/><circle cx="55" cy="34" r="18" fill="${col}"/><circle cx="47" cy="34" r="3" fill="#ff3b30"/><circle cx="58" cy="34" r="3" fill="#ff3b30"/></svg>`;
     }
 
     function spawnFloating(id, text, cls = '') {
       const el = document.createElement('div');
-      el.className = `floating-dmg ${cls}`.trim();
-      el.textContent = text;
-      $(id)?.appendChild(el);
-      setTimeout(() => el.remove(), 750);
+      el.className = `floating-dmg ${cls}`.trim(); el.textContent = text;
+      $(id)?.appendChild(el); setTimeout(() => el.remove(), 750);
     }
 
     function pulse(id, cls) {
-      const el = $(id);
-      if (!el) return;
+      const el = $(id); if (!el) return;
       el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
       setTimeout(() => el.classList.remove(cls), 220);
     }
 
     function syncCombat(reset = false) {
-      const s = getDerivedStats();
-      const cb = state.combat;
+      const s = getDerivedStats(); const cb = state.combat;
       cb.heroMaxHp = s.maxHp; cb.heroMaxMp = s.maxMp;
       cb.mobMaxHp = Math.round((80 + s.lv * 24) * (s.diff.rewardMult || 1));
       if (reset) { cb.heroHp = cb.heroMaxHp; cb.heroMp = cb.heroMaxMp; cb.mobHp = cb.mobMaxHp; cb.barrier = Math.round(cb.heroMaxHp * 0.15); cb.fortify = 0; }
@@ -468,16 +545,13 @@
     function tickCombat() {
       const c = state.character;
       if (!c || !c.is_farming) return;
-      const s = getDerivedStats();
-      const cb = state.combat;
+      const s = getDerivedStats(); const cb = state.combat;
       cb.turn += 1;
-
       const crit = Math.random() < 0.18 + (s.b.dexterity || 0) * 0.015;
       const dmg = Math.round(s.dmg * s.bpMult * s.crMult * (crit ? 1.5 : 1) * (0.9 + Math.random() * 0.2));
       cb.mobHp = Math.max(0, cb.mobHp - dmg);
       pulse('hero-sprite', 'hero-attack');
       spawnFloating('mob-fighter', crit ? `-${dmg}!` : `-${dmg}`, crit ? 'crit' : '');
-
       if (cb.mobHp <= 0) {
         cb.kills += 1; cb.mobHp = cb.mobMaxHp;
         cb.fortify = Math.min(cb.heroHp, cb.fortify + Math.round(cb.heroMaxHp * 0.1));
@@ -485,16 +559,11 @@
       } else if (Math.random() * 100 >= s.dodge) {
         let incoming = Math.max(2, Math.round((8 + s.lv * 3) * (s.diff.crMult || 1) * (1 - s.physMit / 100)));
         if (cb.fortify >= cb.heroHp) incoming = Math.round(incoming * 0.85);
-        if (cb.barrier > 0) {
-          const absorbed = Math.min(cb.barrier, incoming);
-          cb.barrier -= absorbed; incoming -= absorbed;
-        }
+        if (cb.barrier > 0) { const absorbed = Math.min(cb.barrier, incoming); cb.barrier -= absorbed; incoming -= absorbed; }
         cb.heroHp = Math.max(1, cb.heroHp - incoming);
         pulse('mob-sprite', 'mob-attack');
         spawnFloating('hero-fighter', `-${incoming}`, 'hit-hero');
-      } else {
-        spawnFloating('hero-fighter', 'ESQUIVA', 'heal');
-      }
+      } else { spawnFloating('hero-fighter', 'ESQUIVA', 'heal'); }
       renderBars();
     }
 
@@ -522,8 +591,7 @@
     }
 
     function appendLog(html) {
-      const div = document.createElement('div');
-      div.className = 'log-entry'; div.innerHTML = html;
+      const div = document.createElement('div'); div.className = 'log-entry'; div.innerHTML = html;
       $('drop-log').prepend(div);
     }
 
@@ -545,8 +613,7 @@
       const canClaim = elapsed >= 10;
       $('btn-farm-claim').disabled = !canClaim;
       if (state.autoClaimEnabled && canClaim && --state.autoClaimCountdown <= 0) {
-        state.autoClaimCountdown = Number($('auto-interval').value) || 30;
-        claimDrops(true);
+        state.autoClaimCountdown = Number($('auto-interval').value) || 30; claimDrops(true);
       }
       $('farm-status').textContent = `Caçando em ${c.current_area.toUpperCase()} (${c.difficulty}) · ${elapsed}s${state.autoClaimEnabled ? ` · Auto em ${state.autoClaimCountdown}s` : ''}`;
     }
@@ -574,22 +641,32 @@
       $('bag-sell').disabled = state.selectedIds.size === 0;
     }
 
+    function switchGameTab(t) {
+      document.querySelectorAll('.game-tab-btn').forEach((x) => x.classList.toggle('active', x.dataset.gtab === t));
+      $('gtab-city').style.display = t === 'city' ? 'block' : 'none';
+      $('gtab-status').style.display = t === 'status' ? 'block' : 'none';
+      $('gtab-farm').style.display = t === 'farm' ? 'grid' : 'none';
+      if (t === 'city') renderHesperiaCity();
+      if (t === 'status') renderStatusTab();
+    }
+
     async function loadCharacter() {
       const { character } = await api('/api/character');
       state.character = character; state.bagItems = character?.inventory || [];
-      const isAuth = false;
-      document.body.classList.toggle('screen-auth', isAuth); document.body.classList.toggle('screen-game', !isAuth);
+      document.body.classList.toggle('screen-auth', false); document.body.classList.toggle('screen-game', true);
       if (!character) { $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview(); return; }
       $('create-section').style.display = 'none'; $('game-shell').style.display = 'grid';
-      $('area-select').value = character.current_area; $('difficulty-select').value = character.difficulty;
-      updateHud(); syncCombat(true); updateFarmStatus();
+      $('area-select').value = character.current_area || 'hesperia_city';
+      $('difficulty-select').value = character.difficulty || 'normal';
+      updateHud(); renderHesperiaCity(); syncCombat(true); updateFarmStatus();
     }
 
     async function init() {
       state.config = await api('/api/config');
       state.supabase = createClient(state.config.supabaseUrl, state.config.supabaseAnonKey);
       $('class-select').innerHTML = state.config.classes.map((c) => `<option>${escapeHtml(c)}</option>`).join('');
-      $('area-select').innerHTML = state.config.areas.map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (Nv. ${a.minLevel})</option>`).join('');
+      const areasWithHub = [state.config.cityHub, ...state.config.areas].filter(Boolean);
+      $('area-select').innerHTML = areasWithHub.map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (Nv. ${a.minLevel})</option>`).join('');
       $('difficulty-select').innerHTML = state.config.difficulties.map((d) => `<option value="${escapeHtml(d.key)}">${escapeHtml(d.name)}</option>`).join('');
       renderCreatorPreview();
 
@@ -601,25 +678,16 @@
         if (!s) { $('auth-section').style.display = 'block'; $('game-shell').style.display = 'none'; $('hud').style.display = 'none'; document.body.className = 'screen-auth'; }
         else { $('auth-section').style.display = 'none'; await loadCharacter(); }
       });
-      setInterval(updateFarmStatus, 1000);
-      setInterval(tickCombat, 1200);
+      setInterval(updateFarmStatus, 1000); setInterval(tickCombat, 1200);
     }
 
-    document.querySelectorAll('.game-tab-btn').forEach((b) => b.onclick = () => {
-      const t = b.dataset.gtab;
-      document.querySelectorAll('.game-tab-btn').forEach((x) => x.classList.toggle('active', x === b));
-      $('gtab-status').style.display = t === 'status' ? 'block' : 'none';
-      $('gtab-farm').style.display = t === 'farm' ? 'grid' : 'none';
-      if (t === 'status') renderStatusTab();
-    });
-
+    document.querySelectorAll('.game-tab-btn').forEach((b) => b.onclick = () => switchGameTab(b.dataset.gtab));
     document.querySelectorAll('[data-stat]').forEach((b) => b.onclick = async () => {
       try {
         const d = await api('/api/stats/upgrade', { method: 'POST', body: JSON.stringify({ stat: b.dataset.stat, useParagon: b.dataset.p === '1' }) });
         state.character = d.character; updateHud(); syncCombat(false); $('status-msg').textContent = 'Atributo evoluído!';
       } catch (e) { $('status-msg').textContent = e.message; }
     });
-
     $('btn-prestige').onclick = async () => {
       try {
         const d = await api('/api/prestige', { method: 'POST', body: '{}' });
@@ -627,7 +695,6 @@
         $('status-msg').textContent = `Prestígio concluído! +${d.gainedParagon} Paragon e +${d.gainedResonance} Ressonância.`;
       } catch (e) { $('status-msg').textContent = e.message; }
     };
-
     $('btn-login').onclick = async () => { const { error } = await state.supabase.auth.signInWithPassword({ email: $('auth-email').value.trim(), password: $('auth-password').value }); if (error) $('auth-msg').textContent = error.message; };
     $('btn-signup').onclick = async () => { const { error } = await state.supabase.auth.signUp({ email: $('auth-email').value.trim(), password: $('auth-password').value }); $('auth-msg').textContent = error ? error.message : 'Conta criada!'; };
     $('btn-logout').onclick = () => state.supabase.auth.signOut();
