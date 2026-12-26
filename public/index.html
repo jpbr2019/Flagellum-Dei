@@ -104,6 +104,81 @@
       margin-bottom: 10px;
     }
 
+    /* Criador de personagem */
+    .creator-layout {
+      display: grid;
+      grid-template-columns: minmax(240px, 310px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 780px) {
+      .creator-layout { grid-template-columns: 1fr; }
+    }
+
+    .char-portrait {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .char-portrait svg {
+      width: 100%;
+      max-width: 240px;
+      height: 240px;
+      border-radius: 10px;
+      background: #101218;
+      border: 1px solid var(--border);
+    }
+
+    .gender-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .gender-btn.active {
+      background: #2b1d22;
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .tab-btn.active {
+      background: #232838;
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 600;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      padding: 0;
+    }
+    .swatch.active {
+      border-color: var(--gold);
+      transform: scale(1.08);
+    }
+
     .area-preview {
       width: 100%;
       height: 150px;
@@ -214,6 +289,7 @@
   <header>
     <div class="brand">Diablo Idle RPG</div>
     <div class="hud-group" id="hud" style="display:none;">
+      <span class="pill" id="hud-name">Herói</span>
       <span class="pill" id="hud-class">Classe: -</span>
       <span class="pill" id="hud-level">Nv. 1 (0 XP)</span>
       <span class="pill gold" id="hud-gold">0 Ouro</span>
@@ -239,12 +315,120 @@
     </section>
 
     <!-- Criação de Personagem -->
-    <section class="card" id="create-section" style="display:none; max-width:480px; margin: 12px auto; width:100%;">
+    <section class="card" id="create-section" style="display:none; max-width:920px; margin: 12px auto; width:100%;">
       <h2 style="margin-top:0;">Criar Personagem</h2>
-      <label for="class-select">Escolha a classe</label>
-      <select id="class-select"></select>
-      <button id="btn-create-char" class="primary" type="button">Criar Personagem</button>
-      <p class="status-msg" id="create-msg"></p>
+
+      <div class="creator-layout">
+        <div class="char-portrait">
+          <div id="char-svg-preview"></div>
+          <div style="margin-top:8px; font-weight:600;" id="preview-title">Sem nome</div>
+          <div class="bag-meta" id="preview-sub">Masculino · Classe</div>
+          <div class="actions" style="justify-content:center;">
+            <button id="btn-randomize" type="button">Aleatorizar</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="grid-2" style="gap:12px;">
+            <div>
+              <label for="char-name">Nome do personagem</label>
+              <input id="char-name" type="text" maxlength="20" placeholder="Ex.: Malakor" />
+            </div>
+            <div>
+              <label for="class-select">Classe</label>
+              <select id="class-select"></select>
+            </div>
+          </div>
+
+          <label>Gênero</label>
+          <div class="gender-toggle">
+            <button type="button" class="gender-btn active" data-gender="Masculino">Masculino</button>
+            <button type="button" class="gender-btn" data-gender="Feminino">Feminino</button>
+          </div>
+
+          <!-- Abas de Traços Físicos -->
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="face">Rosto &amp; Pele</button>
+            <button type="button" class="tab-btn" data-tab="hair">Cabelo &amp; Barba</button>
+            <button type="button" class="tab-btn" data-tab="eyes">Olhos &amp; Marcas</button>
+            <button type="button" class="tab-btn" data-tab="body">Corpo &amp; Postura</button>
+          </div>
+
+          <div class="tab-panel active" id="tab-face">
+            <label for="face-shape">Formato do rosto</label>
+            <select id="face-shape">
+              <option value="angular">Angular</option>
+              <option value="oval">Oval</option>
+              <option value="quadrado">Quadrado</option>
+              <option value="esguio">Esguio</option>
+            </select>
+            <label>Tom de pele</label>
+            <div class="swatch-row" id="skin-swatches"></div>
+          </div>
+
+          <div class="tab-panel" id="tab-hair">
+            <label for="hair-style">Estilo de cabelo</label>
+            <select id="hair-style">
+              <option value="curto">Curto Militar</option>
+              <option value="longo">Longo Selvagem</option>
+              <option value="tranca">Trança de Guerra</option>
+              <option value="rasgado">Raspado nas Laterais</option>
+              <option value="careca">Careca</option>
+            </select>
+            <label for="beard-style">Barba (recomendado para Masculino)</label>
+            <select id="beard-style">
+              <option value="nenhuma">Nenhuma</option>
+              <option value="cavanhaque">Cavanhaque</option>
+              <option value="cheia">Barba Cheia</option>
+              <option value="longa">Barba Longa</option>
+            </select>
+            <label>Cor do cabelo</label>
+            <div class="swatch-row" id="hair-swatches"></div>
+          </div>
+
+          <div class="tab-panel" id="tab-eyes">
+            <label for="eye-style">Formato dos olhos</label>
+            <select id="eye-style">
+              <option value="severo">Severo</option>
+              <option value="rasgado">Rasgado</option>
+              <option value="profundo">Profundo</option>
+            </select>
+            <label>Cor dos olhos</label>
+            <div class="swatch-row" id="eye-swatches"></div>
+            <label for="scar-style">Cicatriz / Pintura de guerra</label>
+            <select id="scar-style">
+              <option value="nenhuma">Nenhuma</option>
+              <option value="olho">Corte no Olho</option>
+              <option value="queixo">Marca no Queixo</option>
+              <option value="runa">Runa Carmesim</option>
+            </select>
+          </div>
+
+          <div class="tab-panel" id="tab-body">
+            <label for="body-build">Compleição física</label>
+            <select id="body-build">
+              <option value="atletico">Atlético</option>
+              <option value="robusto">Robusto</option>
+              <option value="esguio">Esguio</option>
+              <option value="colossal">Colossal</option>
+            </select>
+            <label for="stance-style">Postura</label>
+            <select id="stance-style">
+              <option value="guarda">Guarda de Batalha</option>
+              <option value="altivo">Altivo</option>
+              <option value="furtivo">Furtivo</option>
+            </select>
+            <label for="height-scale">Altura (cm aprox.)</label>
+            <input id="height-scale" type="range" min="155" max="210" value="180" style="margin-bottom:4px;" />
+            <div class="bag-meta" id="height-label">180 cm</div>
+          </div>
+
+          <div class="actions">
+            <button id="btn-create-char" class="primary" type="button">Criar Personagem</button>
+          </div>
+          <p class="status-msg" id="create-msg"></p>
+        </div>
+      </div>
     </section>
 
     <!-- Painel Principal do Jogo -->
@@ -311,6 +495,10 @@
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
+    const SKIN_COLORS = ['#f2cbb0', '#dfb08c', '#c68b63', '#96613e', '#5c3a24', '#382317'];
+    const HAIR_COLORS = ['#18191f', '#4a3222', '#7d4e2d', '#b8894a', '#9e2a2b', '#cfd6e4'];
+    const EYE_COLORS = ['#4c78a8', '#3d9970', '#8c564b', '#d9483b', '#f0b429', '#a66bff'];
+
     const state = {
       config: null,
       supabase: null,
@@ -318,7 +506,21 @@
       character: null,
       bagItems: [],
       selectedIds: new Set(),
-      timerId: null
+      timerId: null,
+      creator: {
+        gender: 'Masculino',
+        faceShape: 'angular',
+        skinColor: SKIN_COLORS[1],
+        hairStyle: 'curto',
+        beardStyle: 'nenhuma',
+        hairColor: HAIR_COLORS[0],
+        eyeStyle: 'severo',
+        eyeColor: EYE_COLORS[3],
+        scarStyle: 'nenhuma',
+        bodyBuild: 'atletico',
+        stance: 'guarda',
+        heightCm: 180
+      }
     };
 
     const $ = (id) => document.getElementById(id);
@@ -333,6 +535,82 @@
       return String(str ?? '').replace(/[&<>"']/g, (m) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
+    }
+
+    function renderSwatches(containerId, colors, current, onPick) {
+      const el = $(containerId);
+      el.innerHTML = '';
+      for (const c of colors) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `swatch ${c === current ? 'active' : ''}`;
+        btn.style.background = c;
+        btn.title = c;
+        btn.addEventListener('click', () => onPick(c));
+        el.appendChild(btn);
+      }
+    }
+
+    function renderCharacterPreview() {
+      const cr = state.creator;
+      const cls = $('class-select').value || 'Classe';
+      const name = $('char-name').value.trim() || 'Sem nome';
+
+      $('preview-title').textContent = name;
+      $('preview-sub').textContent = `${cr.gender} · ${cls} · ${cr.heightCm} cm`;
+      $('height-label').textContent = `${cr.heightCm} cm`;
+
+      const shoulderWidth = cr.bodyBuild === 'colossal' ? 148 : cr.bodyBuild === 'robusto' ? 132 : cr.bodyBuild === 'esguio' ? 98 : 116;
+      const shoulderX = 120 - shoulderWidth / 2;
+      const headRx = cr.faceShape === 'esguio' ? 31 : cr.faceShape === 'quadrado' ? 38 : 35;
+      const stanceOffset = cr.stance === 'furtivo' ? 8 : cr.stance === 'altivo' ? -4 : 0;
+
+      const hairSvg = cr.hairStyle === 'careca' ? '' : cr.hairStyle === 'longo'
+        ? `<path d="M${120 - headRx - 4},105 C${120 - headRx - 8},35 120 + ${headRx + 8},35 ${120 + headRx + 4},105 L${120 + headRx + 10},168 L${120 - headRx - 10},168 Z" fill="${cr.hairColor}" />`
+        : cr.hairStyle === 'tranca'
+          ? `<path d="M${120 - headRx},84 C${120 - headRx},36 ${120 + headRx},36 ${120 + headRx},84 Z" fill="${cr.hairColor}" /><rect x="112" y="114" width="16" height="58" rx="6" fill="${cr.hairColor}" />`
+          : `<path d="M${120 - headRx},88 C${120 - headRx},38 ${120 + headRx},38 ${120 + headRx},88 C${120 + headRx - 6},66 ${120 - headRx + 6},66 ${120 - headRx},88 Z" fill="${cr.hairColor}" />`;
+
+      const beardSvg = (cr.gender === 'Masculino' && cr.beardStyle !== 'nenhuma')
+        ? `<path d="M${120 - headRx + 4},96 C${120 - headRx + 4},${cr.beardStyle === 'longa' ? 148 : 126} ${120 + headRx - 4},${cr.beardStyle === 'longa' ? 148 : 126} ${120 + headRx - 4},96 C${120 + headRx - 14},114 ${120 - headRx + 14},114 ${120 - headRx + 4},96 Z" fill="${cr.hairColor}" opacity="0.92" />`
+        : '';
+
+      const scarSvg = cr.scarStyle === 'olho'
+        ? `<line x1="130" y1="74" x2="146" y2="96" stroke="#d9483b" stroke-width="2.5" />`
+        : cr.scarStyle === 'queixo'
+          ? `<line x1="114" y1="106" x2="128" y2="116" stroke="#d9483b" stroke-width="2.5" />`
+          : cr.scarStyle === 'runa'
+            ? `<path d="M120,56 L126,66 L114,66 Z" fill="none" stroke="#ff3b82" stroke-width="2" />`
+            : '';
+
+      $('char-svg-preview').innerHTML = `
+        <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+          <rect width="240" height="240" fill="#101218" />
+          <circle cx="120" cy="84" r="76" fill="rgba(217,72,59,0.08)" />
+          <g transform="translate(0, ${stanceOffset})">
+            <rect x="${shoulderX}" y="146" width="${shoulderWidth}" height="94" rx="22" fill="#252a38" stroke="#3c445c" />
+            ${hairSvg}
+            <ellipse cx="120" cy="84" rx="${headRx}" ry="42" fill="${cr.skinColor}" />
+            ${beardSvg}
+            <ellipse cx="102" cy="82" rx="6" ry="${cr.eyeStyle === 'rasgado' ? 3.5 : 5}" fill="${cr.eyeColor}" />
+            <ellipse cx="138" cy="82" rx="6" ry="${cr.eyeStyle === 'rasgado' ? 3.5 : 5}" fill="${cr.eyeColor}" />
+            ${scarSvg}
+          </g>
+        </svg>
+      `;
+
+      renderSwatches('skin-swatches', SKIN_COLORS, cr.skinColor, (c) => {
+        cr.skinColor = c;
+        renderCharacterPreview();
+      });
+      renderSwatches('hair-swatches', HAIR_COLORS, cr.hairColor, (c) => {
+        cr.hairColor = c;
+        renderCharacterPreview();
+      });
+      renderSwatches('eye-swatches', EYE_COLORS, cr.eyeColor, (c) => {
+        cr.eyeColor = c;
+        renderCharacterPreview();
+      });
     }
 
     function renderAreaSvg(area) {
@@ -372,6 +650,7 @@
         return;
       }
       $('hud').style.display = 'flex';
+      $('hud-name').textContent = c.name ? `${c.name} (${c.gender || 'Herói'})` : (c.gender || 'Herói');
       $('hud-class').textContent = `Classe: ${c.class_name}`;
       $('hud-level').textContent = `Nv. ${c.level} (${c.xp} XP)`;
       $('hud-gold').textContent = `${Number(c.gold || 0).toLocaleString('pt-BR')} Ouro`;
@@ -484,6 +763,7 @@
         $('create-section').style.display = 'block';
         $('game-section').style.display = 'none';
         $('hud').style.display = 'none';
+        renderCharacterPreview();
         return;
       }
 
@@ -517,6 +797,8 @@
       $('difficulty-select').innerHTML = state.config.difficulties
         .map((d) => `<option value="${escapeHtml(d.key)}">${escapeHtml(d.name)} (${d.reqMult}x)</option>`)
         .join('');
+
+      renderCharacterPreview();
 
       const { data: { session } } = await state.supabase.auth.getSession();
       state.session = session;
@@ -568,13 +850,77 @@
       await state.supabase.auth.signOut();
     });
 
-    // Personagem
+    // Criador: gênero, abas e traços
+    document.querySelectorAll('.gender-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.creator.gender = btn.dataset.gender;
+        document.querySelectorAll('.gender-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        renderCharacterPreview();
+      });
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${target}`));
+      });
+    });
+
+    $('char-name').addEventListener('input', renderCharacterPreview);
+    $('class-select').addEventListener('change', renderCharacterPreview);
+    $('face-shape').addEventListener('change', (e) => { state.creator.faceShape = e.target.value; renderCharacterPreview(); });
+    $('hair-style').addEventListener('change', (e) => { state.creator.hairStyle = e.target.value; renderCharacterPreview(); });
+    $('beard-style').addEventListener('change', (e) => { state.creator.beardStyle = e.target.value; renderCharacterPreview(); });
+    $('eye-style').addEventListener('change', (e) => { state.creator.eyeStyle = e.target.value; renderCharacterPreview(); });
+    $('scar-style').addEventListener('change', (e) => { state.creator.scarStyle = e.target.value; renderCharacterPreview(); });
+    $('body-build').addEventListener('change', (e) => { state.creator.bodyBuild = e.target.value; renderCharacterPreview(); });
+    $('stance-style').addEventListener('change', (e) => { state.creator.stance = e.target.value; renderCharacterPreview(); });
+    $('height-scale').addEventListener('input', (e) => { state.creator.heightCm = Number(e.target.value); renderCharacterPreview(); });
+
+    $('btn-randomize').addEventListener('click', () => {
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      state.creator.gender = pick(['Masculino', 'Feminino']);
+      state.creator.faceShape = pick(['angular', 'oval', 'quadrado', 'esguio']);
+      state.creator.skinColor = pick(SKIN_COLORS);
+      state.creator.hairStyle = pick(['curto', 'longo', 'tranca', 'rasgado', 'careca']);
+      state.creator.beardStyle = state.creator.gender === 'Masculino' ? pick(['nenhuma', 'cavanhaque', 'cheia', 'longa']) : 'nenhuma';
+      state.creator.hairColor = pick(HAIR_COLORS);
+      state.creator.eyeStyle = pick(['severo', 'rasgado', 'profundo']);
+      state.creator.eyeColor = pick(EYE_COLORS);
+      state.creator.scarStyle = pick(['nenhuma', 'olho', 'queixo', 'runa']);
+      state.creator.bodyBuild = pick(['atletico', 'robusto', 'esguio', 'colossal']);
+      state.creator.stance = pick(['guarda', 'altivo', 'furtivo']);
+      state.creator.heightCm = 155 + Math.floor(Math.random() * 56);
+
+      document.querySelectorAll('.gender-btn').forEach((b) => b.classList.toggle('active', b.dataset.gender === state.creator.gender));
+      $('face-shape').value = state.creator.faceShape;
+      $('hair-style').value = state.creator.hairStyle;
+      $('beard-style').value = state.creator.beardStyle;
+      $('eye-style').value = state.creator.eyeStyle;
+      $('scar-style').value = state.creator.scarStyle;
+      $('body-build').value = state.creator.bodyBuild;
+      $('stance-style').value = state.creator.stance;
+      $('height-scale').value = state.creator.heightCm;
+      renderCharacterPreview();
+    });
+
     $('btn-create-char').addEventListener('click', async () => {
+      const name = $('char-name').value.trim();
+      if (name.length < 2) {
+        setMsg('create-msg', 'Digite um nome com pelo menos 2 caracteres.', 'err');
+        return;
+      }
       setMsg('create-msg', 'Criando...');
       try {
         const data = await api('/api/character/create', {
           method: 'POST',
-          body: JSON.stringify({ className: $('class-select').value })
+          body: JSON.stringify({
+            name,
+            gender: state.creator.gender,
+            className: $('class-select').value,
+            appearance: { ...state.creator }
+          })
         });
         state.character = data.character;
         state.bagItems = data.character.inventory || [];
