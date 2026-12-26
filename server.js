@@ -18,7 +18,26 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
 
 const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-const CLASSES = ['Bárbaro', 'Necromante', 'Feiticeira', 'Druida', 'Ladina'];
+const CLASSES = [
+  'Guerreiro',
+  'Ladina',
+  'Feiticeiro',
+  'Monge',
+  'Amazona',
+  'Assassina',
+  'Bárbaro',
+  'Druida',
+  'Necromante',
+  'Paladino',
+  'Feiticeira',
+  'Cruzado',
+  'Caçador de Demônios',
+  'Witch Doctor',
+  'Arcanista',
+  'Cavaleiro de Sangue',
+  'Tempestário'
+];
+
 
 const DIFFICULTIES = [
   { key: 'normal', name: 'Normal', reqMult: 1, rewardMult: 1, requires: null },
