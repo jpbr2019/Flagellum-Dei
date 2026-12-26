@@ -6,20 +6,16 @@ const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Variáveis de ambiente configuradas no Render
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-// Cliente com permissão total (usado APENAS no servidor para evitar trapaça)
 const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false }
 });
 
-// Cliente público para validar tokens de login
 const supabaseAuth = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Todas as classes que já existiram na franquia Diablo
 const DIABLO_CLASSES = [
   'Bárbaro',
   'Mago / Feiticeira',
@@ -36,7 +32,6 @@ const DIABLO_CLASSES = [
   'Espiritonata (Spiritborn)'
 ];
 
-// Middleware de autenticação
 async function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization || '';
   const token = authHeader.replace('Bearer ', '').trim();
@@ -50,7 +45,6 @@ async function authMiddleware(req, res, next) {
   next();
 }
 
-// Entrega as chaves públicas para o front-end conectar no Auth do Supabase
 app.get('/api/config', (req, res) => {
   res.json({
     supabaseUrl: SUPABASE_URL,
@@ -59,7 +53,6 @@ app.get('/api/config', (req, res) => {
   });
 });
 
-// Busca ou cria o personagem do jogador
 app.get('/api/character', authMiddleware, async (req, res) => {
   const { data, error } = await supabaseAdmin
     .from('characters')
@@ -106,7 +99,6 @@ app.post('/api/character/create', authMiddleware, async (req, res) => {
   res.json({ character: data });
 });
 
-// Inicia o farm automático (timestamp salvo no servidor)
 app.post('/api/farm/start', authMiddleware, async (req, res) => {
   const nowIso = new Date().toISOString();
 
@@ -136,7 +128,6 @@ app.post('/api/farm/start', authMiddleware, async (req, res) => {
   res.json({ character: data, serverTime: nowIso });
 });
 
-// Coleta os ganhos do farm (100% calculado no servidor pelo tempo real decorrido)
 app.post('/api/farm/claim', authMiddleware, async (req, res) => {
   const now = new Date();
   const nowMs = now.getTime();
@@ -153,7 +144,6 @@ app.post('/api/farm/claim', authMiddleware, async (req, res) => {
   }
 
   const lastClaimMs = new Date(char.last_claim_at).getTime();
-  // Limita o acúmulo offline a no máximo 12 horas (43200 segundos)
   const rawSeconds = Math.floor((nowMs - lastClaimMs) / 1000);
   const elapsedSeconds = Math.min(Math.max(rawSeconds, 0), 43200);
 
@@ -161,13 +151,11 @@ app.post('/api/farm/claim', authMiddleware, async (req, res) => {
     return res.status(400).json({ error: 'Aguarde pelo menos 5 segundos para coletar.' });
   }
 
-  // Recompensas base escaladas pelo nível (calculadas exclusivamente no servidor)
   const goldPerSec = 1 + (char.level - 1) * 0.5;
   const xpPerSec = 2 + (char.level - 1) * 1;
 
   const gainedGold = Math.floor(elapsedSeconds * goldPerSec);
   const gainedXp = Math.floor(elapsedSeconds * xpPerSec);
-  // 1 Essência Demoníaca garantida a cada 60 segundos farmados
   const gainedEssences = Math.floor(elapsedSeconds / 60);
 
   let newLevel = char.level;
@@ -193,4 +181,31 @@ app.post('/api/farm/claim', authMiddleware, async (req, res) => {
     .select()
     .single();
 
-  if (updateErr)
+  if (updateErr) return res.status(500).json({ error: updateErr.message });
+
+  res.json({
+    character: updated,
+    rewards: {
+      seconds: elapsedSeconds,
+      gold: gainedGold,
+      xp: gainedXp,
+      essences: gainedEssences
+    },
+    serverTime: now.toISOString()
+  });
+});
+
+app.post('/api/farm/stop', authMiddleware, async (req, res) => {
+  const { data, error } = await supabaseAdmin
+    .from('characters')
+    .update({ is_farming: false, farm_started_at: null })
+    .eq('id', req.user.id)
+    .select()
+    .single();
+
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ character: data });
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Servidor rodando na porta ${PORT}`));
