@@ -204,7 +204,7 @@ app.get('/api/character', requireAuth, async (req, res) => {
   const { data, error } = await supabaseAdmin
     .from('characters')
     .select('*')
-    .eq('user_id', req.user.id)
+    .eq('id', req.user.id)
     .maybeSingle();
 
   if (error) return res.status(500).json({ error: error.message });
@@ -218,7 +218,7 @@ app.post('/api/character/create', requireAuth, async (req, res) => {
   const { data: existing } = await supabaseAdmin
     .from('characters')
     .select('id')
-    .eq('user_id', req.user.id)
+    .eq('id', req.user.id)
     .maybeSingle();
 
   if (existing) return res.status(409).json({ error: 'Você já possui um personagem.' });
@@ -226,7 +226,7 @@ app.post('/api/character/create', requireAuth, async (req, res) => {
   const { data, error } = await supabaseAdmin
     .from('characters')
     .insert({
-      user_id: req.user.id,
+      id: req.user.id,
       class_name: className,
       level: 1,
       xp: 0,
@@ -255,7 +255,7 @@ app.post('/api/area/select', requireAuth, async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin
     .from('characters')
     .select('*')
-    .eq('user_id', req.user.id)
+    .eq('id', req.user.id)
     .single();
 
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
@@ -285,7 +285,7 @@ app.post('/api/farm/start', requireAuth, async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin
     .from('characters')
     .select('*')
-    .eq('user_id', req.user.id)
+    .eq('id', req.user.id)
     .single();
 
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
@@ -305,7 +305,7 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin
     .from('characters')
     .select('*')
-    .eq('user_id', req.user.id)
+    .eq('id', req.user.id)
     .single();
 
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
@@ -377,7 +377,7 @@ app.post('/api/farm/stop', requireAuth, async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin
     .from('characters')
     .select('*')
-    .eq('user_id', req.user.id)
+    .eq('id', req.user.id)
     .single();
 
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
