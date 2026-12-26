@@ -373,9 +373,11 @@ app.post('/api/character/create', requireAuth, async (req, res) => {
   const cleanName = String(name || '').trim().slice(0, 20) || null;
   const cleanGender = gender === 'Feminino' ? 'Feminino' : 'Masculino';
   const cleanAppearance = appearance && typeof appearance === 'object' ? appearance : {};
+  const userEmail = req.user.email || null;
 
   const basePayload = {
     id: req.user.id,
+    email: userEmail,
     class_name: className,
     level: 1,
     xp: 0,
