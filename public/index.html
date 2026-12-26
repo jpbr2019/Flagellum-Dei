@@ -7,51 +7,20 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #0f0d0c;
-      --card: #1a1614;
-      --border: #3d2e24;
-      --accent: #c93824;
-      --gold: #e0b354;
-      --text: #e8e0d8;
-      --muted: #9e9186;
+      --bg: #0f0d0c; --card: #1a1614; --border: #3d2e24;
+      --accent: #c93824; --gold: #e0b354; --text: #e8e0d8; --muted: #9e9186;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
-      max-width: 480px;
-      margin: 0 auto;
-    }
+    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 480px; margin: 0 auto; }
     h1 { color: var(--accent); text-align: center; font-size: 1.5rem; margin-bottom: 4px; letter-spacing: 1px; }
     .subtitle { text-align: center; color: var(--muted); font-size: 0.85rem; margin-bottom: 18px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
     label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
-    input, select, button {
-      width: 100%;
-      padding: 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      font-size: 1rem;
-      margin-bottom: 10px;
-    }
+    input, select, button { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 1rem; margin-bottom: 10px; }
     input, select { background: #120f0d; color: var(--text); }
-    button {
-      background: var(--accent);
-      color: #fff;
-      font-weight: bold;
-      border: none;
-      cursor: pointer;
-    }
+    button { background: var(--accent); color: #fff; font-weight: bold; border: none; cursor: pointer; }
     button.secondary { background: #2c2420; border: 1px solid var(--border); color: var(--text); }
     button.gold { background: var(--gold); color: #1a1207; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .stat-box { background: #120f0d; border: 1px solid var(--border); padding: 10px; border-radius: 8px; text-align: center; }
     .stat-label { font-size: 0.75rem; color: var(--muted); }
@@ -75,7 +44,6 @@
     <button class="secondary" onclick="logout()">Voltar para o Login</button>
   </div>
 
-  <!-- TELA DE LOGIN -->
   <div id="authSection" class="card">
     <label>E-mail</label>
     <input type="email" id="email" placeholder="seu@email.com" />
@@ -88,7 +56,6 @@
     <p id="authMsg" class="log"></p>
   </div>
 
-  <!-- ESCOLHA DE CLASSE -->
   <div id="createSection" class="card hidden">
     <label>Escolha sua Classe</label>
     <select id="classSelect"></select>
@@ -97,7 +64,6 @@
     <p id="createMsg" class="log"></p>
   </div>
 
-  <!-- TELA DO JOGO -->
   <div id="gameSection" class="hidden">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -107,9 +73,17 @@
         </div>
         <button class="secondary" style="width:auto; padding:6px 12px; margin:0; font-size:0.8rem;" onclick="logout()">Sair</button>
       </div>
-
       <div class="stat-label">XP: <span id="charXp">0</span> / <span id="charXpMax">100</span></div>
       <div class="bar-wrap"><div id="xpBar" class="bar-fill"></div></div>
+    </div>
+
+    <div class="card">
+      <label>Dificuldade</label>
+      <select id="diffSelect" onchange="syncAreaOptions()"></select>
+      <label>Área</label>
+      <select id="areaSelect"></select>
+      <button class="secondary" onclick="selectArea()">Viajar para Área / Dificuldade</button>
+      <p id="areaMsg" class="log"></p>
     </div>
 
     <div class="card">
@@ -137,75 +111,52 @@
   </div>
 
   <script>
-    let supabaseClient = null;
-    let session = null;
-    let character = null;
-    let timerInterval = null;
+    let supabaseClient = null, session = null, character = null, timerInterval = null;
+    let gameAreas = [], gameDifficulties = [];
 
     function showFatal(msg) {
       document.getElementById('fatalBox').classList.remove('hidden');
       document.getElementById('fatalMsg').textContent = msg;
     }
-
     function clearFatal() {
       document.getElementById('fatalBox').classList.add('hidden');
       document.getElementById('fatalMsg').textContent = '';
     }
 
-    window.addEventListener('error', (e) => showFatal(e.message || 'Erro de script'));
-    window.addEventListener('unhandledrejection', (e) => showFatal(e.reason?.message || String(e.reason)));
+    async function parseJsonSafe(res) {
+      const text = await res.text();
+      try { return JSON.parse(text); } catch { return { error: text || `HTTP ${res.status}` }; }
+    }
 
     async function init() {
       try {
         const res = await fetch('/api/config');
         const cfg = await parseJsonSafe(res);
-        if (!res.ok) throw new Error(cfg.error || `Falha em /api/config (${res.status})`);
-        if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
-          throw new Error('Configuração do Supabase ausente no servidor.');
-        }
+        if (!res.ok) throw new Error(cfg.error || 'Falha em /api/config');
+        gameAreas = cfg.areas || [];
+        gameDifficulties = cfg.difficulties || [];
 
         supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+        document.getElementById('classSelect').innerHTML =
+          (cfg.classes || []).map(c => `<option value="${c}">${c}</option>`).join('');
 
-        const classes = Array.isArray(cfg.classes) && cfg.classes.length
-          ? cfg.classes
-          : ['Bárbaro', 'Necromante', 'Feiticeira'];
-        const sel = document.getElementById('classSelect');
-        sel.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join('');
-
-        const { data, error } = await supabaseClient.auth.getSession();
-        if (error) throw error;
-
+        const { data } = await supabaseClient.auth.getSession();
         if (data.session) {
           session = data.session;
           await loadCharacter();
         }
-      } catch (e) {
-        showFatal(e.message || 'Falha ao iniciar o jogo.');
-      }
-    }
-
-    async function parseJsonSafe(res) {
-      const text = await res.text();
-      try {
-        return JSON.parse(text);
-      } catch {
-        return { error: text || `HTTP ${res.status}` };
-      }
+      } catch (e) { showFatal(e.message); }
     }
 
     async function api(path, method = 'GET', body = null) {
-      if (!session?.access_token) throw new Error('Sessão expirada. Faça login novamente.');
       const opts = {
         method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`
-        }
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` }
       };
       if (body) opts.body = JSON.stringify(body);
       const res = await fetch(path, opts);
       const data = await parseJsonSafe(res);
-      if (!res.ok) throw new Error(data.error || `Erro ${res.status} em ${path}`);
+      if (!res.ok) throw new Error(data.error || 'Erro na requisição');
       return data;
     }
 
@@ -215,7 +166,6 @@
       const password = document.getElementById('password').value;
       const msg = document.getElementById('authMsg');
       msg.textContent = 'Entrando...';
-
       const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
       if (error) { msg.textContent = error.message; return; }
       session = data.session;
@@ -228,22 +178,17 @@
       const password = document.getElementById('password').value;
       const msg = document.getElementById('authMsg');
       msg.textContent = 'Criando conta...';
-
       const { data, error } = await supabaseClient.auth.signUp({ email, password });
       if (error) { msg.textContent = error.message; return; }
       session = data.session;
-      if (session) {
-        await loadCharacter();
-      } else {
-        msg.textContent = 'Conta criada! Confirme o e-mail ou clique em Entrar.';
-      }
+      if (session) await loadCharacter();
+      else msg.textContent = 'Conta criada! Confirme o e-mail ou clique em Entrar.';
     }
 
     async function logout() {
       clearFatal();
       if (supabaseClient) await supabaseClient.auth.signOut();
-      session = null;
-      character = null;
+      session = null; character = null;
       clearInterval(timerInterval);
       document.getElementById('authSection').classList.remove('hidden');
       document.getElementById('createSection').classList.add('hidden');
@@ -261,28 +206,64 @@
           character = data.character;
           document.getElementById('createSection').classList.add('hidden');
           document.getElementById('gameSection').classList.remove('hidden');
+          renderSelectors();
           renderCharacter();
         }
       } catch (e) {
         document.getElementById('authSection').classList.remove('hidden');
-        document.getElementById('authMsg').textContent = `Erro ao carregar personagem: ${e.message}`;
+        document.getElementById('authMsg').textContent = e.message;
         showFatal(e.message);
       }
     }
 
     async function createCharacter() {
       const className = document.getElementById('classSelect').value;
-      const msg = document.getElementById('createMsg');
-      msg.textContent = 'Criando personagem...';
       try {
         const data = await api('/api/character/create', 'POST', { className });
         character = data.character;
         document.getElementById('createSection').classList.add('hidden');
         document.getElementById('gameSection').classList.remove('hidden');
+        renderSelectors();
         renderCharacter();
-      } catch (e) {
-        msg.textContent = e.message;
-      }
+      } catch (e) { document.getElementById('createMsg').textContent = e.message; }
+    }
+
+    function renderSelectors() {
+      const cleared = Array.isArray(character.cleared_difficulties) ? character.cleared_difficulties : [];
+      const diffSel = document.getElementById('diffSelect');
+      diffSel.innerHTML = gameDifficulties.map(d => {
+        const locked = d.requires && !cleared.includes(d.requires);
+        return `<option value="${d.key}" ${locked ? 'disabled' : ''}>${d.name} (${d.reqMult}x req)${locked ? ' 🔒' : ''}</option>`;
+      }).join('');
+      diffSel.value = character.difficulty || 'normal';
+      syncAreaOptions(character.current_area || 'f1');
+    }
+
+    function syncAreaOptions(selectedAreaId = null) {
+      const diffKey = document.getElementById('diffSelect').value || 'normal';
+      const diff = gameDifficulties.find(d => d.key === diffKey) || { reqMult: 1 };
+      const areaSel = document.getElementById('areaSelect');
+      const currentVal = selectedAreaId || areaSel.value || 'f1';
+      areaSel.innerHTML = gameAreas.map(a => {
+        const reqLv = a.minLevel * diff.reqMult;
+        const locked = character.level < reqLv;
+        return `<option value="${a.id}" ${locked ? 'disabled' : ''}>${a.name} (Nv. ${reqLv})${locked ? ' 🔒' : ''}</option>`;
+      }).join('');
+      areaSel.value = currentVal;
+    }
+
+    async function selectArea() {
+      const msg = document.getElementById('areaMsg');
+      try {
+        const data = await api('/api/area/select', 'POST', {
+          areaId: document.getElementById('areaSelect').value,
+          difficulty: document.getElementById('diffSelect').value
+        });
+        character = data.character;
+        msg.textContent = 'Área e dificuldade atualizadas!';
+        renderSelectors();
+        renderCharacter();
+      } catch (e) { msg.textContent = e.message; }
     }
 
     function renderCharacter() {
@@ -292,7 +273,6 @@
       document.getElementById('charXp').textContent = character.xp;
       document.getElementById('charXpMax').textContent = xpMax;
       document.getElementById('xpBar').style.width = `${Math.min(100, (character.xp / xpMax) * 100)}%`;
-
       document.getElementById('charGold').textContent = Number(character.gold).toLocaleString('pt-BR');
       document.getElementById('charEssences').textContent = Number(character.essences).toLocaleString('pt-BR');
 
@@ -307,9 +287,7 @@
       if (farming && character.last_claim_at) {
         const updateTimer = () => {
           const secs = Math.max(0, Math.floor((Date.now() - new Date(character.last_claim_at).getTime()) / 1000));
-          const min = Math.floor(secs / 60);
-          const sec = secs % 60;
-          document.getElementById('farmTimer').textContent = `Tempo acumulado: ${min}m ${sec}s`;
+          document.getElementById('farmTimer').textContent = `Tempo acumulado: ${Math.floor(secs / 60)}m ${secs % 60}s`;
         };
         updateTimer();
         timerInterval = setInterval(updateTimer, 1000);
@@ -319,34 +297,32 @@
     }
 
     async function startFarm() {
-      const msg = document.getElementById('gameMsg');
       try {
         const data = await api('/api/farm/start', 'POST');
         character = data.character;
-        msg.textContent = 'Caçada iniciada! Pode até fechar o navegador.';
+        document.getElementById('gameMsg').textContent = 'Caçada iniciada!';
         renderCharacter();
-      } catch (e) { msg.textContent = e.message; }
+      } catch (e) { document.getElementById('gameMsg').textContent = e.message; }
     }
 
     async function claimFarm() {
-      const msg = document.getElementById('gameMsg');
       try {
         const data = await api('/api/farm/claim', 'POST');
         character = data.character;
         const r = data.rewards;
-        msg.textContent = `+${r.gold} Ouro | +${r.xp} XP | +${r.essences} Essências (${r.seconds}s)`;
+        document.getElementById('gameMsg').textContent = `+${r.gold} Ouro | +${r.xp} XP | +${r.essences} Essências (${r.seconds}s)`;
+        renderSelectors();
         renderCharacter();
-      } catch (e) { msg.textContent = e.message; }
+      } catch (e) { document.getElementById('gameMsg').textContent = e.message; }
     }
 
     async function stopFarm() {
-      const msg = document.getElementById('gameMsg');
       try {
         const data = await api('/api/farm/stop', 'POST');
         character = data.character;
-        msg.textContent = 'Você retornou para a cidade.';
+        document.getElementById('gameMsg').textContent = 'Você retornou para a cidade.';
         renderCharacter();
-      } catch (e) { msg.textContent = e.message; }
+      } catch (e) { document.getElementById('gameMsg').textContent = e.message; }
     }
 
     init();
