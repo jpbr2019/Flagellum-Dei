@@ -323,4 +323,139 @@
     }
 
     async function loadCharacter() {
-      try
+      try {
+        const data = await api('/api/character');
+        document.getElementById('authSection').classList.add('hidden');
+        if (!data.character) {
+          document.getElementById('createSection').classList.remove('hidden');
+          document.getElementById('gameSection').classList.add('hidden');
+        } else {
+          character = data.character;
+          document.getElementById('createSection').classList.add('hidden');
+          document.getElementById('gameSection').classList.remove('hidden');
+          renderSelectors();
+          renderCharacter();
+        }
+      } catch (e) {
+        document.getElementById('authSection').classList.remove('hidden');
+        document.getElementById('authMsg').textContent = e.message;
+        showFatal(e.message);
+      }
+    }
+
+    async function createCharacter() {
+      const className = document.getElementById('classSelect').value;
+      try {
+        const data = await api('/api/character/create', 'POST', { className });
+        character = data.character;
+        document.getElementById('createSection').classList.add('hidden');
+        document.getElementById('gameSection').classList.remove('hidden');
+        renderSelectors();
+        renderCharacter();
+      } catch (e) { document.getElementById('createMsg').textContent = e.message; }
+    }
+
+    function renderSelectors() {
+      const cleared = Array.isArray(character.cleared_difficulties) ? character.cleared_difficulties : [];
+      const diffSel = document.getElementById('diffSelect');
+      diffSel.innerHTML = gameDifficulties.map(d => {
+        const locked = d.requires && !cleared.includes(d.requires);
+        return `<option value="${d.key}" ${locked ? 'disabled' : ''}>${d.name} (${d.reqMult}x req)${locked ? ' 🔒' : ''}</option>`;
+      }).join('');
+      diffSel.value = character.difficulty || 'normal';
+      syncAreaOptions(character.current_area || 'f1');
+    }
+
+    function syncAreaOptions(selectedAreaId = null) {
+      const diffKey = document.getElementById('diffSelect').value || 'normal';
+      const diff = gameDifficulties.find(d => d.key === diffKey) || { reqMult: 1 };
+      const areaSel = document.getElementById('areaSelect');
+      const currentVal = selectedAreaId || areaSel.value || 'f1';
+      areaSel.innerHTML = gameAreas.map(a => {
+        const reqLv = a.minLevel * diff.reqMult;
+        const locked = character.level < reqLv;
+        const mobLabel = a.mob ? ` — ${a.mob}` : '';
+        return `<option value="${a.id}" ${locked ? 'disabled' : ''}>${a.name}${mobLabel} (Nv. ${reqLv})${locked ? ' 🔒' : ''}</option>`;
+      }).join('');
+      areaSel.value = currentVal;
+      updateAreaPreview(currentVal);
+    }
+
+    async function selectArea() {
+      const msg = document.getElementById('areaMsg');
+      try {
+        const data = await api('/api/area/select', 'POST', {
+          areaId: document.getElementById('areaSelect').value,
+          difficulty: document.getElementById('diffSelect').value
+        });
+        character = data.character;
+        msg.textContent = 'Área e dificuldade atualizadas!';
+        renderSelectors();
+        renderCharacter();
+      } catch (e) { msg.textContent = e.message; }
+    }
+
+    function renderCharacter() {
+      document.getElementById('charClass').textContent = character.class_name;
+      document.getElementById('charLevel').textContent = character.level;
+      const xpMax = character.level * 100;
+      document.getElementById('charXp').textContent = character.xp;
+      document.getElementById('charXpMax').textContent = xpMax;
+      document.getElementById('xpBar').style.width = `${Math.min(100, (character.xp / xpMax) * 100)}%`;
+      document.getElementById('charGold').textContent = Number(character.gold).toLocaleString('pt-BR');
+      document.getElementById('charEssences').textContent = Number(character.essences).toLocaleString('pt-BR');
+
+      const farming = character.is_farming;
+      const currentAreaObj = gameAreas.find(a => a.id === character.current_area) || { mob: 'Monstros' };
+      document.getElementById('farmStatus').textContent = farming ? `Caçando ${currentAreaObj.mob}...` : 'Descansando';
+      document.getElementById('farmStatus').style.color = farming ? '#4ade80' : '#9e9186';
+      document.getElementById('btnStart').classList.toggle('hidden', farming);
+      document.getElementById('btnClaim').classList.toggle('hidden', !farming);
+      document.getElementById('btnStop').classList.toggle('hidden', !farming);
+
+      clearInterval(timerInterval);
+      if (farming && character.last_claim_at) {
+        const updateTimer = () => {
+          const secs = Math.max(0, Math.floor((Date.now() - new Date(character.last_claim_at).getTime()) / 1000));
+          document.getElementById('farmTimer').textContent = `Tempo acumulado: ${Math.floor(secs / 60)}m ${secs % 60}s`;
+        };
+        updateTimer();
+        timerInterval = setInterval(updateTimer, 1000);
+      } else {
+        document.getElementById('farmTimer').textContent = '';
+      }
+    }
+
+    async function startFarm() {
+      try {
+        const data = await api('/api/farm/start', 'POST');
+        character = data.character;
+        document.getElementById('gameMsg').textContent = 'Caçada iniciada!';
+        renderCharacter();
+      } catch (e) { document.getElementById('gameMsg').textContent = e.message; }
+    }
+
+    async function claimFarm() {
+      try {
+        const data = await api('/api/farm/claim', 'POST');
+        character = data.character;
+        const r = data.rewards;
+        document.getElementById('gameMsg').textContent = `+${r.gold} Ouro | +${r.xp} XP | +${r.essences} Essências (${r.seconds}s)`;
+        renderSelectors();
+        renderCharacter();
+      } catch (e) { document.getElementById('gameMsg').textContent = e.message; }
+    }
+
+    async function stopFarm() {
+      try {
+        const data = await api('/api/farm/stop', 'POST');
+        character = data.character;
+        document.getElementById('gameMsg').textContent = 'Você retornou para a cidade.';
+        renderCharacter();
+      } catch (e) { document.getElementById('gameMsg').textContent = e.message; }
+    }
+
+    init();
+  </script>
+</body>
+</html>
