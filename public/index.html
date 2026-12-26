@@ -247,7 +247,8 @@
       areaSel.innerHTML = gameAreas.map(a => {
         const reqLv = a.minLevel * diff.reqMult;
         const locked = character.level < reqLv;
-        return `<option value="${a.id}" ${locked ? 'disabled' : ''}>${a.name} (Nv. ${reqLv})${locked ? ' 🔒' : ''}</option>`;
+        const mobLabel = a.mob ? ` — ${a.mob}` : '';
+        return `<option value="${a.id}" ${locked ? 'disabled' : ''}>${a.name}${mobLabel} (Nv. ${reqLv})${locked ? ' 🔒' : ''}</option>`;
       }).join('');
       areaSel.value = currentVal;
     }
@@ -277,7 +278,8 @@
       document.getElementById('charEssences').textContent = Number(character.essences).toLocaleString('pt-BR');
 
       const farming = character.is_farming;
-      document.getElementById('farmStatus').textContent = farming ? 'Caçando Demônios...' : 'Descansando';
+      const currentAreaObj = gameAreas.find(a => a.id === character.current_area) || { mob: 'Monstros' };
+      document.getElementById('farmStatus').textContent = farming ? `Caçando ${currentAreaObj.mob}...` : 'Descansando';
       document.getElementById('farmStatus').style.color = farming ? '#4ade80' : '#9e9186';
       document.getElementById('btnStart').classList.toggle('hidden', farming);
       document.getElementById('btnClaim').classList.toggle('hidden', !farming);
