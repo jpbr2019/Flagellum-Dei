@@ -32,6 +32,32 @@
     .err-box { border-color: #c93824; color: #ff9b8a; }
     .hidden { display: none; }
     .row { display: flex; gap: 8px; }
+    .area-preview {
+      position: relative;
+      width: 100%;
+      height: 150px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #120f0d;
+      margin-bottom: 10px;
+    }
+    .area-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .area-caption {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      padding: 8px 10px;
+      background: linear-gradient(transparent, rgba(10, 8, 7, 0.92));
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
@@ -81,7 +107,14 @@
       <label>Dificuldade</label>
       <select id="diffSelect" onchange="syncAreaOptions()"></select>
       <label>Área</label>
-      <select id="areaSelect"></select>
+      <select id="areaSelect" onchange="updateAreaPreview(this.value)"></select>
+      <div class="area-preview">
+        <img id="areaImg" src="" alt="Mapa da área" />
+        <div class="area-caption">
+          <strong id="areaImgTitle">Catedral - Andar 1</strong>
+          <span id="areaImgMob" style="color:var(--gold);">Zumbis</span>
+        </div>
+      </div>
       <button class="secondary" onclick="selectArea()">Viajar para Área / Dificuldade</button>
       <p id="areaMsg" class="log"></p>
     </div>
@@ -126,6 +159,74 @@
     async function parseJsonSafe(res) {
       const text = await res.text();
       try { return JSON.parse(text); } catch { return { error: text || `HTTP ${res.status}` }; }
+    }
+
+    function buildAreaPlaceholder(area) {
+      const id = area.id || 'f1';
+      let palette = ['#261d19', '#8c3b2b', '#e0b354'];
+
+      if (id.startsWith('f')) {
+        const floor = Number(id.slice(1)) || 1;
+        if (floor <= 4) palette = ['#1d1a19', '#6e5b4f', '#c9b79c'];
+        else if (floor <= 8) palette = ['#161b18', '#3c5245', '#9ab8a3'];
+        else if (floor <= 12) palette = ['#1f1512', '#7a331e', '#f08a4b'];
+        else palette = ['#240c0c', '#9e1b1b', '#ff5938'];
+      } else if (id === 'a2_c' || id === 'a2_n' || id === 'r3' || id === 'r4') {
+        palette = ['#2b2012', '#9c6b2f', '#f2c97d'];
+      } else if (id === 'a3_c' || id === 'r2' || id === 'r5' || id === 'r6') {
+        palette = ['#102118', '#255c3d', '#68d391'];
+      } else if (id === 'a4_n') {
+        palette = ['#1d2436', '#4c6ea8', '#dce8ff'];
+      } else if (id === 'r1' || id === 'a5_c') {
+        palette = ['#172029', '#456982', '#cfe8f7'];
+      } else {
+        palette = ['#1e141c', '#6e3452', '#e598b5'];
+      }
+
+      const [bg, mid, accent] = palette;
+      const label = (area.name || id).replace(/[<>&"]/g, '');
+      const sub = (area.mob || '').replace(/[<>&"]/g, '');
+
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="600" height="240" viewBox="0 0 600 240">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${bg}"/>
+              <stop offset="60%" stop-color="${mid}"/>
+              <stop offset="100%" stop-color="#0d0b0a"/>
+            </linearGradient>
+          </defs>
+          <rect width="600" height="240" fill="url(#g)"/>
+          <circle cx="490" cy="55" r="95" fill="${accent}" opacity="0.14"/>
+          <circle cx="110" cy="210" r="120" fill="${accent}" opacity="0.09"/>
+          <path d="M0 175 Q150 120 300 170 T600 155 L600 240 L0 240 Z" fill="#0d0b0a" opacity="0.55"/>
+          <text x="24" y="42" fill="${accent}" font-family="system-ui,sans-serif" font-size="16" font-weight="700" opacity="0.9">${id.toUpperCase()}</text>
+          <text x="24" y="118" fill="#f5efe6" font-family="system-ui,sans-serif" font-size="28" font-weight="700">${label}</text>
+          <text x="24" y="148" fill="${accent}" font-family="system-ui,sans-serif" font-size="17">${sub}</text>
+        </svg>
+      `.trim();
+
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    function updateAreaPreview(areaId = null) {
+      const selectedId = areaId || document.getElementById('areaSelect').value || character?.current_area || 'f1';
+      const area = gameAreas.find(a => a.id === selectedId) || {
+        id: 'f1', name: 'Catedral - Andar 1', mob: 'Zumbis'
+      };
+
+      const img = document.getElementById('areaImg');
+      const fallback = buildAreaPlaceholder(area);
+      const realUrl = area.image || `/images/areas/${area.id}.jpg`;
+
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = fallback;
+      };
+      img.src = realUrl;
+
+      document.getElementById('areaImgTitle').textContent = area.name;
+      document.getElementById('areaImgMob').textContent = area.mob || 'Monstros';
     }
 
     async function init() {
@@ -176,158 +277,4 @@
       clearFatal();
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
-      const msg = document.getElementById('authMsg');
-      msg.textContent = 'Criando conta...';
-      const { data, error } = await supabaseClient.auth.signUp({ email, password });
-      if (error) { msg.textContent = error.message; return; }
-      session = data.session;
-      if (session) await loadCharacter();
-      else msg.textContent = 'Conta criada! Confirme o e-mail ou clique em Entrar.';
-    }
-
-    async function logout() {
-      clearFatal();
-      if (supabaseClient) await supabaseClient.auth.signOut();
-      session = null; character = null;
-      clearInterval(timerInterval);
-      document.getElementById('authSection').classList.remove('hidden');
-      document.getElementById('createSection').classList.add('hidden');
-      document.getElementById('gameSection').classList.add('hidden');
-    }
-
-    async function loadCharacter() {
-      try {
-        const data = await api('/api/character');
-        document.getElementById('authSection').classList.add('hidden');
-        if (!data.character) {
-          document.getElementById('createSection').classList.remove('hidden');
-          document.getElementById('gameSection').classList.add('hidden');
-        } else {
-          character = data.character;
-          document.getElementById('createSection').classList.add('hidden');
-          document.getElementById('gameSection').classList.remove('hidden');
-          renderSelectors();
-          renderCharacter();
-        }
-      } catch (e) {
-        document.getElementById('authSection').classList.remove('hidden');
-        document.getElementById('authMsg').textContent = e.message;
-        showFatal(e.message);
-      }
-    }
-
-    async function createCharacter() {
-      const className = document.getElementById('classSelect').value;
-      try {
-        const data = await api('/api/character/create', 'POST', { className });
-        character = data.character;
-        document.getElementById('createSection').classList.add('hidden');
-        document.getElementById('gameSection').classList.remove('hidden');
-        renderSelectors();
-        renderCharacter();
-      } catch (e) { document.getElementById('createMsg').textContent = e.message; }
-    }
-
-    function renderSelectors() {
-      const cleared = Array.isArray(character.cleared_difficulties) ? character.cleared_difficulties : [];
-      const diffSel = document.getElementById('diffSelect');
-      diffSel.innerHTML = gameDifficulties.map(d => {
-        const locked = d.requires && !cleared.includes(d.requires);
-        return `<option value="${d.key}" ${locked ? 'disabled' : ''}>${d.name} (${d.reqMult}x req)${locked ? ' 🔒' : ''}</option>`;
-      }).join('');
-      diffSel.value = character.difficulty || 'normal';
-      syncAreaOptions(character.current_area || 'f1');
-    }
-
-    function syncAreaOptions(selectedAreaId = null) {
-      const diffKey = document.getElementById('diffSelect').value || 'normal';
-      const diff = gameDifficulties.find(d => d.key === diffKey) || { reqMult: 1 };
-      const areaSel = document.getElementById('areaSelect');
-      const currentVal = selectedAreaId || areaSel.value || 'f1';
-      areaSel.innerHTML = gameAreas.map(a => {
-        const reqLv = a.minLevel * diff.reqMult;
-        const locked = character.level < reqLv;
-        const mobLabel = a.mob ? ` — ${a.mob}` : '';
-        return `<option value="${a.id}" ${locked ? 'disabled' : ''}>${a.name}${mobLabel} (Nv. ${reqLv})${locked ? ' 🔒' : ''}</option>`;
-      }).join('');
-      areaSel.value = currentVal;
-    }
-
-    async function selectArea() {
-      const msg = document.getElementById('areaMsg');
-      try {
-        const data = await api('/api/area/select', 'POST', {
-          areaId: document.getElementById('areaSelect').value,
-          difficulty: document.getElementById('diffSelect').value
-        });
-        character = data.character;
-        msg.textContent = 'Área e dificuldade atualizadas!';
-        renderSelectors();
-        renderCharacter();
-      } catch (e) { msg.textContent = e.message; }
-    }
-
-    function renderCharacter() {
-      document.getElementById('charClass').textContent = character.class_name;
-      document.getElementById('charLevel').textContent = character.level;
-      const xpMax = character.level * 100;
-      document.getElementById('charXp').textContent = character.xp;
-      document.getElementById('charXpMax').textContent = xpMax;
-      document.getElementById('xpBar').style.width = `${Math.min(100, (character.xp / xpMax) * 100)}%`;
-      document.getElementById('charGold').textContent = Number(character.gold).toLocaleString('pt-BR');
-      document.getElementById('charEssences').textContent = Number(character.essences).toLocaleString('pt-BR');
-
-      const farming = character.is_farming;
-      const currentAreaObj = gameAreas.find(a => a.id === character.current_area) || { mob: 'Monstros' };
-      document.getElementById('farmStatus').textContent = farming ? `Caçando ${currentAreaObj.mob}...` : 'Descansando';
-      document.getElementById('farmStatus').style.color = farming ? '#4ade80' : '#9e9186';
-      document.getElementById('btnStart').classList.toggle('hidden', farming);
-      document.getElementById('btnClaim').classList.toggle('hidden', !farming);
-      document.getElementById('btnStop').classList.toggle('hidden', !farming);
-
-      clearInterval(timerInterval);
-      if (farming && character.last_claim_at) {
-        const updateTimer = () => {
-          const secs = Math.max(0, Math.floor((Date.now() - new Date(character.last_claim_at).getTime()) / 1000));
-          document.getElementById('farmTimer').textContent = `Tempo acumulado: ${Math.floor(secs / 60)}m ${secs % 60}s`;
-        };
-        updateTimer();
-        timerInterval = setInterval(updateTimer, 1000);
-      } else {
-        document.getElementById('farmTimer').textContent = '';
-      }
-    }
-
-    async function startFarm() {
-      try {
-        const data = await api('/api/farm/start', 'POST');
-        character = data.character;
-        document.getElementById('gameMsg').textContent = 'Caçada iniciada!';
-        renderCharacter();
-      } catch (e) { document.getElementById('gameMsg').textContent = e.message; }
-    }
-
-    async function claimFarm() {
-      try {
-        const data = await api('/api/farm/claim', 'POST');
-        character = data.character;
-        const r = data.rewards;
-        document.getElementById('gameMsg').textContent = `+${r.gold} Ouro | +${r.xp} XP | +${r.essences} Essências (${r.seconds}s)`;
-        renderSelectors();
-        renderCharacter();
-      } catch (e) { document.getElementById('gameMsg').textContent = e.message; }
-    }
-
-    async function stopFarm() {
-      try {
-        const data = await api('/api/farm/stop', 'POST');
-        character = data.character;
-        document.getElementById('gameMsg').textContent = 'Você retornou para a cidade.';
-        renderCharacter();
-      } catch (e) { document.getElementById('gameMsg').textContent = e.message; }
-    }
-
-    init();
-  </script>
-</body>
-</html>
+      const msg = document.get
