@@ -116,6 +116,63 @@
       gap: 16px;
     }
 
+    .game-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .game-tab-btn.active {
+      background: #2b1d22;
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .stat-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .stat-box h3 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: var(--gold);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      padding-bottom: 6px;
+    }
+    .stat-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.88rem;
+      padding: 4px 0;
+    }
+    .stat-line span:first-child { color: var(--muted); }
+    .stat-line strong { color: var(--text); }
+
+    .skill-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .skill-row:last-child { margin-bottom: 0; }
+    .skill-controls { display: flex; align-items: center; gap: 6px; }
+    .skill-controls button { padding: 4px 10px; font-size: 0.85rem; }
+
     label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
     input[type="text"], input[type="email"], input[type="password"], select {
       width: 100%;
@@ -410,80 +467,172 @@
       </div>
     </section>
 
-    <section id="game-section" style="display:none;" class="grid-2">
-      <div class="card">
-        <h2 style="margin-top:0;">Área &amp; Auto Farm</h2>
+    <section id="game-shell" style="display:none; gap:14px;">
+      <div class="game-tabs" role="tablist">
+        <button type="button" class="game-tab-btn active" data-gtab="status">Status &amp; Habilidades</button>
+        <button type="button" class="game-tab-btn" data-gtab="farm">Área &amp; Auto Farm</button>
+      </div>
 
-        <div class="battle-arena" id="battle-arena">
-          <div class="battle-top">
-            <span id="arena-area-label">Catedral - Andar 1</span>
-            <span id="arena-kills-label">Abates: 0</span>
+      <!-- ABA PRIORITÁRIA: STATUS -->
+      <section class="card" id="gtab-status">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <h2 style="margin:0;">Status do Personagem</h2>
+            <div class="bag-meta" id="status-subtitle">Classe · Nível · Dificuldade</div>
+          </div>
+          <span class="pill gold" id="status-sp-pill">Pontos de Habilidade: 0</span>
+        </div>
+
+        <div class="status-grid">
+          <div class="stat-box">
+            <h3>Identidade &amp; Progresso</h3>
+            <div class="stat-line"><span>Nome</span><strong id="st-name">-</strong></div>
+            <div class="stat-line"><span>Classe</span><strong id="st-class">-</strong></div>
+            <div class="stat-line"><span>Gênero</span><strong id="st-gender">-</strong></div>
+            <div class="stat-line"><span>Nível</span><strong id="st-level">1</strong></div>
+            <div class="stat-line"><span>XP Atual / Próximo</span><strong id="st-xp">0 / 100</strong></div>
+            <div class="stat-line"><span>Dificuldades Limpas</span><strong id="st-cleared">Nenhuma</strong></div>
           </div>
 
-          <div class="battle-stage">
-            <div class="fighter" id="hero-fighter">
-              <div class="fighter-sprite" id="hero-sprite"></div>
-              <div class="fighter-name" id="hero-battle-name">Herói</div>
-              <div class="bars-box">
-                <div class="bar-row">
-                  <div class="bar-fill hp" id="hero-hp-bar"></div>
-                  <div class="bar-text" id="hero-hp-text">100 / 100 HP</div>
+          <div class="stat-box">
+            <h3>Combate &amp; Recursos</h3>
+            <div class="stat-line"><span>Vida Máxima (HP)</span><strong id="st-hp">0</strong></div>
+            <div class="stat-line"><span>Mana Máxima (MP)</span><strong id="st-mp">0</strong></div>
+            <div class="stat-line"><span>Dano Estimado</span><strong id="st-dmg">0</strong></div>
+            <div class="stat-line"><span>Chance Crítica</span><strong id="st-crit">18%</strong></div>
+            <div class="stat-line"><span>Abates na Sessão</span><strong id="st-kills">0</strong></div>
+            <div class="stat-line"><span>Ouro / Essências</span><strong id="st-wealth">0 / 0</strong></div>
+          </div>
+
+          <div class="stat-box">
+            <h3>Pontos de Habilidade (Simulador)</h3>
+            <div class="bag-meta" style="margin-bottom:8px;">2 pts por nível (local nesta sessão):</div>
+            <div class="skill-row">
+              <div>
+                <strong>Golpe Brutal</strong>
+                <div class="bag-meta">+8% dano físico por ponto</div>
+              </div>
+              <div class="skill-controls">
+                <button type="button" id="sp-atk-minus">-</button>
+                <strong id="sp-atk-val">0</strong>
+                <button type="button" id="sp-atk-plus">+</button>
+              </div>
+            </div>
+            <div class="skill-row">
+              <div>
+                <strong>Vitalidade Arcana</strong>
+                <div class="bag-meta">+18 HP e +8 MP por ponto</div>
+              </div>
+              <div class="skill-controls">
+                <button type="button" id="sp-vit-minus">-</button>
+                <strong id="sp-vit-val">0</strong>
+                <button type="button" id="sp-vit-plus">+</button>
+              </div>
+            </div>
+            <div class="skill-row">
+              <div>
+                <strong>Precisão Letal</strong>
+                <div class="bag-meta">+2% crítico por ponto</div>
+              </div>
+              <div class="skill-controls">
+                <button type="button" id="sp-crt-minus">-</button>
+                <strong id="sp-crt-val">0</strong>
+                <button type="button" id="sp-crt-plus">+</button>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="button" id="sp-reset">Resetar pontos</button>
+            </div>
+          </div>
+
+          <div class="stat-box">
+            <h3>Bolsa &amp; Aparência</h3>
+            <div class="stat-line"><span>Itens na Bolsa</span><strong id="st-bag-count">0</strong></div>
+            <div class="stat-line"><span>Valor Total na Bolsa</span><strong id="st-bag-value">0 ouro</strong></div>
+            <div class="stat-line"><span>Área Atual</span><strong id="st-area">-</strong></div>
+            <div class="stat-line"><span>Dificuldade</span><strong id="st-diff">-</strong></div>
+            <div class="stat-line"><span>Auto-Coletar</span><strong id="st-auto">OFF</strong></div>
+            <div class="stat-line"><span>Altura / Idade</span><strong id="st-phys">-</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA: ÁREA & AUTO FARM -->
+      <section id="gtab-farm" style="display:none;" class="grid-2">
+        <div class="card">
+          <h2 style="margin-top:0;">Área &amp; Auto Farm</h2>
+
+          <div class="battle-arena" id="battle-arena">
+            <div class="battle-top">
+              <span id="arena-area-label">Catedral - Andar 1</span>
+              <span id="arena-kills-label">Abates: 0</span>
+            </div>
+
+            <div class="battle-stage">
+              <div class="fighter" id="hero-fighter">
+                <div class="fighter-sprite" id="hero-sprite"></div>
+                <div class="fighter-name" id="hero-battle-name">Herói</div>
+                <div class="bars-box">
+                  <div class="bar-row">
+                    <div class="bar-fill hp" id="hero-hp-bar"></div>
+                    <div class="bar-text" id="hero-hp-text">100 / 100 HP</div>
+                  </div>
+                  <div class="bar-row">
+                    <div class="bar-fill mp" id="hero-mp-bar"></div>
+                    <div class="bar-text" id="hero-mp-text">50 / 50 MP</div>
+                  </div>
                 </div>
-                <div class="bar-row">
-                  <div class="bar-fill mp" id="hero-mp-bar"></div>
-                  <div class="bar-text" id="hero-mp-text">50 / 50 MP</div>
+              </div>
+
+              <div class="vs-badge">VS</div>
+
+              <div class="fighter" id="mob-fighter">
+                <div class="fighter-sprite" id="mob-sprite"></div>
+                <div class="fighter-name" id="mob-battle-name">Zumbis</div>
+                <div class="bars-box">
+                  <div class="bar-row">
+                    <div class="bar-fill hp" id="mob-hp-bar"></div>
+                    <div class="bar-text" id="mob-hp-text">100 / 100 HP</div>
+                  </div>
                 </div>
               </div>
             </div>
+          </div>
 
-            <div class="vs-badge">VS</div>
+          <label for="area-select">Área (33 regiões)</label>
+          <select id="area-select"></select>
+          <label for="difficulty-select">Dificuldade</label>
+          <select id="difficulty-select"></select>
+          <div class="status-msg" id="area-req-msg"></div>
 
-            <div class="fighter" id="mob-fighter">
-              <div class="fighter-sprite" id="mob-sprite"></div>
-              <div class="fighter-name" id="mob-battle-name">Zumbis</div>
-              <div class="bars-box">
-                <div class="bar-row">
-                  <div class="bar-fill hp" id="mob-hp-bar"></div>
-                  <div class="bar-text" id="mob-hp-text">100 / 100 HP</div>
-                </div>
-              </div>
-            </div>
+          <div class="actions">
+            <button id="btn-select-area" type="button">Viajar / Aplicar</button>
+            <button id="btn-farm-start" class="primary" type="button">Iniciar Caçada</button>
+            <button id="btn-farm-claim" class="gold-btn" type="button">Coletar Drops</button>
+            <button id="btn-farm-stop" type="button">Parar</button>
+            <button id="btn-potion" type="button">Poção (HP/MP)</button>
+          </div>
+
+          <div class="auto-row">
+            <button id="btn-auto-claim" type="button">Auto-Coletar: OFF</button>
+            <select id="auto-interval">
+              <option value="15">A cada 15s</option>
+              <option value="30" selected>A cada 30s</option>
+              <option value="60">A cada 1 min</option>
+              <option value="300">A cada 5 min</option>
+            </select>
+          </div>
+
+          <p class="status-msg" id="farm-status" style="margin-top:10px;"></p>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-top:0;">Registro de Drops &amp; Combate</h2>
+          <div class="log" id="drop-log">
+            <div class="log-entry status-msg">Inicie uma caçada e aguarde ao menos 10s para coletar drops (ou ative o Auto-Coletar).</div>
           </div>
         </div>
-
-        <label for="area-select">Área (33 regiões)</label>
-        <select id="area-select"></select>
-        <label for="difficulty-select">Dificuldade</label>
-        <select id="difficulty-select"></select>
-        <div class="status-msg" id="area-req-msg"></div>
-
-        <div class="actions">
-          <button id="btn-select-area" type="button">Viajar / Aplicar</button>
-          <button id="btn-farm-start" class="primary" type="button">Iniciar Caçada</button>
-          <button id="btn-farm-claim" class="gold-btn" type="button">Coletar Drops</button>
-          <button id="btn-farm-stop" type="button">Parar</button>
-          <button id="btn-potion" type="button">Poção (HP/MP)</button>
-        </div>
-
-        <div class="auto-row">
-          <button id="btn-auto-claim" type="button">Auto-Coletar: OFF</button>
-          <select id="auto-interval">
-            <option value="15">A cada 15s</option>
-            <option value="30" selected>A cada 30s</option>
-            <option value="60">A cada 1 min</option>
-            <option value="300">A cada 5 min</option>
-          </select>
-        </div>
-
-        <p class="status-msg" id="farm-status" style="margin-top:10px;"></p>
-      </div>
-
-      <div class="card">
-        <h2 style="margin-top:0;">Registro de Drops &amp; Combate</h2>
-        <div class="log" id="drop-log">
-          <div class="log-entry status-msg">Inicie uma caçada e aguarde ao menos 10s para coletar drops (ou ative o Auto-Coletar).</div>
-        </div>
-      </div>
+      </section>
     </section>
   </main>
 
@@ -542,36 +691,20 @@
       timerId: null,
       combatTimerId: null,
       autoClaimEnabled: false,
-      autoClaimCountdown: 0,
+      autoClaimCountdown: 30,
+      skills: { atk: 0, vit: 0, crt: 0 },
       combat: {
-        heroHp: 120,
-        heroMaxHp: 120,
-        heroMp: 60,
-        heroMaxMp: 60,
-        mobHp: 100,
-        mobMaxHp: 100,
-        kills: 0,
-        turn: 0
+        heroHp: 120, heroMaxHp: 120,
+        heroMp: 60, heroMaxMp: 60,
+        mobHp: 100, mobMaxHp: 100,
+        kills: 0, turn: 0
       },
       creator: {
-        gender: 'Masculino',
-        faceShape: 'angular',
-        skinColor: SKIN_COLORS[1],
-        skinSheen: 35,
-        hairStyle: 'curto',
-        beardStyle: 'por-fazer',
-        hairColor: HAIR_COLORS[0],
-        grayMix: 10,
-        eyeStyle: 'severo',
-        eyeColor: EYE_COLORS[3],
-        browTilt: 'foco',
-        fatigue: 25,
-        scarStyle: 'nenhuma',
-        freckles: 15,
-        ageYears: 32,
-        bodyBuild: 'atletico',
-        stance: 'guarda',
-        heightCm: 182
+        gender: 'Masculino', faceShape: 'angular', skinColor: SKIN_COLORS[1], skinSheen: 35,
+        hairStyle: 'curto', beardStyle: 'por-fazer', hairColor: HAIR_COLORS[0], grayMix: 10,
+        eyeStyle: 'severo', eyeColor: EYE_COLORS[3], browTilt: 'foco', fatigue: 25,
+        scarStyle: 'nenhuma', freckles: 15, ageYears: 32, bodyBuild: 'atletico',
+        stance: 'guarda', heightCm: 182
       }
     };
 
@@ -598,19 +731,13 @@
     function shadeHex(hex, amt) {
       const num = parseInt(hex.replace('#', ''), 16);
       const clamp = (v) => Math.max(0, Math.min(255, v));
-      const r = clamp((num >> 16) + amt);
-      const g = clamp(((num >> 8) & 0xff) + amt);
-      const b = clamp((num & 0xff) + amt);
-      return `rgb(${r}, ${g}, ${b})`;
+      return `rgb(${clamp((num >> 16) + amt)}, ${clamp(((num >> 8) & 0xff) + amt)}, ${clamp((num & 0xff) + amt)})`;
     }
 
     function mixGray(hex, ratio) {
       const t = Math.max(0, Math.min(1, ratio / 100));
       const num = parseInt(hex.replace('#', ''), 16);
-      const r = Math.round(((num >> 16) * (1 - t)) + (195 * t));
-      const g = Math.round((((num >> 8) & 0xff) * (1 - t)) + (200 * t));
-      const b = Math.round(((num & 0xff) * (1 - t)) + (210 * t));
-      return `rgb(${r}, ${g}, ${b})`;
+      return `rgb(${Math.round(((num >> 16) * (1 - t)) + (195 * t))}, ${Math.round((((num >> 8) & 0xff) * (1 - t)) + (200 * t))}, ${Math.round(((num & 0xff) * (1 - t)) + (210 * t))})`;
     }
 
     function renderSwatches(containerId, colors, current, onPick) {
@@ -632,6 +759,19 @@
       if (cls.includes('feiticeira') || cls.includes('arcanista') || cls.includes('necromante')) return { main: '#2c273d', trim: '#9c78d9' };
       if (cls.includes('ladina') || cls.includes('caçador') || cls.includes('assassina')) return { main: '#2d332f', trim: '#7c8a7a' };
       return { main: '#333a47', trim: '#c7a45b' };
+    }
+
+    function getSkillPool() {
+      const lv = Number(state.character?.level || 1);
+      return Math.max(0, (lv - 1) * 2);
+    }
+
+    function getSpentSkillPoints() {
+      return state.skills.atk + state.skills.vit + state.skills.crt;
+    }
+
+    function getAvailableSkillPoints() {
+      return Math.max(0, getSkillPool() - getSpentSkillPoints());
     }
 
     function renderCharacterPreview() {
@@ -784,6 +924,53 @@
       setTimeout(() => el.classList.remove('hit'), 180);
     }
 
+    function renderStatusTab() {
+      const c = state.character;
+      if (!c) return;
+      const lv = Number(c.level || 1);
+      const nextXp = lv * 100;
+      const availSp = getAvailableSkillPoints();
+      const area = state.config?.areas?.find((a) => a.id === c.current_area);
+      const diff = state.config?.difficulties?.find((d) => d.key === c.difficulty);
+      const app = (c.appearance && typeof c.appearance === 'object') ? c.appearance : {};
+      const bagValue = (state.bagItems || []).reduce((sum, i) => sum + (Number(i.value) || 0), 0);
+      const cleared = Array.isArray(c.cleared_difficulties) && c.cleared_difficulties.length
+        ? c.cleared_difficulties.join(', ') : 'Nenhuma';
+      const estDmg = Math.round((14 + lv * 5.2) * (1 + state.skills.atk * 0.08));
+      const critPct = Math.min(85, 18 + state.skills.crt * 2);
+
+      $('status-subtitle').textContent = `${c.class_name} · Nv. ${lv} · ${diff?.name || c.difficulty}`;
+      $('status-sp-pill').textContent = `Pontos de Habilidade: ${availSp} / ${getSkillPool()}`;
+
+      $('st-name').textContent = c.name || 'Sem nome';
+      $('st-class').textContent = c.class_name;
+      $('st-gender').textContent = c.gender || 'Masculino';
+      $('st-level').textContent = lv;
+      $('st-xp').textContent = `${c.xp} / ${nextXp}`;
+      $('st-cleared').textContent = cleared;
+
+      $('st-hp').textContent = state.combat.heroMaxHp;
+      $('st-mp').textContent = state.combat.heroMaxMp;
+      $('st-dmg').textContent = `~${estDmg}`;
+      $('st-crit').textContent = `${critPct}%`;
+      $('st-kills').textContent = state.combat.kills;
+      $('st-wealth').textContent = `${Number(c.gold || 0).toLocaleString('pt-BR')} / ${Number(c.essences || 0).toLocaleString('pt-BR')}`;
+
+      $('sp-atk-val').textContent = state.skills.atk;
+      $('sp-vit-val').textContent = state.skills.vit;
+      $('sp-crt-val').textContent = state.skills.crt;
+      $('sp-atk-plus').disabled = availSp <= 0;
+      $('sp-vit-plus').disabled = availSp <= 0;
+      $('sp-crt-plus').disabled = availSp <= 0;
+
+      $('st-bag-count').textContent = state.bagItems.length;
+      $('st-bag-value').textContent = `${bagValue.toLocaleString('pt-BR')} ouro`;
+      $('st-area').textContent = area ? `${area.name} (${area.id.toUpperCase()})` : c.current_area;
+      $('st-diff').textContent = diff?.name || c.difficulty;
+      $('st-auto').textContent = state.autoClaimEnabled ? `ON (${$('auto-interval').value}s)` : 'OFF';
+      $('st-phys').textContent = `${app.heightCm || 182} cm · ${app.ageYears || 32} anos`;
+    }
+
     function syncCombatStatsFromCharacter(resetHpMp = false) {
       const c = state.character;
       const area = state.config?.areas?.find((a) => a.id === (c?.current_area || 'f1')) || state.config?.areas?.[0];
@@ -792,8 +979,8 @@
       const tier = Math.max(1, (state.config?.areas?.findIndex((a) => a.id === area?.id) ?? 0) + 1);
       const mult = Number(diff?.rewardMult || 1);
 
-      state.combat.heroMaxHp = 100 + lv * 24;
-      state.combat.heroMaxMp = 50 + lv * 10;
+      state.combat.heroMaxHp = 100 + lv * 24 + state.skills.vit * 18;
+      state.combat.heroMaxMp = 50 + lv * 10 + state.skills.vit * 8;
       state.combat.mobMaxHp = Math.round((80 + tier * 28) * Math.max(1, mult * 0.75));
 
       if (resetHpMp) {
@@ -812,6 +999,7 @@
       renderHeroSprite();
       renderMobSprite(area);
       renderCombatBars();
+      renderStatusTab();
     }
 
     function renderCombatBars() {
@@ -837,8 +1025,9 @@
 
       cb.turn += 1;
       const skillCost = 14;
-      let heroDmg = Math.round((14 + lv * 5.2) * (0.88 + Math.random() * 0.28));
-      let isCrit = Math.random() < 0.18;
+      const critChance = Math.min(0.85, 0.18 + state.skills.crt * 0.02);
+      let heroDmg = Math.round((14 + lv * 5.2) * (1 + state.skills.atk * 0.08) * (0.88 + Math.random() * 0.28));
+      let isCrit = Math.random() < critChance;
 
       if (cb.heroMp >= skillCost && cb.turn % 2 === 0) {
         cb.heroMp -= skillCost;
@@ -874,6 +1063,7 @@
         }
       }
       renderCombatBars();
+      if ($('gtab-status').style.display !== 'none') renderStatusTab();
     }
 
     async function api(url, options = {}) {
@@ -992,9 +1182,7 @@
 
     function selectTrashByRarity() {
       const maxRank = RARITY_RANK[$('bag-trash-rarity').value] ?? 1;
-      const trashIds = state.bagItems
-        .filter((i) => (RARITY_RANK[i.rarity] ?? 0) <= maxRank)
-        .map((i) => i.id);
+      const trashIds = state.bagItems.filter((i) => (RARITY_RANK[i.rarity] ?? 0) <= maxRank).map((i) => i.id);
       state.selectedIds = new Set(trashIds);
       renderBag();
       return trashIds;
@@ -1010,8 +1198,7 @@
         state.character = data.character;
         state.bagItems = data.character.inventory || [];
         state.selectedIds.clear();
-        updateHud();
-        renderBag();
+        updateHud(); renderBag(); renderStatusTab();
         setMsg('bag-warning', `Vendeu ${data.soldCount} item(ns) por +${data.goldEarned} ouro.`, 'ok');
         appendLog(`Vendeu ${data.soldCount} item(ns) da bolsa por <span class="rarity-raro">+${data.goldEarned} ouro</span>.`);
       } catch (err) {
@@ -1030,8 +1217,7 @@
         state.bagItems = Array.isArray(data.inventory) ? data.inventory : [];
         state.selectedIds = new Set([...state.selectedIds].filter((id) => state.bagItems.some((i) => i.id === id)));
         setMsg('bag-warning', data.columnMissing ? 'Adicione a coluna inventory (jsonb) no Supabase para persistir.' : '');
-        updateHud();
-        renderBag();
+        updateHud(); renderBag(); renderStatusTab();
       } catch (err) {
         setMsg('bag-warning', err.message, 'err');
       }
@@ -1043,19 +1229,17 @@
       state.bagItems = Array.isArray(character?.inventory) ? character.inventory : [];
       if (!character) {
         $('create-section').style.display = 'block';
-        $('game-section').style.display = 'none';
+        $('game-shell').style.display = 'none';
         $('hud').style.display = 'none';
         renderCharacterPreview();
         syncBackgroundScreen();
         return;
       }
       $('create-section').style.display = 'none';
-      $('game-section').style.display = 'grid';
+      $('game-shell').style.display = 'grid';
       if ($('area-select').querySelector(`option[value="${character.current_area}"]`)) $('area-select').value = character.current_area;
       if ($('difficulty-select').querySelector(`option[value="${character.difficulty}"]`)) $('difficulty-select').value = character.difficulty;
-      updateHud();
-      updateAreaReqLabel();
-      updateFarmStatus();
+      updateHud(); updateAreaReqLabel(); updateFarmStatus();
       syncCombatStatsFromCharacter(true);
       syncBackgroundScreen();
     }
@@ -1080,7 +1264,7 @@
         state.session = nextSession;
         if (!nextSession) {
           state.character = null; state.bagItems = []; state.autoClaimEnabled = false;
-          $('hud').style.display = 'none'; $('create-section').style.display = 'none'; $('game-section').style.display = 'none'; $('auth-section').style.display = 'block';
+          $('hud').style.display = 'none'; $('create-section').style.display = 'none'; $('game-shell').style.display = 'none'; $('auth-section').style.display = 'block';
           syncBackgroundScreen();
         } else {
           $('auth-section').style.display = 'none'; await loadCharacter();
@@ -1090,6 +1274,34 @@
       state.timerId = setInterval(updateFarmStatus, 1000);
       state.combatTimerId = setInterval(tickCombat, 1300);
     }
+
+    // Troca de abas do jogo (Status como prioridade inicial)
+    document.querySelectorAll('.game-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.gtab;
+        document.querySelectorAll('.game-tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        $('gtab-status').style.display = target === 'status' ? 'block' : 'none';
+        $('gtab-farm').style.display = target === 'farm' ? 'grid' : 'none';
+        if (target === 'status') renderStatusTab();
+      });
+    });
+
+    // Controles de pontos de habilidade
+    const adjustSkill = (key, delta) => {
+      if (delta > 0 && getAvailableSkillPoints() <= 0) return;
+      state.skills[key] = Math.max(0, state.skills[key] + delta);
+      syncCombatStatsFromCharacter(false);
+    };
+    $('sp-atk-plus').addEventListener('click', () => adjustSkill('atk', 1));
+    $('sp-atk-minus').addEventListener('click', () => adjustSkill('atk', -1));
+    $('sp-vit-plus').addEventListener('click', () => adjustSkill('vit', 1));
+    $('sp-vit-minus').addEventListener('click', () => adjustSkill('vit', -1));
+    $('sp-crt-plus').addEventListener('click', () => adjustSkill('crt', 1));
+    $('sp-crt-minus').addEventListener('click', () => adjustSkill('crt', -1));
+    $('sp-reset').addEventListener('click', () => {
+      state.skills = { atk: 0, vit: 0, crt: 0 };
+      syncCombatStatsFromCharacter(false);
+    });
 
     $('btn-login').addEventListener('click', async () => {
       setMsg('auth-msg', 'Entrando...');
@@ -1216,7 +1428,7 @@
         state.autoClaimEnabled = false;
         $('btn-auto-claim').textContent = 'Auto-Coletar: OFF';
         $('btn-auto-claim').classList.remove('active-toggle');
-        updateFarmStatus();
+        updateFarmStatus(); renderStatusTab();
       } catch (err) { setMsg('farm-status', err.message, 'err'); }
     });
 
@@ -1225,12 +1437,12 @@
       state.autoClaimCountdown = Number($('auto-interval').value) || 30;
       $('btn-auto-claim').textContent = state.autoClaimEnabled ? 'Auto-Coletar: ON' : 'Auto-Coletar: OFF';
       $('btn-auto-claim').classList.toggle('active-toggle', state.autoClaimEnabled);
-      updateFarmStatus();
+      updateFarmStatus(); renderStatusTab();
     });
 
     $('auto-interval').addEventListener('change', () => {
       state.autoClaimCountdown = Number($('auto-interval').value) || 30;
-      updateFarmStatus();
+      updateFarmStatus(); renderStatusTab();
     });
 
     $('btn-potion').addEventListener('click', () => {
