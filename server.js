@@ -45,7 +45,6 @@ const DIFFICULTIES = [
   { key: 'infernal', name: 'Infernal', reqMult: 5, rewardMult: 6, requires: 'tormento' }
 ];
 
-// Controle de qualidade dos drops por dificuldade
 const DIFFICULTY_QUALITY = {
   normal: {
     goldDropMult: 1,
@@ -122,7 +121,6 @@ const AREAS = [
 
 const AREA_INDEX = Object.fromEntries(AREAS.map((a, i) => [a.id, i]));
 
-// Tabela de drops específica para cada mob de cada área
 const AREA_DROP_TABLES = Object.fromEntries(
   AREAS.map((area, idx) => {
     const tier = idx + 1;
@@ -192,10 +190,7 @@ function normalizeInventory(raw) {
 
 function isMissingOptionalColumnError(error) {
   const msg = String(error?.message || '').toLowerCase();
-  return (
-    msg.includes('column') ||
-    msg.includes('schema cache')
-  ) && (
+  return (msg.includes('column') || msg.includes('schema cache')) && (
     msg.includes('inventory') ||
     msg.includes('name') ||
     msg.includes('gender') ||
@@ -203,12 +198,14 @@ function isMissingOptionalColumnError(error) {
   );
 }
 
+// Suporta até 24h de offline progress (8640 ciclos de 10s)
 function rollMobDrops(areaId, diffKey, seconds) {
   const table = AREA_DROP_TABLES[areaId] || AREA_DROP_TABLES.f1;
   const diff = DIFFICULTIES.find((d) => d.key === diffKey) || DIFFICULTIES[0];
   const qual = DIFFICULTY_QUALITY[diffKey] || DIFFICULTY_QUALITY.normal;
 
-  const rolls = Math.max(1, Math.min(360, Math.floor(seconds / 10)));
+  const cappedSeconds = Math.min(86400, Math.max(10, seconds));
+  const rolls = Math.max(1, Math.min(8640, Math.floor(cappedSeconds / 10)));
 
   let gold = 0;
   let goldDrops = 0;
@@ -244,7 +241,7 @@ function rollMobDrops(areaId, diffKey, seconds) {
     }
   }
 
-  return { rolls, gold, goldDrops, essences, items };
+  return { rolls, gold, goldDrops, essences, items, cappedSeconds };
 }
 
 async function requireAuth(req, res, next) {
@@ -502,7 +499,7 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
   const diff = DIFFICULTIES.find((d) => d.key === char.difficulty) || DIFFICULTIES[0];
 
   const dropResult = rollMobDrops(area.id, diff.key, elapsedSeconds);
-  const xpGained = Math.max(1, Math.floor((elapsedSeconds / 10) * (10 + area.minLevel * 2) * diff.rewardMult));
+  const xpGained = Math.max(1, Math.floor((dropResult.cappedSeconds / 10) * (10 + area.minLevel * 2) * diff.rewardMult));
 
   let newLevel = char.level;
   let newXp = char.xp + xpGained;
@@ -517,7 +514,7 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
   }
 
   const currentInventory = normalizeInventory(char.inventory);
-  const nextInventory = [...currentInventory, ...dropResult.items].slice(-200);
+  const nextInventory = [...currentInventory, ...dropResult.items].slice(-250);
 
   const baseUpdate = {
     level: newLevel,
@@ -549,7 +546,7 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
   res.json({
     character: { ...data, inventory: normalizeInventory(data.inventory) },
     rewards: {
-      seconds: elapsedSeconds,
+      seconds: dropResult.cappedSeconds,
       rolls: dropResult.rolls,
       mob: area.mob,
       difficulty: diff.key,
