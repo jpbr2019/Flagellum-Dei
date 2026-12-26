@@ -59,7 +59,8 @@
     .gold-text { color: var(--gold); }
     .bar-wrap { background: #120f0d; border-radius: 6px; height: 12px; overflow: hidden; margin-top: 6px; border: 1px solid var(--border); }
     .bar-fill { background: var(--accent); height: 100%; width: 0%; transition: width 0.3s; }
-    .log { font-size: 0.85rem; color: var(--muted); text-align: center; min-height: 20px; margin-top: 6px; }
+    .log { font-size: 0.85rem; color: var(--muted); text-align: center; min-height: 20px; margin-top: 6px; word-break: break-word; }
+    .err-box { border-color: #c93824; color: #ff9b8a; }
     .hidden { display: none; }
     .row { display: flex; gap: 8px; }
   </style>
@@ -67,6 +68,12 @@
 <body>
   <h1>DIABLO IDLE</h1>
   <p class="subtitle">Santuário • Economia RMT Server-Side</p>
+
+  <div id="fatalBox" class="card err-box hidden">
+    <strong>Erro na interface:</strong>
+    <p id="fatalMsg" class="log" style="text-align:left;"></p>
+    <button class="secondary" onclick="logout()">Voltar para o Login</button>
+  </div>
 
   <!-- TELA DE LOGIN -->
   <div id="authSection" class="card">
@@ -86,6 +93,7 @@
     <label>Escolha sua Classe</label>
     <select id="classSelect"></select>
     <button class="gold" onclick="createCharacter()">Iniciar Jornada</button>
+    <button class="secondary" onclick="logout()">Sair</button>
     <p id="createMsg" class="log"></p>
   </div>
 
@@ -134,22 +142,59 @@
     let character = null;
     let timerInterval = null;
 
+    function showFatal(msg) {
+      document.getElementById('fatalBox').classList.remove('hidden');
+      document.getElementById('fatalMsg').textContent = msg;
+    }
+
+    function clearFatal() {
+      document.getElementById('fatalBox').classList.add('hidden');
+      document.getElementById('fatalMsg').textContent = '';
+    }
+
+    window.addEventListener('error', (e) => showFatal(e.message || 'Erro de script'));
+    window.addEventListener('unhandledrejection', (e) => showFatal(e.reason?.message || String(e.reason)));
+
     async function init() {
-      const res = await fetch('/api/config');
-      const cfg = await res.json();
-      supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+      try {
+        const res = await fetch('/api/config');
+        const cfg = await parseJsonSafe(res);
+        if (!res.ok) throw new Error(cfg.error || `Falha em /api/config (${res.status})`);
+        if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
+          throw new Error('Configuração do Supabase ausente no servidor.');
+        }
 
-      const sel = document.getElementById('classSelect');
-      sel.innerHTML = cfg.classes.map(c => `<option value="${c}">${c}</option>`).join('');
+        supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
 
-      const { data } = await supabaseClient.auth.getSession();
-      if (data.session) {
-        session = data.session;
-        loadCharacter();
+        const classes = Array.isArray(cfg.classes) && cfg.classes.length
+          ? cfg.classes
+          : ['Bárbaro', 'Necromante', 'Feiticeira'];
+        const sel = document.getElementById('classSelect');
+        sel.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join('');
+
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) throw error;
+
+        if (data.session) {
+          session = data.session;
+          await loadCharacter();
+        }
+      } catch (e) {
+        showFatal(e.message || 'Falha ao iniciar o jogo.');
+      }
+    }
+
+    async function parseJsonSafe(res) {
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        return { error: text || `HTTP ${res.status}` };
       }
     }
 
     async function api(path, method = 'GET', body = null) {
+      if (!session?.access_token) throw new Error('Sessão expirada. Faça login novamente.');
       const opts = {
         method,
         headers: {
@@ -159,39 +204,44 @@
       };
       if (body) opts.body = JSON.stringify(body);
       const res = await fetch(path, opts);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erro na requisição');
+      const data = await parseJsonSafe(res);
+      if (!res.ok) throw new Error(data.error || `Erro ${res.status} em ${path}`);
       return data;
     }
 
     async function login() {
+      clearFatal();
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
       const msg = document.getElementById('authMsg');
       msg.textContent = 'Entrando...';
+
       const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
       if (error) { msg.textContent = error.message; return; }
       session = data.session;
-      loadCharacter();
+      await loadCharacter();
     }
 
     async function signup() {
+      clearFatal();
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
       const msg = document.getElementById('authMsg');
       msg.textContent = 'Criando conta...';
+
       const { data, error } = await supabaseClient.auth.signUp({ email, password });
       if (error) { msg.textContent = error.message; return; }
       session = data.session;
       if (session) {
-        loadCharacter();
+        await loadCharacter();
       } else {
         msg.textContent = 'Conta criada! Confirme o e-mail ou clique em Entrar.';
       }
     }
 
     async function logout() {
-      await supabaseClient.auth.signOut();
+      clearFatal();
+      if (supabaseClient) await supabaseClient.auth.signOut();
       session = null;
       character = null;
       clearInterval(timerInterval);
@@ -201,22 +251,29 @@
     }
 
     async function loadCharacter() {
-      document.getElementById('authSection').classList.add('hidden');
-      const data = await api('/api/character');
-      if (!data.character) {
-        document.getElementById('createSection').classList.remove('hidden');
-        document.getElementById('gameSection').classList.add('hidden');
-      } else {
-        character = data.character;
-        document.getElementById('createSection').classList.add('hidden');
-        document.getElementById('gameSection').classList.remove('hidden');
-        renderCharacter();
+      try {
+        const data = await api('/api/character');
+        document.getElementById('authSection').classList.add('hidden');
+        if (!data.character) {
+          document.getElementById('createSection').classList.remove('hidden');
+          document.getElementById('gameSection').classList.add('hidden');
+        } else {
+          character = data.character;
+          document.getElementById('createSection').classList.add('hidden');
+          document.getElementById('gameSection').classList.remove('hidden');
+          renderCharacter();
+        }
+      } catch (e) {
+        document.getElementById('authSection').classList.remove('hidden');
+        document.getElementById('authMsg').textContent = `Erro ao carregar personagem: ${e.message}`;
+        showFatal(e.message);
       }
     }
 
     async function createCharacter() {
       const className = document.getElementById('classSelect').value;
       const msg = document.getElementById('createMsg');
+      msg.textContent = 'Criando personagem...';
       try {
         const data = await api('/api/character/create', 'POST', { className });
         character = data.character;
