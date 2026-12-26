@@ -19,69 +19,39 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
 const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 const CLASSES = [
-  'Guerreiro',
-  'Ladina',
-  'Feiticeiro',
-  'Monge',
-  'Amazona',
-  'Assassina',
-  'Bárbaro',
-  'Druida',
-  'Necromante',
-  'Paladino',
-  'Feiticeira',
-  'Cruzado',
-  'Caçador de Demônios',
-  'Witch Doctor',
-  'Arcanista',
-  'Cavaleiro de Sangue',
-  'Tempestário'
+  'Guerreiro', 'Ladina', 'Feiticeiro', 'Monge', 'Amazona', 'Assassina',
+  'Bárbaro', 'Druida', 'Necromante', 'Paladino', 'Feiticeira', 'Cruzado',
+  'Caçador de Demônios', 'Witch Doctor', 'Arcanista', 'Cavaleiro de Sangue', 'Tempestário'
 ];
 
 const DIFFICULTIES = [
-  { key: 'normal', name: 'Normal', reqMult: 1, rewardMult: 1, requires: null },
-  { key: 'pesadelo', name: 'Pesadelo', reqMult: 2, rewardMult: 2, requires: 'normal' },
-  { key: 'tormento', name: 'Tormento', reqMult: 3, rewardMult: 3.5, requires: 'pesadelo' },
-  { key: 'infernal', name: 'Infernal', reqMult: 5, rewardMult: 6, requires: 'tormento' }
+  { key: 'normal', name: 'Normal', reqMult: 1, rewardMult: 1, resistPenalty: 0, crMult: 1, requires: null },
+  { key: 'pesadelo', name: 'Pesadelo', reqMult: 2, rewardMult: 2, resistPenalty: 20, crMult: 2.2, requires: 'normal' },
+  { key: 'tormento', name: 'Tormento', reqMult: 3, rewardMult: 3.5, resistPenalty: 40, crMult: 4.5, requires: 'pesadelo' },
+  { key: 'infernal', name: 'Infernal', reqMult: 5, rewardMult: 6, resistPenalty: 60, crMult: 8.5, requires: 'tormento' }
 ];
 
 const DIFFICULTY_QUALITY = {
   normal: {
-    goldDropMult: 1,
-    dropChanceBonus: 0,
-    minRarityIndex: 0,
+    goldDropMult: 1, dropChanceBonus: 0,
     weights: { comum: 60, magico: 26, raro: 10, epico: 3, lendario: 0.9, ancestral: 0.1 }
   },
   pesadelo: {
-    goldDropMult: 1.8,
-    dropChanceBonus: 0.08,
-    minRarityIndex: 1,
+    goldDropMult: 1.8, dropChanceBonus: 0.08,
     weights: { comum: 0, magico: 50, raro: 32, epico: 13, lendario: 4.5, ancestral: 0.5 }
   },
   tormento: {
-    goldDropMult: 3.2,
-    dropChanceBonus: 0.16,
-    minRarityIndex: 2,
+    goldDropMult: 3.2, dropChanceBonus: 0.16,
     weights: { comum: 0, magico: 0, raro: 52, epico: 30, lendario: 15, ancestral: 3 }
   },
   infernal: {
-    goldDropMult: 5.5,
-    dropChanceBonus: 0.25,
-    minRarityIndex: 3,
+    goldDropMult: 5.5, dropChanceBonus: 0.25,
     weights: { comum: 0, magico: 0, raro: 0, epico: 52, lendario: 34, ancestral: 14 }
   }
 };
 
 const RARITY_ORDER = ['comum', 'magico', 'raro', 'epico', 'lendario', 'ancestral'];
-
-const RARITY_SELL_VALUES = {
-  comum: 15,
-  magico: 45,
-  raro: 140,
-  epico: 420,
-  lendario: 1350,
-  ancestral: 4200
-};
+const RARITY_SELL_VALUES = { comum: 15, magico: 45, raro: 140, epico: 420, lendario: 1350, ancestral: 4200 };
 
 const AREAS = [
   { id: 'f1', name: 'Catedral - Andar 1', minLevel: 1, mob: 'Zumbis' },
@@ -128,6 +98,7 @@ const AREA_DROP_TABLES = Object.fromEntries(
       area.id,
       {
         mob: area.mob,
+        recommendedCR: Math.round((80 + tier * 55) * 1),
         goldChance: Math.min(0.92, 0.55 + tier * 0.008),
         goldMin: 8 + tier * 5,
         goldMax: 18 + tier * 11,
@@ -146,9 +117,42 @@ const AREA_DROP_TABLES = Object.fromEntries(
   })
 );
 
-function rollRarity(diffKey) {
+function normalizeBonusStats(raw) {
+  const b = raw && typeof raw === 'object' ? raw : {};
+  return {
+    strength: Math.max(0, Number(b.strength) || 0),
+    dexterity: Math.max(0, Number(b.dexterity) || 0),
+    intelligence: Math.max(0, Number(b.intelligence) || 0),
+    vitality: Math.max(0, Number(b.vitality) || 0),
+    goldFind: Math.max(0, Number(b.goldFind) || 0),
+    magicFind: Math.max(0, Number(b.magicFind) || 0)
+  };
+}
+
+function computeCombatRating(char) {
+  const lv = Number(char.level) || 1;
+  const b = normalizeBonusStats(char.bonus_stats);
+  const resonance = Number(char.resonance) || 0;
+  const paragon = Number(char.paragon_points) || 0;
+  const baseCR = lv * 22 + (b.strength + b.dexterity + b.intelligence + b.vitality) * 14 + paragon * 25;
+  return Math.round(baseCR * (1 + resonance * 0.03));
+}
+
+function computeCrMultiplier(playerCR, recommendedCR) {
+  if (!recommendedCR || playerCR >= recommendedCR) return 1;
+  const ratio = Math.max(0.25, playerCR / recommendedCR);
+  return Number(ratio.toFixed(3));
+}
+
+function rollRarity(diffKey, magicFindPct = 0) {
   const cfg = DIFFICULTY_QUALITY[diffKey] || DIFFICULTY_QUALITY.normal;
-  const entries = RARITY_ORDER.map((r) => [r, cfg.weights[r] || 0]).filter(([, w]) => w > 0);
+  const mfFactor = 1 + Math.min(2.5, magicFindPct / 100);
+  const entries = RARITY_ORDER.map((r, idx) => {
+    const baseW = cfg.weights[r] || 0;
+    const boostedW = idx >= 2 ? baseW * mfFactor : baseW;
+    return [r, boostedW];
+  }).filter(([, w]) => w > 0);
+
   const total = entries.reduce((sum, [, w]) => sum + w, 0);
   let pick = Math.random() * total;
   for (const [rarity, weight] of entries) {
@@ -166,8 +170,7 @@ function computeItemSellValue(rarity, areaId, diffKey) {
   const base = RARITY_SELL_VALUES[rarity] || 15;
   const tier = (AREA_INDEX[areaId] ?? 0) + 1;
   const diff = DIFFICULTIES.find((d) => d.key === diffKey) || DIFFICULTIES[0];
-  const areaMult = 1 + (tier - 1) * 0.06;
-  return Math.max(1, Math.round(base * areaMult * diff.rewardMult));
+  return Math.max(1, Math.round(base * (1 + (tier - 1) * 0.06) * diff.rewardMult));
 }
 
 function normalizeInventory(raw) {
@@ -188,24 +191,50 @@ function normalizeInventory(raw) {
     }));
 }
 
+function normalizeCharacter(row) {
+  if (!row) return null;
+  const bonusStats = normalizeBonusStats(row.bonus_stats);
+  const resonance = Number(row.resonance) || 0;
+  const paragonPoints = Number(row.paragon_points) || 0;
+  const prestigeCount = Number(row.prestige_count) || 0;
+  const cr = computeCombatRating({ ...row, bonus_stats: bonusStats, resonance, paragon_points: paragonPoints });
+  const goldFindPct = Math.round(bonusStats.goldFind * 5 + resonance * 4);
+  const magicFindPct = Math.round(bonusStats.magicFind * 5 + resonance * 3);
+
+  return {
+    ...row,
+    inventory: normalizeInventory(row.inventory),
+    bonus_stats: bonusStats,
+    resonance,
+    paragon_points: paragonPoints,
+    prestige_count: prestigeCount,
+    combat_rating: cr,
+    gold_find_pct: goldFindPct,
+    magic_find_pct: magicFindPct
+  };
+}
+
 function isMissingOptionalColumnError(error) {
   const msg = String(error?.message || '').toLowerCase();
   return (msg.includes('column') || msg.includes('schema cache')) && (
-    msg.includes('inventory') ||
-    msg.includes('name') ||
-    msg.includes('gender') ||
-    msg.includes('appearance')
+    msg.includes('inventory') || msg.includes('name') || msg.includes('gender') ||
+    msg.includes('appearance') || msg.includes('paragon_points') ||
+    msg.includes('resonance') || msg.includes('prestige_count') || msg.includes('bonus_stats')
   );
 }
 
-// Suporta até 24h de offline progress (8640 ciclos de 10s)
-function rollMobDrops(areaId, diffKey, seconds) {
+function rollMobDrops(areaId, diffKey, seconds, opts = {}) {
   const table = AREA_DROP_TABLES[areaId] || AREA_DROP_TABLES.f1;
   const diff = DIFFICULTIES.find((d) => d.key === diffKey) || DIFFICULTIES[0];
   const qual = DIFFICULTY_QUALITY[diffKey] || DIFFICULTY_QUALITY.normal;
 
   const cappedSeconds = Math.min(86400, Math.max(10, seconds));
   const rolls = Math.max(1, Math.min(8640, Math.floor(cappedSeconds / 10)));
+
+  const crMult = Number(opts.crMult) || 1;
+  const goldFindPct = Number(opts.goldFindPct) || 0;
+  const magicFindPct = Number(opts.magicFindPct) || 0;
+  const gfMult = (1 + goldFindPct / 100) * crMult;
 
   let gold = 0;
   let goldDrops = 0;
@@ -216,17 +245,15 @@ function rollMobDrops(areaId, diffKey, seconds) {
   for (let i = 0; i < rolls; i++) {
     if (Math.random() < Math.min(0.98, table.goldChance + qual.dropChanceBonus)) {
       const baseGold = randomInt(table.goldMin, table.goldMax);
-      gold += Math.round(baseGold * qual.goldDropMult);
+      gold += Math.round(baseGold * qual.goldDropMult * gfMult);
       goldDrops += 1;
     }
-
     if (Math.random() < Math.min(0.90, table.essenceChance + qual.dropChanceBonus * 0.6)) {
       const qty = randomInt(table.essenceMin, table.essenceMax);
       essences += Math.max(1, Math.round(qty * (1 + (diff.rewardMult - 1) * 0.25)));
     }
-
     if (Math.random() < Math.min(0.75, table.itemChance + qual.dropChanceBonus * 0.5)) {
-      const rarity = rollRarity(diffKey);
+      const rarity = rollRarity(diffKey, magicFindPct);
       const name = table.itemPool[randomInt(0, table.itemPool.length - 1)];
       items.push({
         id: crypto.randomUUID(),
@@ -241,17 +268,15 @@ function rollMobDrops(areaId, diffKey, seconds) {
     }
   }
 
-  return { rolls, gold, goldDrops, essences, items, cappedSeconds };
+  return { rolls, gold, goldDrops, essences, items, cappedSeconds, crMult };
 }
 
 async function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Token ausente.' });
-
   const { data, error } = await supabaseAdmin.auth.getUser(token);
   if (error || !data?.user) return res.status(401).json({ error: 'Sessão inválida ou expirada.' });
-
   req.user = data.user;
   next();
 }
@@ -269,34 +294,20 @@ app.get('/api/config', (_req, res) => {
 });
 
 app.get('/api/character', requireAuth, async (req, res) => {
-  const { data, error } = await supabaseAdmin
-    .from('characters')
-    .select('*')
-    .eq('id', req.user.id)
-    .maybeSingle();
-
+  const { data, error } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).maybeSingle();
   if (error) return res.status(500).json({ error: error.message });
-  res.json({
-    character: data ? { ...data, inventory: normalizeInventory(data.inventory) } : null
-  });
+  res.json({ character: normalizeCharacter(data) });
 });
 
 app.get('/api/inventory', requireAuth, async (req, res) => {
-  const { data, error } = await supabaseAdmin
-    .from('characters')
-    .select('*')
-    .eq('id', req.user.id)
-    .maybeSingle();
-
+  const { data, error } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).maybeSingle();
   if (error) return res.status(500).json({ error: error.message });
   if (!data) return res.status(404).json({ error: 'Personagem não encontrado.' });
 
   const inventory = normalizeInventory(data.inventory);
-  const totalValue = inventory.reduce((sum, item) => sum + item.value, 0);
-
   res.json({
     inventory,
-    totalValue,
+    totalValue: inventory.reduce((sum, item) => sum + item.value, 0),
     gold: Number(data.gold) || 0,
     columnMissing: !Object.prototype.hasOwnProperty.call(data, 'inventory')
   });
@@ -304,32 +315,19 @@ app.get('/api/inventory', requireAuth, async (req, res) => {
 
 app.post('/api/inventory/sell', requireAuth, async (req, res) => {
   const { itemIds } = req.body || {};
-  if (!Array.isArray(itemIds) || itemIds.length === 0) {
-    return res.status(400).json({ error: 'Selecione ao menos um item para vender.' });
-  }
-
+  if (!Array.isArray(itemIds) || itemIds.length === 0) return res.status(400).json({ error: 'Selecione ao menos um item para vender.' });
   const uniqueIds = [...new Set(itemIds.map((id) => String(id)))];
 
-  const { data: char, error: fetchErr } = await supabaseAdmin
-    .from('characters')
-    .select('*')
-    .eq('id', req.user.id)
-    .single();
-
+  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   if (!Object.prototype.hasOwnProperty.call(char, 'inventory')) {
-    return res.status(409).json({
-      error: 'Adicione a coluna inventory (jsonb) na tabela public.characters para persistir itens na bolsa.'
-    });
+    return res.status(409).json({ error: 'Adicione a coluna inventory (jsonb) na tabela public.characters.' });
   }
 
   const currentInventory = normalizeInventory(char.inventory);
   const selectedSet = new Set(uniqueIds);
   const soldItems = currentInventory.filter((item) => selectedSet.has(item.id));
-
-  if (soldItems.length === 0) {
-    return res.status(404).json({ error: 'Nenhum dos itens selecionados foi encontrado na bolsa.' });
-  }
+  if (!soldItems.length) return res.status(404).json({ error: 'Nenhum dos itens selecionados foi encontrado na bolsa.' });
 
   const remainingInventory = currentInventory.filter((item) => !selectedSet.has(item.id));
   const goldEarned = soldItems.reduce((sum, item) => sum + item.value, 0);
@@ -337,170 +335,167 @@ app.post('/api/inventory/sell', requireAuth, async (req, res) => {
 
   const { data, error } = await supabaseAdmin
     .from('characters')
-    .update({
-      gold: newGold,
-      inventory: remainingInventory
-    })
-    .eq('id', char.id)
-    .select('*')
-    .single();
+    .update({ gold: newGold, inventory: remainingInventory })
+    .eq('id', char.id).select('*').single();
 
   if (error) return res.status(500).json({ error: error.message });
+  res.json({ character: normalizeCharacter(data), soldCount: soldItems.length, soldIds: soldItems.map((i) => i.id), goldEarned });
+});
 
-  res.json({
-    character: { ...data, inventory: normalizeInventory(data.inventory) },
-    soldCount: soldItems.length,
-    soldIds: soldItems.map((i) => i.id),
-    goldEarned
-  });
+app.post('/api/stats/upgrade', requireAuth, async (req, res) => {
+  const { stat, useParagon } = req.body || {};
+  const validStats = ['strength', 'dexterity', 'intelligence', 'vitality', 'goldFind', 'magicFind'];
+  if (!validStats.includes(stat)) return res.status(400).json({ error: 'Atributo inválido.' });
+
+  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
+  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
+
+  const bonus = normalizeBonusStats(char.bonus_stats);
+  let paragon = Number(char.paragon_points) || 0;
+  let gold = Number(char.gold) || 0;
+
+  if (useParagon) {
+    if (paragon <= 0) return res.status(400).json({ error: 'Sem pontos de Excelência (Paragon) disponíveis.' });
+    paragon -= 1;
+    bonus[stat] += 1;
+  } else {
+    const cost = 150 + bonus[stat] * 75;
+    if (gold < cost) return res.status(400).json({ error: `Ouro insuficiente. Requer ${cost} ouro.` });
+    gold -= cost;
+    bonus[stat] += 1;
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('characters')
+    .update({ gold, paragon_points: paragon, bonus_stats: bonus })
+    .eq('id', char.id).select('*').single();
+
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ character: normalizeCharacter(data) });
+});
+
+app.post('/api/prestige', requireAuth, async (req, res) => {
+  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
+  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
+
+  const lv = Number(char.level) || 1;
+  if (lv < 15) return res.status(400).json({ error: 'Alcance pelo menos Nv. 15 para realizar Prestígio.' });
+
+  const gainedParagon = Math.max(1, Math.floor((lv - 10) / 3));
+  const gainedResonance = 1;
+  const newParagon = (Number(char.paragon_points) || 0) + gainedParagon;
+  const newResonance = (Number(char.resonance) || 0) + gainedResonance;
+  const newPrestige = (Number(char.prestige_count) || 0) + 1;
+
+  const { data, error } = await supabaseAdmin
+    .from('characters')
+    .update({
+      level: 1,
+      xp: 0,
+      current_area: 'f1',
+      difficulty: 'normal',
+      is_farming: false,
+      last_claim_at: null,
+      paragon_points: newParagon,
+      resonance: newResonance,
+      prestige_count: newPrestige
+    })
+    .eq('id', char.id).select('*').single();
+
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ character: normalizeCharacter(data), gainedParagon, gainedResonance });
 });
 
 app.post('/api/character/create', requireAuth, async (req, res) => {
   const { className, name, gender, appearance } = req.body || {};
   if (!CLASSES.includes(className)) return res.status(400).json({ error: 'Classe inválida.' });
 
-  const { data: existing } = await supabaseAdmin
-    .from('characters')
-    .select('id')
-    .eq('id', req.user.id)
-    .maybeSingle();
-
+  const { data: existing } = await supabaseAdmin.from('characters').select('id').eq('id', req.user.id).maybeSingle();
   if (existing) return res.status(409).json({ error: 'Você já possui um personagem.' });
-
-  const cleanName = String(name || '').trim().slice(0, 20) || null;
-  const cleanGender = gender === 'Feminino' ? 'Feminino' : 'Masculino';
-  const cleanAppearance = appearance && typeof appearance === 'object' ? appearance : {};
-  const userEmail = req.user.email || null;
 
   const basePayload = {
     id: req.user.id,
-    email: userEmail,
+    email: req.user.email || null,
     class_name: className,
-    level: 1,
-    xp: 0,
-    gold: 0,
-    essences: 0,
-    current_area: 'f1',
-    difficulty: 'normal',
-    cleared_difficulties: [],
-    is_farming: false,
-    last_claim_at: null
+    level: 1, xp: 0, gold: 0, essences: 0,
+    current_area: 'f1', difficulty: 'normal', cleared_difficulties: [],
+    is_farming: false, last_claim_at: null
   };
 
   const fullPayload = {
     ...basePayload,
-    name: cleanName,
-    gender: cleanGender,
-    appearance: cleanAppearance,
-    inventory: []
+    name: String(name || '').trim().slice(0, 20) || null,
+    gender: gender === 'Feminino' ? 'Feminino' : 'Masculino',
+    appearance: appearance && typeof appearance === 'object' ? appearance : {},
+    inventory: [],
+    paragon_points: 0,
+    resonance: 0,
+    prestige_count: 0,
+    bonus_stats: normalizeBonusStats({})
   };
 
-  let { data, error } = await supabaseAdmin
-    .from('characters')
-    .insert(fullPayload)
-    .select('*')
-    .single();
-
+  let { data, error } = await supabaseAdmin.from('characters').insert(fullPayload).select('*').single();
   if (error && isMissingOptionalColumnError(error)) {
-    ({ data, error } = await supabaseAdmin
-      .from('characters')
-      .insert({ ...basePayload, inventory: [] })
-      .select('*')
-      .single());
+    ({ data, error } = await supabaseAdmin.from('characters').insert(basePayload).select('*').single());
   }
-
-  if (error && isMissingOptionalColumnError(error)) {
-    ({ data, error } = await supabaseAdmin
-      .from('characters')
-      .insert(basePayload)
-      .select('*')
-      .single());
-  }
-
   if (error) return res.status(500).json({ error: error.message });
-  res.json({ character: { ...data, inventory: normalizeInventory(data.inventory) } });
+  res.json({ character: normalizeCharacter(data) });
 });
 
 app.post('/api/area/select', requireAuth, async (req, res) => {
   const { areaId, difficulty } = req.body || {};
   const area = AREAS.find((a) => a.id === areaId);
   const diff = DIFFICULTIES.find((d) => d.key === difficulty);
-
   if (!area || !diff) return res.status(400).json({ error: 'Área ou dificuldade inválida.' });
 
-  const { data: char, error: fetchErr } = await supabaseAdmin
-    .from('characters')
-    .select('*')
-    .eq('id', req.user.id)
-    .single();
-
+  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
 
   const cleared = Array.isArray(char.cleared_difficulties) ? char.cleared_difficulties : [];
   if (diff.requires && !cleared.includes(diff.requires)) {
     return res.status(403).json({ error: `Complete a dificuldade "${diff.requires}" primeiro.` });
   }
-
   const reqLv = area.minLevel * diff.reqMult;
-  if (char.level < reqLv) {
-    return res.status(403).json({ error: `Nível insuficiente. Requer Nv. ${reqLv}.` });
-  }
+  if (char.level < reqLv) return res.status(403).json({ error: `Nível insuficiente. Requer Nv. ${reqLv}.` });
 
   const { data, error } = await supabaseAdmin
-    .from('characters')
-    .update({ current_area: area.id, difficulty: diff.key })
-    .eq('id', char.id)
-    .select('*')
-    .single();
-
+    .from('characters').update({ current_area: area.id, difficulty: diff.key }).eq('id', char.id).select('*').single();
   if (error) return res.status(500).json({ error: error.message });
-  res.json({ character: { ...data, inventory: normalizeInventory(data.inventory) } });
+  res.json({ character: normalizeCharacter(data) });
 });
 
 app.post('/api/farm/start', requireAuth, async (req, res) => {
-  const { data: char, error: fetchErr } = await supabaseAdmin
-    .from('characters')
-    .select('*')
-    .eq('id', req.user.id)
-    .single();
-
+  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
 
   const { data, error } = await supabaseAdmin
-    .from('characters')
-    .update({ is_farming: true, last_claim_at: new Date().toISOString() })
-    .eq('id', char.id)
-    .select('*')
-    .single();
-
+    .from('characters').update({ is_farming: true, last_claim_at: new Date().toISOString() }).eq('id', char.id).select('*').single();
   if (error) return res.status(500).json({ error: error.message });
-  res.json({ character: { ...data, inventory: normalizeInventory(data.inventory) } });
+  res.json({ character: normalizeCharacter(data) });
 });
 
 app.post('/api/farm/claim', requireAuth, async (req, res) => {
-  const { data: char, error: fetchErr } = await supabaseAdmin
-    .from('characters')
-    .select('*')
-    .eq('id', req.user.id)
-    .single();
-
+  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
-  if (!char.is_farming || !char.last_claim_at) {
-    return res.status(400).json({ error: 'Você não está caçando no momento.' });
-  }
+  if (!char.is_farming || !char.last_claim_at) return res.status(400).json({ error: 'Você não está caçando no momento.' });
 
   const now = new Date();
   const elapsedSeconds = Math.max(0, Math.floor((now.getTime() - new Date(char.last_claim_at).getTime()) / 1000));
-  if (elapsedSeconds < 10) {
-    return res.status(400).json({ error: 'Aguarde pelo menos 10 segundos de caçada para coletar drops.' });
-  }
+  if (elapsedSeconds < 10) return res.status(400).json({ error: 'Aguarde pelo menos 10 segundos de caçada para coletar drops.' });
 
   const area = AREAS.find((a) => a.id === char.current_area) || AREAS[0];
   const diff = DIFFICULTIES.find((d) => d.key === char.difficulty) || DIFFICULTIES[0];
+  const normChar = normalizeCharacter(char);
+  const recommendedCR = Math.round((AREA_DROP_TABLES[area.id]?.recommendedCR || 100) * diff.crMult);
+  const crMult = computeCrMultiplier(normChar.combat_rating, recommendedCR);
 
-  const dropResult = rollMobDrops(area.id, diff.key, elapsedSeconds);
-  const xpGained = Math.max(1, Math.floor((dropResult.cappedSeconds / 10) * (10 + area.minLevel * 2) * diff.rewardMult));
+  const dropResult = rollMobDrops(area.id, diff.key, elapsedSeconds, {
+    crMult,
+    goldFindPct: normChar.gold_find_pct,
+    magicFindPct: normChar.magic_find_pct
+  });
 
+  const xpGained = Math.max(1, Math.floor((dropResult.cappedSeconds / 10) * (10 + area.minLevel * 2) * diff.rewardMult * crMult));
   let newLevel = char.level;
   let newXp = char.xp + xpGained;
   while (newXp >= newLevel * 100) {
@@ -509,12 +504,8 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
   }
 
   const cleared = Array.isArray(char.cleared_difficulties) ? [...char.cleared_difficulties] : [];
-  if (area.id === 'r7' && !cleared.includes(diff.key)) {
-    cleared.push(diff.key);
-  }
-
-  const currentInventory = normalizeInventory(char.inventory);
-  const nextInventory = [...currentInventory, ...dropResult.items].slice(-250);
+  if (area.id === 'r7' && !cleared.includes(diff.key)) cleared.push(diff.key);
+  const nextInventory = [...normChar.inventory, ...dropResult.items].slice(-250);
 
   const baseUpdate = {
     level: newLevel,
@@ -526,30 +517,21 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
   };
 
   let { data, error } = await supabaseAdmin
-    .from('characters')
-    .update({ ...baseUpdate, inventory: nextInventory })
-    .eq('id', char.id)
-    .select('*')
-    .single();
-
+    .from('characters').update({ ...baseUpdate, inventory: nextInventory }).eq('id', char.id).select('*').single();
   if (error && isMissingOptionalColumnError(error)) {
-    ({ data, error } = await supabaseAdmin
-      .from('characters')
-      .update(baseUpdate)
-      .eq('id', char.id)
-      .select('*')
-      .single());
+    ({ data, error } = await supabaseAdmin.from('characters').update(baseUpdate).eq('id', char.id).select('*').single());
   }
-
   if (error) return res.status(500).json({ error: error.message });
 
   res.json({
-    character: { ...data, inventory: normalizeInventory(data.inventory) },
+    character: normalizeCharacter(data),
     rewards: {
       seconds: dropResult.cappedSeconds,
       rolls: dropResult.rolls,
       mob: area.mob,
       difficulty: diff.key,
+      crMult,
+      recommendedCR,
       gold: dropResult.gold,
       goldDrops: dropResult.goldDrops,
       xp: xpGained,
@@ -560,23 +542,13 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
 });
 
 app.post('/api/farm/stop', requireAuth, async (req, res) => {
-  const { data: char, error: fetchErr } = await supabaseAdmin
-    .from('characters')
-    .select('*')
-    .eq('id', req.user.id)
-    .single();
-
+  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
 
   const { data, error } = await supabaseAdmin
-    .from('characters')
-    .update({ is_farming: false, last_claim_at: null })
-    .eq('id', char.id)
-    .select('*')
-    .single();
-
+    .from('characters').update({ is_farming: false, last_claim_at: null }).eq('id', char.id).select('*').single();
   if (error) return res.status(500).json({ error: error.message });
-  res.json({ character: { ...data, inventory: normalizeInventory(data.inventory) } });
+  res.json({ character: normalizeCharacter(data) });
 });
 
 const PORT = process.env.PORT || 10000;
