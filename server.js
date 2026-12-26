@@ -6,288 +6,392 @@ const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const PORT = process.env.PORT || 10000;
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
-  console.error('Faltam variáveis de ambiente do Supabase no Render.');
+  console.error('Faltam variáveis de ambiente: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY');
+  process.exit(1);
 }
 
 const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-const supabaseAuth = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const CLASSES = ['Bárbaro', 'Necromante', 'Feiticeira', 'Druida', 'Ladina'];
 
-const DIFFICULTIES = {
-  normal:   { name: 'Normal',   reqMult: 1, rewardMult: 1.0, requires: null },
-  pesadelo: { name: 'Pesadelo', reqMult: 2, rewardMult: 2.0, requires: 'normal' },
-  tormento: { name: 'Tormento', reqMult: 3, rewardMult: 3.5, requires: 'pesadelo' },
-  infernal: { name: 'Infernal', reqMult: 5, rewardMult: 6.0, requires: 'tormento' }
-};
-
-function makeArea(id, name, minLevel, tierMult = 1.0, mob = 'Monstros') {
-  return {
-    id,
-    name,
-    minLevel,
-    mob,
-    goldMult: Number((Math.pow(minLevel, 1.32) * 0.65 * tierMult).toFixed(2)),
-    xpMult: Number((Math.pow(minLevel, 1.24) * 0.7 * tierMult).toFixed(2)),
-    essChance: Number(Math.min(0.95, 0.05 + minLevel * 0.0065).toFixed(3)),
-    essBonus: Math.max(0, Math.floor(minLevel / 28))
-  };
-}
-
-const AREAS = [
-  // 16 andares (Catedral -> Inferno)
-  makeArea('f1',  'Catedral - Andar 1',      1,   1.0,  'Zumbis'),
-  makeArea('f2',  'Catedral - Andar 2',      3,   1.0,  'Esqueletos'),
-  makeArea('f3',  'Catedral - Andar 3',      5,   1.0,  'Caídos'),
-  makeArea('f4',  'Catedral - Andar 4',      7,   1.0,  'Carniceiros'),
-  makeArea('f5',  'Catacumbas - Andar 5',    9,   1.08, 'Homens-Cabra'),
-  makeArea('f6',  'Catacumbas - Andar 6',    11,  1.08, 'Ocultos'),
-  makeArea('f7',  'Catacumbas - Andar 7',    13,  1.08, 'Cuspidores Ácidos'),
-  makeArea('f8',  'Catacumbas - Andar 8',    15,  1.08, 'Gárgulas'),
-  makeArea('f9',  'Cavernas - Andar 9',      17,  1.15, 'Serpentes de Fogo'),
-  makeArea('f10', 'Cavernas - Andar 10',     19,  1.15, 'Morcegos Demoníacos'),
-  makeArea('f11', 'Cavernas - Andar 11',     21,  1.15, 'Elementais de Magma'),
-  makeArea('f12', 'Cavernas - Andar 12',     23,  1.15, 'Verme-Caverna'),
-  makeArea('f13', 'Inferno - Andar 13',      25,  1.25, 'Cavaleiros da Morte'),
-  makeArea('f14', 'Inferno - Andar 14',      28,  1.25, 'Súcubos'),
-  makeArea('f15', 'Inferno - Andar 15',      31,  1.25, 'Senhores das Chamas'),
-  makeArea('f16', 'Inferno - Andar 16',      34,  1.25, 'Balrogs'),
-
-  // 5 atos clássicos
-  makeArea('a1_c', 'Acampamento das Ladinas', 36, 1.32, 'Corruptoras e Zumbis'),
-  makeArea('a2_c', 'Lut Gholein',             42, 1.38, 'Escaravelhos do Deserto'),
-  makeArea('a3_c', 'Kurast',                  48, 1.44, 'Fetiches da Selva'),
-  makeArea('a4_c', 'Fortaleza do Pandemônio', 54, 1.50, 'Almas Ardentes'),
-  makeArea('a5_c', 'Harrogath',               60, 1.56, 'Servos da Destruição'),
-
-  // 5 atos seguintes
-  makeArea('a1_n', 'Nova Tristram',           66, 1.64, 'Ressuscitados'),
-  makeArea('a2_n', 'Caldeum',                 72, 1.72, 'Lacunis das Dunas'),
-  makeArea('a3_n', 'Fortaleza do Bastião',    78, 1.80, 'Brutamontes do Abismo'),
-  makeArea('a4_n', 'Paraíso Celestial',       84, 1.88, 'Corrompidos Celestiais'),
-  makeArea('a5_n', 'Hespéria',                90, 1.96, 'Ceifadores de Almas'),
-
-  // 7 regiões
-  makeArea('r1', 'Cumes Fraturados',          96,  2.05, 'Lobos de Gelo e Khazras'),
-  makeArea('r2', 'Scosglen',                  102, 2.15, 'Afogados e Espíritos da Mata'),
-  makeArea('r3', 'Estepes Secas',             108, 2.25, 'Canibais das Estepes'),
-  makeArea('r4', 'Kehjistan',                 115, 2.38, 'Cultistas de Areia'),
-  makeArea('r5', 'Hawezar',                   122, 2.50, 'Serpentes e Zumbis do Pântano'),
-  makeArea('r6', 'Nahantu',                   130, 2.65, 'Ocos e Bestas da Selva'),
-  makeArea('r7', 'Santuário Profundo',        140, 2.85, 'Guardiões Ancestrais')
+const DIFFICULTIES = [
+  { key: 'normal', name: 'Normal', reqMult: 1, rewardMult: 1, requires: null },
+  { key: 'pesadelo', name: 'Pesadelo', reqMult: 2, rewardMult: 2, requires: 'normal' },
+  { key: 'tormento', name: 'Tormento', reqMult: 3, rewardMult: 3.5, requires: 'pesadelo' },
+  { key: 'infernal', name: 'Infernal', reqMult: 5, rewardMult: 6, requires: 'tormento' }
 ];
 
-function getRequiredLevel(area, diff) {
-  return area.minLevel * diff.reqMult;
-}
-
-function canAccessDifficulty(char, difficultyKey) {
-  const diff = DIFFICULTIES[difficultyKey];
-  if (!diff) return { ok: false, error: 'Dificuldade inválida.' };
-  const cleared = Array.isArray(char.cleared_difficulties) ? char.cleared_difficulties : [];
-  if (diff.requires && !cleared.includes(diff.requires)) {
-    const reqName = DIFFICULTIES[diff.requires].name;
-    return { ok: false, error: `Complete o modo ${reqName} antes de entrar em ${diff.name}.` };
+// Controle de qualidade dos drops por dificuldade
+const DIFFICULTY_QUALITY = {
+  normal: {
+    goldDropMult: 1,
+    dropChanceBonus: 0,
+    minRarityIndex: 0,
+    weights: { comum: 60, magico: 26, raro: 10, epico: 3, lendario: 0.9, ancestral: 0.1 }
+  },
+  pesadelo: {
+    goldDropMult: 1.8,
+    dropChanceBonus: 0.08,
+    minRarityIndex: 1,
+    weights: { comum: 0, magico: 50, raro: 32, epico: 13, lendario: 4.5, ancestral: 0.5 }
+  },
+  tormento: {
+    goldDropMult: 3.2,
+    dropChanceBonus: 0.16,
+    minRarityIndex: 2,
+    weights: { comum: 0, magico: 0, raro: 52, epico: 30, lendario: 15, ancestral: 3 }
+  },
+  infernal: {
+    goldDropMult: 5.5,
+    dropChanceBonus: 0.25,
+    minRarityIndex: 3,
+    weights: { comum: 0, magico: 0, raro: 0, epico: 52, lendario: 34, ancestral: 14 }
   }
-  return { ok: true };
+};
+
+const RARITY_ORDER = ['comum', 'magico', 'raro', 'epico', 'lendario', 'ancestral'];
+
+const AREAS = [
+  { id: 'f1', name: 'Catedral - Andar 1', minLevel: 1, mob: 'Zumbis' },
+  { id: 'f2', name: 'Catedral - Andar 2', minLevel: 3, mob: 'Esqueletos' },
+  { id: 'f3', name: 'Catedral - Andar 3', minLevel: 5, mob: 'Caídos' },
+  { id: 'f4', name: 'Catedral - Andar 4', minLevel: 7, mob: 'Carniceiros' },
+  { id: 'f5', name: 'Catacumbas - Andar 5', minLevel: 9, mob: 'Homens-Cabra' },
+  { id: 'f6', name: 'Catacumbas - Andar 6', minLevel: 11, mob: 'Ocultos' },
+  { id: 'f7', name: 'Catacumbas - Andar 7', minLevel: 13, mob: 'Cuspidores Ácidos' },
+  { id: 'f8', name: 'Catacumbas - Andar 8', minLevel: 15, mob: 'Gárgulas' },
+  { id: 'f9', name: 'Cavernas - Andar 9', minLevel: 17, mob: 'Serpentes de Fogo' },
+  { id: 'f10', name: 'Cavernas - Andar 10', minLevel: 19, mob: 'Morcegos Demoníacos' },
+  { id: 'f11', name: 'Cavernas - Andar 11', minLevel: 21, mob: 'Elementais de Magma' },
+  { id: 'f12', name: 'Cavernas - Andar 12', minLevel: 23, mob: 'Verme-Caverna' },
+  { id: 'f13', name: 'Inferno - Andar 13', minLevel: 25, mob: 'Cavaleiros da Morte' },
+  { id: 'f14', name: 'Inferno - Andar 14', minLevel: 28, mob: 'Súcubos' },
+  { id: 'f15', name: 'Inferno - Andar 15', minLevel: 31, mob: 'Senhores das Chamas' },
+  { id: 'f16', name: 'Inferno - Andar 16', minLevel: 34, mob: 'Balrogs' },
+  { id: 'a1_c', name: 'Acampamento das Ladinas', minLevel: 36, mob: 'Corruptoras e Zumbis' },
+  { id: 'a2_c', name: 'Lut Gholein', minLevel: 42, mob: 'Escaravelhos do Deserto' },
+  { id: 'a3_c', name: 'Kurast', minLevel: 48, mob: 'Fetiches da Selva' },
+  { id: 'a4_c', name: 'Fortaleza do Pandemônio', minLevel: 54, mob: 'Almas Ardentes' },
+  { id: 'a5_c', name: 'Harrogath', minLevel: 60, mob: 'Servos da Destruição' },
+  { id: 'a1_n', name: 'Nova Tristram', minLevel: 66, mob: 'Ressuscitados' },
+  { id: 'a2_n', name: 'Caldeum', minLevel: 72, mob: 'Lacunis das Dunas' },
+  { id: 'a3_n', name: 'Fortaleza do Bastião', minLevel: 78, mob: 'Brutamontes do Abismo' },
+  { id: 'a4_n', name: 'Paraíso Celestial', minLevel: 84, mob: 'Corrompidos Celestiais' },
+  { id: 'a5_n', name: 'Hespéria', minLevel: 90, mob: 'Ceifadores de Almas' },
+  { id: 'r1', name: 'Cumes Fraturados', minLevel: 96, mob: 'Lobos de Gelo e Khazras' },
+  { id: 'r2', name: 'Scosglen', minLevel: 102, mob: 'Afogados e Espíritos da Mata' },
+  { id: 'r3', name: 'Estepes Secas', minLevel: 108, mob: 'Canibais das Estepes' },
+  { id: 'r4', name: 'Kehjistan', minLevel: 115, mob: 'Cultistas de Areia' },
+  { id: 'r5', name: 'Hawezar', minLevel: 122, mob: 'Serpentes e Zumbis do Pântano' },
+  { id: 'r6', name: 'Nahantu', minLevel: 130, mob: 'Ocos e Bestas da Selva' },
+  { id: 'r7', name: 'Santuário Profundo', minLevel: 140, mob: 'Guardiões Ancestrais' }
+];
+
+// Tabela de drops específica para cada mob de cada área
+const AREA_DROP_TABLES = Object.fromEntries(
+  AREAS.map((area, idx) => {
+    const tier = idx + 1;
+    return [
+      area.id,
+      {
+        mob: area.mob,
+        goldChance: Math.min(0.92, 0.55 + tier * 0.008),
+        goldMin: 8 + tier * 5,
+        goldMax: 18 + tier * 11,
+        essenceChance: Math.min(0.65, 0.12 + tier * 0.012),
+        essenceMin: 1,
+        essenceMax: 1 + Math.floor(tier / 8),
+        itemChance: Math.min(0.42, 0.10 + tier * 0.008),
+        itemPool: [
+          `Relíquia de ${area.mob}`,
+          `Amuleto de ${area.name}`,
+          `Troféu (${area.mob})`,
+          `Runa de ${area.id.toUpperCase()}`
+        ]
+      }
+    ];
+  })
+);
+
+function rollRarity(diffKey) {
+  const cfg = DIFFICULTY_QUALITY[diffKey] || DIFFICULTY_QUALITY.normal;
+  const entries = RARITY_ORDER.map((r) => [r, cfg.weights[r] || 0]).filter(([, w]) => w > 0);
+  const total = entries.reduce((sum, [, w]) => sum + w, 0);
+  let pick = Math.random() * total;
+  for (const [rarity, weight] of entries) {
+    pick -= weight;
+    if (pick <= 0) return rarity;
+  }
+  return entries[entries.length - 1][0];
 }
 
-async function authMiddleware(req, res, next) {
+function randomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function rollMobDrops(areaId, diffKey, seconds) {
+  const table = AREA_DROP_TABLES[areaId] || AREA_DROP_TABLES.f1;
+  const diff = DIFFICULTIES.find((d) => d.key === diffKey) || DIFFICULTIES[0];
+  const qual = DIFFICULTY_QUALITY[diffKey] || DIFFICULTY_QUALITY.normal;
+
+  // 1 rolagem de drop a cada 10s (mín. 1, máx. 360 por coleta para evitar exploit/lag)
+  const rolls = Math.max(1, Math.min(360, Math.floor(seconds / 10)));
+
+  let gold = 0;
+  let goldDrops = 0;
+  let essences = 0;
+  const items = [];
+
+  for (let i = 0; i < rolls; i++) {
+    // Drop de Ouro
+    if (Math.random() < Math.min(0.98, table.goldChance + qual.dropChanceBonus)) {
+      const baseGold = randomInt(table.goldMin, table.goldMax);
+      gold += Math.round(baseGold * qual.goldDropMult);
+      goldDrops += 1;
+    }
+
+    // Drop de Essência Demoníaca
+    if (Math.random() < Math.min(0.90, table.essenceChance + qual.dropChanceBonus * 0.6)) {
+      const qty = randomInt(table.essenceMin, table.essenceMax);
+      essences += Math.max(1, Math.round(qty * (1 + (diff.rewardMult - 1) * 0.25)));
+    }
+
+    // Drop de Item/Relíquia do mob específico
+    if (Math.random() < Math.min(0.75, table.itemChance + qual.dropChanceBonus * 0.5)) {
+      const rarity = rollRarity(diffKey);
+      const name = table.itemPool[randomInt(0, table.itemPool.length - 1)];
+      items.push({
+        areaId,
+        mob: table.mob,
+        name,
+        rarity
+      });
+    }
+  }
+
+  return { rolls, gold, goldDrops, essences, items };
+}
+
+async function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Token ausente.' });
 
-  const { data, error } = await supabaseAuth.auth.getUser(token);
-  if (error || !data?.user) return res.status(401).json({ error: 'Sessão inválida.' });
+  const { data, error } = await supabaseAdmin.auth.getUser(token);
+  if (error || !data?.user) return res.status(401).json({ error: 'Sessão inválida ou expirada.' });
+
   req.user = data.user;
   next();
 }
 
-app.get('/api/config', (req, res) => {
+app.get('/api/config', (_req, res) => {
   res.json({
     supabaseUrl: SUPABASE_URL,
     supabaseAnonKey: SUPABASE_ANON_KEY,
     classes: CLASSES,
-    areas: AREAS.map(a => ({ id: a.id, name: a.name, minLevel: a.minLevel, mob: a.mob })),
-    difficulties: Object.entries(DIFFICULTIES).map(([key, d]) => ({
-      key,
-      name: d.name,
-      reqMult: d.reqMult,
-      rewardMult: d.rewardMult,
-      requires: d.requires
-    }))
+    areas: AREAS,
+    difficulties: DIFFICULTIES,
+    dropTables: AREA_DROP_TABLES
   });
 });
 
-app.get('/api/character', authMiddleware, async (req, res) => {
+app.get('/api/character', requireAuth, async (req, res) => {
   const { data, error } = await supabaseAdmin
     .from('characters')
     .select('*')
-    .eq('id', req.user.id)
+    .eq('user_id', req.user.id)
     .maybeSingle();
 
   if (error) return res.status(500).json({ error: error.message });
-  res.json({ character: data || null });
+  res.json({ character: data });
 });
 
-app.post('/api/character/create', authMiddleware, async (req, res) => {
-  const { className } = req.body;
-  if (!CLASSES.includes(className)) {
-    return res.status(400).json({ error: 'Classe inválida.' });
-  }
+app.post('/api/character/create', requireAuth, async (req, res) => {
+  const { className } = req.body || {};
+  if (!CLASSES.includes(className)) return res.status(400).json({ error: 'Classe inválida.' });
 
-  const payload = {
-    id: req.user.id,
-    email: req.user.email,
-    class_name: className,
-    level: 1,
-    xp: 0,
-    gold: 0,
-    essences: 0,
-    is_farming: false,
-    current_area: 'f1',
-    difficulty: 'normal',
-    cleared_difficulties: [],
-    last_claim_at: new Date().toISOString()
-  };
+  const { data: existing } = await supabaseAdmin
+    .from('characters')
+    .select('id')
+    .eq('user_id', req.user.id)
+    .maybeSingle();
+
+  if (existing) return res.status(409).json({ error: 'Você já possui um personagem.' });
 
   const { data, error } = await supabaseAdmin
     .from('characters')
-    .upsert(payload, { onConflict: 'id' })
-    .select()
+    .insert({
+      user_id: req.user.id,
+      class_name: className,
+      level: 1,
+      xp: 0,
+      gold: 0,
+      essences: 0,
+      current_area: 'f1',
+      difficulty: 'normal',
+      cleared_difficulties: [],
+      is_farming: false,
+      last_claim_at: null
+    })
+    .select('*')
     .single();
 
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: data });
 });
 
-app.post('/api/area/select', authMiddleware, async (req, res) => {
-  const { areaId, difficulty } = req.body;
-  const area = AREAS.find(a => a.id === areaId);
-  const diff = DIFFICULTIES[difficulty];
+app.post('/api/area/select', requireAuth, async (req, res) => {
+  const { areaId, difficulty } = req.body || {};
+  const area = AREAS.find((a) => a.id === areaId);
+  const diff = DIFFICULTIES.find((d) => d.key === difficulty);
+
   if (!area || !diff) return res.status(400).json({ error: 'Área ou dificuldade inválida.' });
 
-  const { data: char, error } = await supabaseAdmin
+  const { data: char, error: fetchErr } = await supabaseAdmin
     .from('characters')
     .select('*')
-    .eq('id', req.user.id)
+    .eq('user_id', req.user.id)
     .single();
-  if (error || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
 
-  const access = canAccessDifficulty(char, difficulty);
-  if (!access.ok) return res.status(400).json({ error: access.error });
+  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
 
-  const requiredLevel = getRequiredLevel(area, diff);
-  if (char.level < requiredLevel) {
-    return res.status(400).json({
-      error: `Nível mínimo para ${area.name} (${diff.name}): ${requiredLevel}`
-    });
+  const cleared = Array.isArray(char.cleared_difficulties) ? char.cleared_difficulties : [];
+  if (diff.requires && !cleared.includes(diff.requires)) {
+    return res.status(403).json({ error: `Complete a dificuldade "${diff.requires}" primeiro.` });
   }
 
-  const { data: updated, error: upErr } = await supabaseAdmin
-    .from('characters')
-    .update({ current_area: area.id, difficulty })
-    .eq('id', req.user.id)
-    .select()
-    .single();
-  if (upErr) return res.status(500).json({ error: upErr.message });
+  const reqLv = area.minLevel * diff.reqMult;
+  if (char.level < reqLv) {
+    return res.status(403).json({ error: `Nível insuficiente. Requer Nv. ${reqLv}.` });
+  }
 
-  res.json({ character: updated });
-});
-
-app.post('/api/farm/start', authMiddleware, async (req, res) => {
-  const now = new Date().toISOString();
   const { data, error } = await supabaseAdmin
     .from('characters')
-    .update({ is_farming: true, farm_started_at: now, last_claim_at: now })
-    .eq('id', req.user.id)
-    .select()
+    .update({ current_area: area.id, difficulty: diff.key })
+    .eq('id', char.id)
+    .select('*')
     .single();
+
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: data });
 });
 
-app.post('/api/farm/claim', authMiddleware, async (req, res) => {
-  const { data: char, error } = await supabaseAdmin
+app.post('/api/farm/start', requireAuth, async (req, res) => {
+  const { data: char, error: fetchErr } = await supabaseAdmin
     .from('characters')
     .select('*')
-    .eq('id', req.user.id)
+    .eq('user_id', req.user.id)
     .single();
-  if (error || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
 
-  const nowDate = new Date();
-  const lastClaim = char.last_claim_at ? new Date(char.last_claim_at) : nowDate;
-  const seconds = Math.max(0, Math.min(86400, Math.floor((nowDate - lastClaim) / 1000)));
+  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
 
-  const area = AREAS.find(a => a.id === char.current_area) || AREAS[0];
-  const diffKey = DIFFICULTIES[char.difficulty] ? char.difficulty : 'normal';
-  const diff = DIFFICULTIES[diffKey];
+  const { data, error } = await supabaseAdmin
+    .from('characters')
+    .update({ is_farming: true, last_claim_at: new Date().toISOString() })
+    .eq('id', char.id)
+    .select('*')
+    .single();
 
-  const goldEarned = Math.floor(seconds * 1.5 * area.goldMult * diff.rewardMult);
-  const xpEarned = Math.floor(seconds * 3 * area.xpMult * diff.rewardMult);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ character: data });
+});
 
-  const cycles = Math.floor(seconds / 20);
-  let essencesEarned = 0;
-  for (let i = 0; i < cycles; i++) {
-    if (Math.random() < Math.min(0.95, area.essChance * diff.rewardMult)) {
-      essencesEarned += 1 + Math.floor(area.essBonus * (diff.reqMult * 0.5));
-    }
-  }
-  if (seconds >= 10 && cycles === 0 && Math.random() < Math.min(0.95, area.essChance * diff.rewardMult)) {
-    essencesEarned = 1;
-  }
+app.post('/api/farm/claim', requireAuth, async (req, res) => {
+  const { data: char, error: fetchErr } = await supabaseAdmin
+    .from('characters')
+    .select('*')
+    .eq('user_id', req.user.id)
+    .single();
 
-  let level = char.level;
-  let xp = char.xp + xpEarned;
-  while (xp >= level * 100) {
-    xp -= level * 100;
-    level += 1;
+  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
+  if (!char.is_farming || !char.last_claim_at) {
+    return res.status(400).json({ error: 'Você não está caçando no momento.' });
   }
 
-  const clearedSet = new Set(Array.isArray(char.cleared_difficulties) ? char.cleared_difficulties : []);
-  if (area.id === 'r7') {
-    clearedSet.add(diffKey);
+  const now = new Date();
+  const elapsedSeconds = Math.max(0, Math.floor((now.getTime() - new Date(char.last_claim_at).getTime()) / 1000));
+  if (elapsedSeconds < 10) {
+    return res.status(400).json({ error: 'Aguarde pelo menos 10 segundos de caçada para coletar drops.' });
   }
 
-  const { data: updated, error: upErr } = await supabaseAdmin
+  const area = AREAS.find((a) => a.id === char.current_area) || AREAS[0];
+  const diff = DIFFICULTIES.find((d) => d.key === char.difficulty) || DIFFICULTIES[0];
+
+  // Ouro, Essências e Itens vêm exclusivamente da tabela de drops do mob
+  const dropResult = rollMobDrops(area.id, diff.key, elapsedSeconds);
+
+  // XP escala por tempo, nível base da área e dificuldade
+  const xpGained = Math.max(1, Math.floor((elapsedSeconds / 10) * (10 + area.minLevel * 2) * diff.rewardMult));
+
+  let newLevel = char.level;
+  let newXp = char.xp + xpGained;
+  while (newXp >= newLevel * 100) {
+    newXp -= newLevel * 100;
+    newLevel += 1;
+  }
+
+  // Libera dificuldade atual ao concluir o Santuário Profundo (r7) ou alcançar o nível necessário
+  const cleared = Array.isArray(char.cleared_difficulties) ? [...char.cleared_difficulties] : [];
+  if (area.id === 'r7' && !cleared.includes(diff.key)) {
+    cleared.push(diff.key);
+  }
+
+  const { data, error } = await supabaseAdmin
     .from('characters')
     .update({
-      level,
-      xp,
-      gold: Number(char.gold) + goldEarned,
-      essences: Number(char.essences) + essencesEarned,
-      cleared_difficulties: Array.from(clearedSet),
-      last_claim_at: nowDate.toISOString()
+      level: newLevel,
+      xp: newXp,
+      gold: Number(char.gold) + dropResult.gold,
+      essences: Number(char.essences) + dropResult.essences,
+      cleared_difficulties: cleared,
+      last_claim_at: now.toISOString()
     })
-    .eq('id', req.user.id)
-    .select()
+    .eq('id', char.id)
+    .select('*')
     .single();
 
-  if (upErr) return res.status(500).json({ error: upErr.message });
+  if (error) return res.status(500).json({ error: error.message });
 
   res.json({
-    character: updated,
-    rewards: { gold: goldEarned, xp: xpEarned, essences: essencesEarned, seconds }
+    character: data,
+    rewards: {
+      seconds: elapsedSeconds,
+      rolls: dropResult.rolls,
+      mob: area.mob,
+      difficulty: diff.key,
+      gold: dropResult.gold,
+      goldDrops: dropResult.goldDrops,
+      xp: xpGained,
+      essences: dropResult.essences,
+      items: dropResult.items
+    }
   });
 });
 
-app.post('/api/farm/stop', authMiddleware, async (req, res) => {
+app.post('/api/farm/stop', requireAuth, async (req, res) => {
+  const { data: char, error: fetchErr } = await supabaseAdmin
+    .from('characters')
+    .select('*')
+    .eq('user_id', req.user.id)
+    .single();
+
+  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
+
   const { data, error } = await supabaseAdmin
     .from('characters')
-    .update({ is_farming: false })
-    .eq('id', req.user.id)
-    .select()
+    .update({ is_farming: false, last_claim_at: null })
+    .eq('id', char.id)
+    .select('*')
     .single();
+
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: data });
 });
 
-app.listen(PORT, () => {
-  console.log(`Servidor rodando na porta ${PORT}`);
-});
+const PORT = process.env.PORT || 10000;
+app.listen(PORT, () => console.log(`Servidor rodando na porta ${PORT}`));
