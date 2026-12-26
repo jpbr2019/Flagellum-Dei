@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diablo Idle - MVP</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f0d0c;
+      --card: #1a1614;
+      --border: #3d2e24;
+      --accent: #c93824;
+      --gold: #e0b354;
+      --text: #e8e0d8;
+      --muted: #9e9186;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    h1 { color: var(--accent); text-align: center; font-size: 1.5rem; margin-bottom: 4px; letter-spacing: 1px; }
+    .subtitle { text-align: center; color: var(--muted); font-size: 0.85rem; margin-bottom: 18px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+    input, select { background: #120f0d; color: var(--text); }
+    button {
+      background: var(--accent);
+      color: #fff;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+    }
+    button.secondary { background: #2c2420; border: 1px solid var(--border); color: var(--text); }
+    button.gold { background: var(--gold); color: #1a1207; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .stat-box { background: #120f0d; border: 1px solid var(--border); padding: 10px; border-radius: 8px; text-align: center; }
+    .stat-label { font-size: 0.75rem; color: var(--muted); }
+    .stat-val { font-size: 1.1rem; font-weight: bold; margin-top: 2px; }
+    .gold-text { color: var(--gold); }
+    .bar-wrap { background: #120f0d; border-radius: 6px; height: 12px; overflow: hidden; margin-top: 6px; border: 1px solid var(--border); }
+    .bar-fill { background: var(--accent); height: 100%; width: 0%; transition: width 0.3s; }
+    .log { font-size: 0.85rem; color: var(--muted); text-align: center; min-height: 20px; margin-top: 6px; }
+    .hidden { display: none; }
+    .row { display: flex; gap: 8px; }
+  </style>
+</head>
+<body>
+  <h1>DIABLO IDLE</h1>
+  <p class="subtitle">Santuário • Economia RMT Server-Side</p>
+
+  <!-- TELA DE LOGIN -->
+  <div id="authSection" class="card">
+    <label>E-mail</label>
+    <input type="email" id="email" placeholder="seu@email.com" />
+    <label>Senha</label>
+    <input type="password" id="password" placeholder="Mínimo 6 caracteres" />
+    <div class="row">
+      <button onclick="login()">Entrar</button>
+      <button class="secondary" onclick="signup()">Criar Conta</button>
+    </div>
+    <p id="authMsg" class="log"></p>
+  </div>
+
+  <!-- ESCOLHA DE CLASSE -->
+  <div id="createSection" class="card hidden">
+    <label>Escolha sua Classe</label>
+    <select id="classSelect"></select>
+    <button class="gold" onclick="createCharacter()">Iniciar Jornada</button>
+    <p id="createMsg" class="log"></p>
+  </div>
+
+  <!-- TELA DO JOGO -->
+  <div id="gameSection" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div>
+          <strong id="charClass" style="font-size:1.1rem;">-</strong>
+          <div style="font-size:0.8rem; color:var(--muted);">Nível <span id="charLevel">1</span></div>
+        </div>
+        <button class="secondary" style="width:auto; padding:6px 12px; margin:0; font-size:0.8rem;" onclick="logout()">Sair</button>
+      </div>
+
+      <div class="stat-label">XP: <span id="charXp">0</span> / <span id="charXpMax">100</span></div>
+      <div class="bar-wrap"><div id="xpBar" class="bar-fill"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-label">Ouro</div>
+          <div class="stat-val gold-text" id="charGold">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Essências Demoníacas</div>
+          <div class="stat-val" id="charEssences">0</div>
+        </div>
+      </div>
+
+      <div style="text-align:center; font-size:0.9rem; margin-bottom:10px;">
+        Status: <strong id="farmStatus" style="color:var(--muted);">Descansando</strong><br/>
+        <span id="farmTimer" style="font-size:0.8rem; color:var(--muted);"></span>
+      </div>
+
+      <button id="btnStart" onclick="startFarm()">Iniciar Caçada (Farm Auto)</button>
+      <button id="btnClaim" class="gold hidden" onclick="claimFarm()">Coletar Recompensas</button>
+      <button id="btnStop" class="secondary hidden" onclick="stopFarm()">Parar Caçada</button>
+      <p id="gameMsg" class="log"></p>
+    </div>
+  </div>
+
+  <script>
+    let supabaseClient = null;
+    let session = null;
+    let character = null;
+    let timerInterval = null;
+
+    async function init() {
+      const res = await fetch('/api/config');
+      const cfg = await res.json();
+      supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+
+      const sel = document.getElementById('classSelect');
+      sel.innerHTML = cfg.classes.map(c => `<option value="${c}">${c}</option>`).join('');
+
+      const { data } = await supabaseClient.auth.getSession();
+      if (data.session) {
+        session = data.session;
+        loadCharacter();
+      }
+    }
+
+    async function api(path, method = 'GET', body = null) {
+      const opts = {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        }
+      };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erro na requisição');
+      return data;
+    }
+
+    async function login() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const msg = document.getElementById('authMsg');
+      msg.textContent = 'Entrando...';
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) { msg.textContent = error.message; return; }
+      session = data.session;
+      loadCharacter();
+    }
+
+    async function signup() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const msg = document.getElementById('authMsg');
+      msg.textContent = 'Criando conta...';
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) { msg.textContent = error.message; return; }
+      session = data.session;
+      if (session) {
+        loadCharacter();
+      } else {
+        msg.textContent = 'Conta criada! Confirme o e-mail ou clique em Entrar.';
+      }
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      session = null;
+      character = null;
+      clearInterval(timerInterval);
+      document.getElementById('authSection').classList.remove('hidden');
+      document.getElementById('createSection').classList.add('hidden');
+      document.getElementById('gameSection').classList.add('hidden');
+    }
+
+    async function loadCharacter() {
+      document.getElementById('authSection').classList.add('hidden');
+      const data = await api('/api/character');
+      if (!data.character) {
+        document.getElementById('createSection').classList.remove('hidden');
+        document.getElementById('gameSection').classList.add('hidden');
+      } else {
+        character = data.character;
+        document.getElementById('createSection').classList.add('hidden');
+        document.getElementById('gameSection').classList.remove('hidden');
+        renderCharacter();
+      }
+    }
+
+    async function createCharacter() {
+      const className = document.getElementById('classSelect').value;
+      const msg = document.getElementById('createMsg');
+      try {
+        const data = await api('/api/character/create', 'POST', { className });
+        character = data.character;
+        document.getElementById('createSection').classList.add('hidden');
+        document.getElementById('gameSection').classList.remove('hidden');
+        renderCharacter();
+      } catch (e) {
+        msg.textContent = e.message;
+      }
+    }
+
+    function renderCharacter() {
+      document.getElementById('charClass').textContent = character.class_name;
+      document.getElementById('charLevel').textContent = character.level;
+      const xpMax = character.level * 100;
+      document.getElementById('charXp').textContent = character.xp;
+      document.getElementById('charXpMax').textContent = xpMax;
+      document.getElementById('xpBar').style.width = `${Math.min(100, (character.xp / xpMax) * 100)}%`;
+
+      document.getElementById('charGold').textContent = Number(character.gold).toLocaleString('pt-BR');
+      document.getElementById('charEssences').textContent = Number(character.essences).toLocaleString('pt-BR');
+
+      const farming = character.is_farming;
+      document.getElementById('farmStatus').textContent = farming ? 'Caçando Demônios...' : 'Descansando';
+      document.getElementById('farmStatus').style.color = farming ? '#4ade80' : '#9e9186';
+      document.getElementById('btnStart').classList.toggle('hidden', farming);
+      document.getElementById('btnClaim').classList.toggle('hidden', !farming);
+      document.getElementById('btnStop').classList.toggle('hidden', !farming);
+
+      clearInterval(timerInterval);
+      if (farming && character.last_claim_at) {
+        const updateTimer = () => {
+          const secs = Math.max(0, Math.floor((Date.now() - new Date(character.last_claim_at).getTime()) / 1000));
+          const min = Math.floor(secs / 60);
+          const sec = secs % 60;
+          document.getElementById('farmTimer').textContent = `Tempo acumulado: ${min}m ${sec}s`;
+        };
+        updateTimer();
+        timerInterval = setInterval(updateTimer, 1000);
+      } else {
+        document.getElementById('farmTimer').textContent = '';
+      }
+    }
+
+    async function startFarm() {
+      const msg = document.getElementById('gameMsg');
+      try {
+        const data = await api('/api/farm/start', 'POST');
+        character = data.character;
+        msg.textContent = 'Caçada iniciada! Pode até fechar o navegador.';
+        renderCharacter();
+      } catch (e) { msg.textContent = e.message; }
+    }
+
+    async function claimFarm() {
+      const msg = document.getElementById('gameMsg');
+      try {
+        const data = await api('/api/farm/claim', 'POST');
+        character = data.character;
+        const r = data.rewards;
+        msg.textContent = `+${r.gold} Ouro | +${r.xp} XP | +${r.essences} Essências (${r.seconds}s)`;
+        renderCharacter();
+      } catch (e) { msg.textContent = e.message; }
+    }
+
+    async function stopFarm() {
+      const msg = document.getElementById('gameMsg');
+      try {
+        const data = await api('/api/farm/stop', 'POST');
+        character = data.character;
+        msg.textContent = 'Você retornou para a cidade.';
+        renderCharacter();
+      } catch (e) { msg.textContent = e.message; }
+    }
+
+    init();
+  </script>
+</body>
+</html>
