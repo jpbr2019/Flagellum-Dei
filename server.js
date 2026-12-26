@@ -26,9 +26,9 @@ const CLASSES = [
 
 const DIFFICULTIES = [
   { key: 'normal', name: 'Normal', reqMult: 1, rewardMult: 1, resistPenalty: 0, crMult: 1, requires: null },
-  { key: 'pesadelo', name: 'Pesadelo', reqMult: 2, rewardMult: 2, resistPenalty: 20, crMult: 2.2, requires: 'normal' },
-  { key: 'tormento', name: 'Tormento', reqMult: 3, rewardMult: 3.5, resistPenalty: 40, crMult: 4.5, requires: 'pesadelo' },
-  { key: 'infernal', name: 'Infernal', reqMult: 5, rewardMult: 6, resistPenalty: 60, crMult: 8.5, requires: 'tormento' }
+  { key: 'pesadelo', name: 'Pesadelo', reqMult: 2, rewardMult: 2, resistPenalty: 20, crMult: 2.2, requires: null },
+  { key: 'tormento', name: 'Tormento', reqMult: 3, rewardMult: 3.5, resistPenalty: 40, crMult: 4.5, requires: null },
+  { key: 'infernal', name: 'Infernal', reqMult: 5, rewardMult: 6, resistPenalty: 60, crMult: 8.5, requires: null }
 ];
 
 const DIFFICULTY_QUALITY = {
@@ -52,6 +52,30 @@ const DIFFICULTY_QUALITY = {
 
 const RARITY_ORDER = ['comum', 'magico', 'raro', 'epico', 'lendario', 'ancestral'];
 const RARITY_SELL_VALUES = { comum: 15, magico: 45, raro: 140, epico: 420, lendario: 1350, ancestral: 4200 };
+
+const CITY_HUB = {
+  id: 'hesperia_city',
+  name: 'Cidade de Hespéria',
+  minLevel: 1,
+  mob: 'Guarda da Cidade',
+  isHub: true,
+  facilities: [
+    { id: 'blacksmith_market', name: 'Mercado do Ferreiro', freeAccess: true, requirement: null, description: 'Compra e venda livre de sucatas, gemas, moldes e materiais.' },
+    { id: 'inn', name: 'Hotel / Estalagem', freeAccess: true, requirement: null, description: 'Descanso livre, recuperação total e bônus de vitalidade.' },
+    { id: 'market', name: 'Mercado Geral', freeAccess: true, requirement: null, description: 'Troca livre de relíquias, poções raras e cotações.' },
+    { id: 'blacksmith', name: 'Forja do Ferreiro', freeAccess: true, requirement: null, description: 'Temperar, engastar e reciclar equipamentos sem restrição.' },
+    { id: 'reliquary', name: 'Relicário Infernal', freeAccess: true, requirement: null, description: 'Aprimoramento livre de Taxa de Combate (CR).' },
+    { id: 'altar', name: 'Altar de Prestígio', freeAccess: true, requirement: null, description: 'Ressonância e Excelência (Paragon) sem bloqueio.' }
+  ]
+};
+
+const MARKET_CATALOG = [
+  { id: 'm_gem_ruby', name: 'Rubi Bruto (Força/CR)', rarity: 'magico', price: 120, stat: 'strength', amount: 1 },
+  { id: 'm_gem_emerald', name: 'Esmeralda Lapidada (Destreza)', rarity: 'raro', price: 320, stat: 'dexterity', amount: 1 },
+  { id: 'm_gem_topaz', name: 'Topázio Solar (Magic Find)', rarity: 'epico', price: 650, stat: 'magicFind', amount: 1 },
+  { id: 'm_relic_gold', name: 'Selo Dourado (Gold Find)', rarity: 'lendario', price: 1200, stat: 'goldFind', amount: 1 },
+  { id: 'm_essence_pack', name: 'Frasco de Essências (+15)', rarity: 'ancestral', price: 900, essences: 15 }
+];
 
 const AREAS = [
   { id: 'f1', name: 'Catedral - Andar 1', minLevel: 1, mob: 'Zumbis' },
@@ -98,7 +122,7 @@ const AREA_DROP_TABLES = Object.fromEntries(
       area.id,
       {
         mob: area.mob,
-        recommendedCR: Math.round((80 + tier * 55) * 1),
+        recommendedCR: Math.round(80 + tier * 55),
         goldChance: Math.min(0.92, 0.55 + tier * 0.008),
         goldMin: 8 + tier * 5,
         goldMax: 18 + tier * 11,
@@ -116,6 +140,15 @@ const AREA_DROP_TABLES = Object.fromEntries(
     ];
   })
 );
+
+AREA_DROP_TABLES.hesperia_city = {
+  mob: 'Guarda da Cidade',
+  recommendedCR: 0,
+  goldChance: 0, goldMin: 0, goldMax: 0,
+  essenceChance: 0, essenceMin: 0, essenceMax: 0,
+  itemChance: 0,
+  itemPool: []
+};
 
 function normalizeBonusStats(raw) {
   const b = raw && typeof raw === 'object' ? raw : {};
@@ -140,8 +173,7 @@ function computeCombatRating(char) {
 
 function computeCrMultiplier(playerCR, recommendedCR) {
   if (!recommendedCR || playerCR >= recommendedCR) return 1;
-  const ratio = Math.max(0.25, playerCR / recommendedCR);
-  return Number(ratio.toFixed(3));
+  return Math.max(0.25, Number((playerCR / recommendedCR).toFixed(3)));
 }
 
 function rollRarity(diffKey, magicFindPct = 0) {
@@ -288,9 +320,58 @@ app.get('/api/config', (_req, res) => {
     classes: CLASSES,
     areas: AREAS,
     difficulties: DIFFICULTIES,
+    cityHub: CITY_HUB,
+    marketCatalog: MARKET_CATALOG,
     dropTables: AREA_DROP_TABLES,
     raritySellValues: RARITY_SELL_VALUES
   });
+});
+
+app.get('/api/city/hesperia', requireAuth, (_req, res) => {
+  res.json({ city: CITY_HUB, catalog: MARKET_CATALOG });
+});
+
+app.post('/api/market/buy', requireAuth, async (req, res) => {
+  const { itemId } = req.body || {};
+  const entry = MARKET_CATALOG.find((m) => m.id === itemId);
+  if (!entry) return res.status(400).json({ error: 'Item do mercado inválido.' });
+
+  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
+  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
+
+  const gold = Number(char.gold) || 0;
+  if (gold < entry.price) return res.status(400).json({ error: `Ouro insuficiente. Requer ${entry.price} ouro.` });
+
+  const bonus = normalizeBonusStats(char.bonus_stats);
+  if (entry.stat) bonus[entry.stat] = (Number(bonus[entry.stat]) || 0) + (entry.amount || 1);
+
+  const nextInventory = [...normalizeInventory(char.inventory), {
+    id: crypto.randomUUID(),
+    areaId: 'hesperia_city',
+    mob: 'Mercado do Ferreiro',
+    name: entry.name,
+    rarity: entry.rarity,
+    difficulty: 'normal',
+    value: Math.max(10, Math.round(entry.price * 0.5)),
+    obtainedAt: new Date().toISOString()
+  }].slice(-250);
+
+  const updatePayload = {
+    gold: gold - entry.price,
+    essences: (Number(char.essences) || 0) + (entry.essences || 0),
+    bonus_stats: bonus,
+    inventory: nextInventory
+  };
+
+  let { data, error } = await supabaseAdmin.from('characters').update(updatePayload).eq('id', char.id).select('*').single();
+  if (error && isMissingOptionalColumnError(error)) {
+    ({ data, error } = await supabaseAdmin
+      .from('characters')
+      .update({ gold: gold - entry.price, essences: (Number(char.essences) || 0) + (entry.essences || 0) })
+      .eq('id', char.id).select('*').single());
+  }
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ character: normalizeCharacter(data), purchased: entry });
 });
 
 app.get('/api/character', requireAuth, async (req, res) => {
@@ -334,10 +415,7 @@ app.post('/api/inventory/sell', requireAuth, async (req, res) => {
   const newGold = (Number(char.gold) || 0) + goldEarned;
 
   const { data, error } = await supabaseAdmin
-    .from('characters')
-    .update({ gold: newGold, inventory: remainingInventory })
-    .eq('id', char.id).select('*').single();
-
+    .from('characters').update({ gold: newGold, inventory: remainingInventory }).eq('id', char.id).select('*').single();
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data), soldCount: soldItems.length, soldIds: soldItems.map((i) => i.id), goldEarned });
 });
@@ -366,10 +444,7 @@ app.post('/api/stats/upgrade', requireAuth, async (req, res) => {
   }
 
   const { data, error } = await supabaseAdmin
-    .from('characters')
-    .update({ gold, paragon_points: paragon, bonus_stats: bonus })
-    .eq('id', char.id).select('*').single();
-
+    .from('characters').update({ gold, paragon_points: paragon, bonus_stats: bonus }).eq('id', char.id).select('*').single();
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data) });
 });
@@ -379,29 +454,20 @@ app.post('/api/prestige', requireAuth, async (req, res) => {
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
 
   const lv = Number(char.level) || 1;
-  if (lv < 15) return res.status(400).json({ error: 'Alcance pelo menos Nv. 15 para realizar Prestígio.' });
-
-  const gainedParagon = Math.max(1, Math.floor((lv - 10) / 3));
+  const gainedParagon = Math.max(2, Math.floor(lv / 2));
   const gainedResonance = 1;
-  const newParagon = (Number(char.paragon_points) || 0) + gainedParagon;
-  const newResonance = (Number(char.resonance) || 0) + gainedResonance;
-  const newPrestige = (Number(char.prestige_count) || 0) + 1;
 
   const { data, error } = await supabaseAdmin
     .from('characters')
     .update({
-      level: 1,
-      xp: 0,
-      current_area: 'f1',
-      difficulty: 'normal',
-      is_farming: false,
-      last_claim_at: null,
-      paragon_points: newParagon,
-      resonance: newResonance,
-      prestige_count: newPrestige
+      level: 1, xp: 0,
+      current_area: 'hesperia_city', difficulty: 'normal',
+      is_farming: false, last_claim_at: null,
+      paragon_points: (Number(char.paragon_points) || 0) + gainedParagon,
+      resonance: (Number(char.resonance) || 0) + gainedResonance,
+      prestige_count: (Number(char.prestige_count) || 0) + 1
     })
     .eq('id', char.id).select('*').single();
-
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data), gainedParagon, gainedResonance });
 });
@@ -414,11 +480,9 @@ app.post('/api/character/create', requireAuth, async (req, res) => {
   if (existing) return res.status(409).json({ error: 'Você já possui um personagem.' });
 
   const basePayload = {
-    id: req.user.id,
-    email: req.user.email || null,
-    class_name: className,
-    level: 1, xp: 0, gold: 0, essences: 0,
-    current_area: 'f1', difficulty: 'normal', cleared_difficulties: [],
+    id: req.user.id, email: req.user.email || null, class_name: className,
+    level: 1, xp: 0, gold: 500, essences: 0,
+    current_area: 'hesperia_city', difficulty: 'normal', cleared_difficulties: [],
     is_farming: false, last_claim_at: null
   };
 
@@ -427,10 +491,7 @@ app.post('/api/character/create', requireAuth, async (req, res) => {
     name: String(name || '').trim().slice(0, 20) || null,
     gender: gender === 'Feminino' ? 'Feminino' : 'Masculino',
     appearance: appearance && typeof appearance === 'object' ? appearance : {},
-    inventory: [],
-    paragon_points: 0,
-    resonance: 0,
-    prestige_count: 0,
+    inventory: [], paragon_points: 0, resonance: 0, prestige_count: 0,
     bonus_stats: normalizeBonusStats({})
   };
 
@@ -444,19 +505,12 @@ app.post('/api/character/create', requireAuth, async (req, res) => {
 
 app.post('/api/area/select', requireAuth, async (req, res) => {
   const { areaId, difficulty } = req.body || {};
-  const area = AREAS.find((a) => a.id === areaId);
-  const diff = DIFFICULTIES.find((d) => d.key === difficulty);
+  const area = areaId === 'hesperia_city' ? CITY_HUB : AREAS.find((a) => a.id === areaId);
+  const diff = DIFFICULTIES.find((d) => d.key === difficulty) || DIFFICULTIES[0];
   if (!area || !diff) return res.status(400).json({ error: 'Área ou dificuldade inválida.' });
 
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
-
-  const cleared = Array.isArray(char.cleared_difficulties) ? char.cleared_difficulties : [];
-  if (diff.requires && !cleared.includes(diff.requires)) {
-    return res.status(403).json({ error: `Complete a dificuldade "${diff.requires}" primeiro.` });
-  }
-  const reqLv = area.minLevel * diff.reqMult;
-  if (char.level < reqLv) return res.status(403).json({ error: `Nível insuficiente. Requer Nv. ${reqLv}.` });
 
   const { data, error } = await supabaseAdmin
     .from('characters').update({ current_area: area.id, difficulty: diff.key }).eq('id', char.id).select('*').single();
@@ -468,8 +522,9 @@ app.post('/api/farm/start', requireAuth, async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
 
+  const nextArea = char.current_area === 'hesperia_city' ? 'f1' : char.current_area;
   const { data, error } = await supabaseAdmin
-    .from('characters').update({ is_farming: true, last_claim_at: new Date().toISOString() }).eq('id', char.id).select('*').single();
+    .from('characters').update({ current_area: nextArea, is_farming: true, last_claim_at: new Date().toISOString() }).eq('id', char.id).select('*').single();
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data) });
 });
@@ -490,9 +545,7 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
   const crMult = computeCrMultiplier(normChar.combat_rating, recommendedCR);
 
   const dropResult = rollMobDrops(area.id, diff.key, elapsedSeconds, {
-    crMult,
-    goldFindPct: normChar.gold_find_pct,
-    magicFindPct: normChar.magic_find_pct
+    crMult, goldFindPct: normChar.gold_find_pct, magicFindPct: normChar.magic_find_pct
   });
 
   const xpGained = Math.max(1, Math.floor((dropResult.cappedSeconds / 10) * (10 + area.minLevel * 2) * diff.rewardMult * crMult));
@@ -508,8 +561,7 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
   const nextInventory = [...normChar.inventory, ...dropResult.items].slice(-250);
 
   const baseUpdate = {
-    level: newLevel,
-    xp: newXp,
+    level: newLevel, xp: newXp,
     gold: Number(char.gold) + dropResult.gold,
     essences: Number(char.essences) + dropResult.essences,
     cleared_difficulties: cleared,
@@ -526,17 +578,10 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
   res.json({
     character: normalizeCharacter(data),
     rewards: {
-      seconds: dropResult.cappedSeconds,
-      rolls: dropResult.rolls,
-      mob: area.mob,
-      difficulty: diff.key,
-      crMult,
-      recommendedCR,
-      gold: dropResult.gold,
-      goldDrops: dropResult.goldDrops,
-      xp: xpGained,
-      essences: dropResult.essences,
-      items: dropResult.items
+      seconds: dropResult.cappedSeconds, rolls: dropResult.rolls, mob: area.mob,
+      difficulty: diff.key, crMult, recommendedCR,
+      gold: dropResult.gold, goldDrops: dropResult.goldDrops,
+      xp: xpGained, essences: dropResult.essences, items: dropResult.items
     }
   });
 });
