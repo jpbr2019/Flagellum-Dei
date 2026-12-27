@@ -71,4 +71,1125 @@
     .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); padding: 0; }
     .swatch.active { border-color: var(--gold); transform: scale(1.1); }
 
-    .hero-paperdoll { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr
+    .hero-paperdoll { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; align-items: stretch; }
+    @media (max-width: 820px) { .hero-paperdoll { grid-template-columns: repeat(2, minmax(120px, 1fr)); } }
+    .equip-slot { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; min-height: 92px; display: flex; flex-direction: column; justify-content: space-between; }
+    .equip-slot-title { font-size: 0.78rem; color: var(--gold); font-weight: 700; }
+    .equip-slot-sub { font-size: 0.75rem; color: var(--muted); }
+    .hero-center-frame { grid-column: span 2; background: #10131b; border: 1px solid var(--gold); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 220px; }
+    @media (max-width: 820px) { .hero-center-frame { grid-column: span 2; } }
+
+    .battle-arena { position: relative; width: 100%; min-height: 235px; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; background: #11141c; padding: 14px; margin-bottom: 12px; display: flex; flex-direction: column; justify-content: space-between; }
+    .battle-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.82rem; color: var(--muted); z-index: 2; }
+    .battle-stage { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 12px; padding-top: 10px; z-index: 2; }
+    .fighter { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }
+    .fighter-sprite { width: 104px; height: 118px; transition: transform 0.14s ease, filter 0.14s ease; transform-origin: bottom center; }
+    .fighter-sprite.hero-attack { transform: translateX(36px) scale(1.06); }
+    .fighter-sprite.mob-attack { transform: translateX(-36px) scale(1.06); }
+    .fighter-name { font-size: 0.82rem; font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px; }
+    .bars-box { width: 100%; max-width: 175px; display: grid; gap: 4px; }
+    .bar-row { position: relative; height: 14px; background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 100%; transition: width 0.18s ease; }
+    .bar-fill.hp { background: linear-gradient(90deg, #9e1b1d, var(--hp)); }
+    .bar-fill.mp { background: linear-gradient(90deg, #1b4b9e, var(--mp)); }
+    .bar-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.69rem; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.9); }
+    .vs-badge { align-self: center; font-weight: 800; color: var(--gold); font-size: 0.9rem; padding: 4px 8px; border-radius: 999px; background: rgba(0,0,0,0.55); border: 1px solid rgba(240,180,41,0.35); }
+    .floating-dmg { position: absolute; top: 6px; font-weight: 800; font-size: 0.95rem; pointer-events: none; animation: floatUp 0.75s ease-out forwards; text-shadow: 0 2px 6px rgba(0,0,0,0.95); z-index: 5; }
+    .floating-dmg.crit { color: var(--gold); font-size: 1.12rem; }
+    .floating-dmg.hit-hero { color: #ff6b6b; }
+    .floating-dmg.heal { color: var(--ok); }
+    .floating-dmg.mana { color: #5aa9ff; }
+    @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-34px); } }
+
+    .tomo-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+    .tomo-meta { font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; }
+    .hotel-clock-box { background: #161b26; border: 1px solid var(--gold); border-radius: 10px; padding: 12px; margin-top: 10px; display: none; }
+    .hotel-clock-box.active { display: block; }
+
+    .auto-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+    .auto-row select { width: auto; min-width: 145px; margin: 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .log { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; max-height: 440px; overflow-y: auto; font-size: 0.88rem; line-height: 1.45; }
+    .log-entry { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .log-entry:last-child { border-bottom: none; }
+
+    .rarity-comum { color: var(--comum); } .rarity-magico { color: var(--magico); } .rarity-raro { color: var(--raro); }
+    .rarity-epico { color: var(--epico); } .rarity-lendario { color: var(--lendario); } .rarity-ancestral { color: var(--ancestral); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 680px; max-height: 85vh; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; }
+    .modal-header, .modal-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; background: var(--panel-2); border-bottom: 1px solid var(--border); }
+    .modal-footer { border-bottom: none; border-top: 1px solid var(--border); }
+    .bag-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+    .bag-tools select { width: auto; margin: 0; padding: 6px 8px; }
+    .bag-list { list-style: none; margin: 0; padding: 12px 16px; overflow-y: auto; display: grid; gap: 8px; }
+    .bag-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border); }
+    .bag-item label { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text); cursor: pointer; flex: 1; }
+    .bag-item input[type="checkbox"] { width: auto; margin: 0; }
+    .bag-meta { font-size: 0.8rem; color: var(--muted); }
+    .bag-price { color: var(--gold); font-weight: 600; white-space: nowrap; }
+    .status-msg { font-size: 0.88rem; color: var(--muted); }
+    .status-msg.err { color: #ff6b6b; } .status-msg.ok { color: var(--ok); }
+  </style>
+</head>
+<body class="screen-auth">
+  <header>
+    <div class="brand">FLAGELLUM DEI</div>
+    <div class="hud-group" id="hud" style="display:none;">
+      <span class="pill" id="hud-name">Herói</span>
+      <span class="pill" id="hud-class">Classe: -</span>
+      <span class="pill" id="hud-level">Nv. 1 (0 XP)</span>
+      <span class="pill gold" id="hud-cr">CR 0</span>
+      <span class="pill gold" id="hud-gold">0 Ouro</span>
+      <span class="pill" id="hud-potions">0 HP | 0 MP</span>
+      <span class="pill" id="hud-essences">0 Essências</span>
+      <button id="btn-bag" type="button">Bolsa (<span id="bag-count">0</span>)</button>
+      <button id="btn-logout" type="button">Sair</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" id="auth-section" style="max-width:440px; margin:24px auto; width:100%;">
+      <h2 style="margin-top:0;">Entrar / Criar Conta</h2>
+      <label for="auth-email">E-mail</label>
+      <input id="auth-email" type="email" placeholder="seu@email.com" autocomplete="email" />
+      <label for="auth-password">Senha</label>
+      <input id="auth-password" type="password" placeholder="********" autocomplete="current-password" />
+      <div class="actions">
+        <button id="btn-login" class="primary" type="button">Entrar</button>
+        <button id="btn-signup" type="button">Cadastrar</button>
+      </div>
+      <p class="status-msg" id="auth-msg"></p>
+    </section>
+
+    <section class="card" id="create-section" style="display:none; max-width:980px; margin:12px auto; width:100%;">
+      <h2 style="margin-top:0;">Criar Personagem</h2>
+      <div class="creator-layout">
+        <div class="char-portrait">
+          <div id="char-svg-preview"></div>
+          <div style="margin-top:10px; font-weight:700;" id="preview-title">Sem nome</div>
+          <div class="bag-meta" id="preview-sub">Masculino · Classe</div>
+          <div class="bag-meta" id="preview-desc" style="margin-top:6px;"></div>
+          <div class="actions" style="justify-content:center;"><button id="btn-randomize" type="button">Aleatorizar</button></div>
+        </div>
+        <div>
+          <div class="grid-2" style="gap:12px;">
+            <div><label for="char-name">Nome</label><input id="char-name" type="text" maxlength="20" placeholder="Ex.: Malakor" /></div>
+            <div><label for="class-select">Classe</label><select id="class-select"></select></div>
+          </div>
+          <label>Gênero</label>
+          <div class="gender-toggle">
+            <button type="button" class="gender-btn active" data-gender="Masculino">Masculino</button>
+            <button type="button" class="gender-btn" data-gender="Feminino">Feminino</button>
+          </div>
+          <div class="tabs">
+            <button type="button" class="tab-btn active" data-tab="face">Rosto &amp; Pele</button>
+            <button type="button" class="tab-btn" data-tab="hair">Cabelo &amp; Barba</button>
+            <button type="button" class="tab-btn" data-tab="body">Corpo</button>
+            <button type="button" class="tab-btn" data-tab="lore">Classe &amp; Lore</button>
+          </div>
+          <div class="tab-panel active" id="tab-face">
+            <label>Tom de pele</label><div class="swatch-row" id="skin-swatches"></div>
+            <label>Íris</label><div class="swatch-row" id="eye-swatches"></div>
+          </div>
+          <div class="tab-panel" id="tab-hair">
+            <label>Cor capilar</label><div class="swatch-row" id="hair-swatches"></div>
+            <label for="beard-style">Barba</label>
+            <select id="beard-style">
+              <option value="nenhuma">Limpo</option><option value="por-fazer">Por fazer</option>
+              <option value="cheia">Barba Cerrada</option><option value="longa">Barba Longa</option>
+            </select>
+          </div>
+          <div class="tab-panel" id="tab-body">
+            <label for="body-build">Compleição</label>
+            <select id="body-build">
+              <option value="atletico">Atlético</option><option value="robusto">Robusto</option>
+              <option value="esguio">Esguio</option><option value="colossal">Colossal</option>
+            </select>
+          </div>
+          <div class="tab-panel" id="tab-lore">
+            <div class="tomo-box" id="creator-class-lore"></div>
+          </div>
+          <div class="actions"><button id="btn-create-char" class="primary" type="button">Criar Personagem</button></div>
+          <p class="status-msg" id="create-msg"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="game-shell" style="display:none; gap:14px;">
+      <div class="game-tabs">
+        <button type="button" class="game-tab-btn active" data-gtab="city" id="tab-city-btn">Vespera Sanctum</button>
+        <button type="button" class="game-tab-btn" data-gtab="hero">Herói</button>
+        <button type="button" class="game-tab-btn" data-gtab="status">Status &amp; Atributos</button>
+        <button type="button" class="game-tab-btn" data-gtab="farm">Tomos &amp; Auto Farm</button>
+      </div>
+
+      <section class="card" id="gtab-city">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <h2 style="margin:0;" id="city-title">Vespera Sanctum</h2>
+            <div class="bag-meta">Todas as instalações estão <strong>desbloqueadas e com livre acesso</strong>. Poções de Vida e Mana são vendidas separadamente (30%, 50%, 100%).</div>
+          </div>
+          <span class="pill gold">Acesso Total Liberado</span>
+        </div>
+        <p class="status-msg" id="city-msg"></p>
+
+        <div class="hotel-clock-box" id="hotel-recovery-box">
+          <strong style="color:var(--gold);">⏱️ Recuperação no Hotel (Pós-Nocaute)</strong>
+          <div class="bag-meta" id="hotel-recovery-text" style="margin-top:4px;">Aguardando recuperação...</div>
+          <div class="actions">
+            <button type="button" class="gold-btn" id="btn-return-farm-hotel" disabled>Voltar para o Farm (requer 20% HP)</button>
+          </div>
+        </div>
+
+        <div class="status-grid" id="hesperia-facilities"></div>
+
+        <h3 style="margin:18px 0 8px 0; color:var(--gold);">Mercado do Ferreiro — Poções (HP / MP) &amp; Catálogo</h3>
+        <div class="status-grid" id="market-catalog"></div>
+      </section>
+
+      <section class="card" id="gtab-hero" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <h2 style="margin:0;">Herói &amp; Equipamentos</h2>
+            <div class="bag-meta" id="hero-tab-subtitle">Armaduras, Joalheria e Armas ao redor do herói.</div>
+          </div>
+          <span class="pill" id="hero-gender-badge">Gênero: Masculino</span>
+        </div>
+
+        <div class="hero-paperdoll">
+          <div class="equip-slot"><div class="equip-slot-title">Cabeça (Elmo)</div><div class="equip-slot-sub">Vazio</div></div>
+          <div class="equip-slot"><div class="equip-slot-title">Torso (Peitoral)</div><div class="equip-slot-sub">Vazio</div></div>
+          <div class="equip-slot"><div class="equip-slot-title">Ombreiras</div><div class="equip-slot-sub">Vazio</div></div>
+          <div class="equip-slot"><div class="equip-slot-title">Mãos (Luvas)</div><div class="equip-slot-sub">Vazio</div></div>
+
+          <div class="equip-slot"><div class="equip-slot-title">Pernas (Calças)</div><div class="equip-slot-sub">Vazio</div></div>
+          <div class="hero-center-frame">
+            <div id="hero-tab-portrait" style="width:140px;height:148px;"></div>
+            <strong id="hero-tab-name" style="margin-top:6px;">Herói</strong>
+            <span class="bag-meta" id="hero-tab-class">Classe</span>
+          </div>
+          <div class="equip-slot"><div class="equip-slot-title">Pés (Botas)</div><div class="equip-slot-sub">Vazio</div></div>
+
+          <div class="equip-slot"><div class="equip-slot-title">Cinto</div><div class="equip-slot-sub">Vazio</div></div>
+          <div class="equip-slot"><div class="equip-slot-title">Pescoço (Amuleto)</div><div class="equip-slot-sub">Vazio</div></div>
+          <div class="equip-slot"><div class="equip-slot-title">Anel 1</div><div class="equip-slot-sub">Vazio</div></div>
+          <div class="equip-slot"><div class="equip-slot-title">Anel 2</div><div class="equip-slot-sub">Vazio</div></div>
+          <div class="equip-slot"><div class="equip-slot-title">Mão Principal</div><div class="equip-slot-sub">Vazio</div></div>
+          <div class="equip-slot"><div class="equip-slot-title">Mão Secundária</div><div class="equip-slot-sub">Vazio</div></div>
+        </div>
+
+        <div class="tomo-box" id="hero-class-details" style="margin-top:14px;"></div>
+      </section>
+
+      <section class="card" id="gtab-status" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <h2 style="margin:0;">Status Completo</h2>
+            <div class="bag-meta" id="status-subtitle">-</div>
+          </div>
+          <div class="actions" style="margin:0;">
+            <span class="pill gold" id="st-paragon-pill">Excelência (Paragon): 0</span>
+            <button type="button" id="btn-prestige" class="gold-btn">Prestígio (Livre)</button>
+          </div>
+        </div>
+        <p class="status-msg" id="status-msg"></p>
+
+        <div class="status-grid">
+          <div class="stat-box">
+            <div>
+              <h3>Defesas &amp; Mitigação</h3>
+              <div class="stat-line"><span>Armadura</span><strong id="st-armor">0</strong></div>
+              <div class="stat-line"><span>Mitigação Física</span><strong id="st-phys-mit">0%</strong></div>
+              <div class="stat-line"><span>Resist. Elementais</span><strong id="st-res">0% (cap 75%)</strong></div>
+              <div class="stat-line"><span>Barreira / Fortificação</span><strong id="st-barrier">0 / 0</strong></div>
+              <div class="stat-line"><span>Esquiva / Bloqueio</span><strong id="st-dodge">0% / 0%</strong></div>
+              <div class="stat-line"><span>Potência / Resist. CC</span><strong id="st-pot">0 / 0</strong></div>
+            </div>
+          </div>
+
+          <div class="stat-box">
+            <div>
+              <h3>Breakpoints, CR &amp; Loot</h3>
+              <div class="stat-line"><span>Taxa de Combate (CR)</span><strong id="st-cr">0 / 0</strong></div>
+              <div class="stat-line"><span>Mult. de CR</span><strong id="st-cr-mult">1.00x</strong></div>
+              <div class="stat-line"><span>Ressonância</span><strong id="st-res-mult">0 (+0%)</strong></div>
+              <div class="stat-line"><span>Breakpoint (IAS Tier)</span><strong id="st-bp">1.00x</strong></div>
+              <div class="stat-line"><span>Gold Find (GF)</span><strong id="st-gf">+0%</strong></div>
+              <div class="stat-line"><span>Magic Find (MF)</span><strong id="st-mf">+0%</strong></div>
+            </div>
+          </div>
+
+          <div class="stat-box">
+            <div>
+              <h3>Atributos Base (Ouro ou Paragon)</h3>
+              <div class="upgrade-row"><span>Força (<strong id="b-str">0</strong>)</span><span><button data-stat="strength" data-p="0">+Ouro</button> <button data-stat="strength" data-p="1">+P</button></span></div>
+              <div class="upgrade-row"><span>Destreza (<strong id="b-dex">0</strong>)</span><span><button data-stat="dexterity" data-p="0">+Ouro</button> <button data-stat="dexterity" data-p="1">+P</button></span></div>
+              <div class="upgrade-row"><span>Inteligência (<strong id="b-int">0</strong>)</span><span><button data-stat="intelligence" data-p="0">+Ouro</button> <button data-stat="intelligence" data-p="1">+P</button></span></div>
+              <div class="upgrade-row"><span>Vitalidade (<strong id="b-vit">0</strong>)</span><span><button data-stat="vitality" data-p="0">+Ouro</button> <button data-stat="vitality" data-p="1">+P</button></span></div>
+              <div class="upgrade-row"><span>Gold Find (<strong id="b-gf">0</strong>)</span><span><button data-stat="goldFind" data-p="0">+Ouro</button> <button data-stat="goldFind" data-p="1">+P</button></span></div>
+              <div class="upgrade-row"><span>Magic Find (<strong id="b-mf">0</strong>)</span><span><button data-stat="magicFind" data-p="0">+Ouro</button> <button data-stat="magicFind" data-p="1">+P</button></span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="gtab-farm" style="display:none;" class="grid-2">
+        <div class="card">
+          <h2 style="margin-top:0;">Tomos, Área &amp; Auto Farm</h2>
+          <div class="battle-arena">
+            <div class="battle-top">
+              <span id="arena-area-label">Vespera Sanctum</span>
+              <span id="arena-kills-label">Abates: 0</span>
+            </div>
+            <div class="battle-stage">
+              <div class="fighter" id="hero-fighter">
+                <div class="fighter-sprite" id="hero-sprite"></div>
+                <div class="fighter-name" id="hero-battle-name">Herói</div>
+                <div class="bars-box">
+                  <div class="bar-row"><div class="bar-fill hp" id="hero-hp-bar"></div><div class="bar-text" id="hero-hp-text">100 / 100 HP</div></div>
+                  <div class="bar-row"><div class="bar-fill mp" id="hero-mp-bar"></div><div class="bar-text" id="hero-mp-text">50 / 50 MP</div></div>
+                </div>
+              </div>
+              <div class="vs-badge">VS</div>
+              <div class="fighter" id="mob-fighter">
+                <div class="fighter-sprite" id="mob-sprite"></div>
+                <div class="fighter-name" id="mob-battle-name">Guarda de Vespera Sanctum</div>
+                <div class="bars-box">
+                  <div class="bar-row"><div class="bar-fill hp" id="mob-hp-bar"></div><div class="bar-text" id="mob-hp-text">100 / 100 HP</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <label for="area-select">Tomo &amp; Área (Vespera Sanctum + 33 regiões)</label><select id="area-select"></select>
+          <label for="difficulty-select">Dificuldade</label><select id="difficulty-select"></select>
+          <div class="status-msg" id="area-req-msg"></div>
+
+          <div class="tomo-box" id="tomo-encounter-box">
+            <div class="tomo-meta" id="tomo-encounter-meta">Selecione uma área de Tomo para enfrentar o Mini-Boss ou o Boss.</div>
+            <div class="actions" style="margin-top:0;">
+              <button id="btn-fight-miniboss" type="button" disabled>Enfrentar Mini-Boss</button>
+              <button id="btn-fight-boss" class="gold-btn" type="button" disabled>Enfrentar Boss do Tomo</button>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="btn-select-area" type="button">Viajar / Aplicar</button>
+            <button id="btn-farm-start" class="primary" type="button">Iniciar Caçada</button>
+            <button id="btn-farm-claim" class="gold-btn" type="button">Coletar Drops</button>
+            <button id="btn-farm-stop" type="button">Parar</button>
+          </div>
+          <div class="auto-row">
+            <button id="btn-auto-claim" type="button">Auto-Coletar: OFF</button>
+            <select id="auto-interval">
+              <option value="15">A cada 15s</option><option value="30" selected>A cada 30s</option>
+              <option value="60">A cada 1 min</option><option value="300">A cada 5 min</option>
+            </select>
+          </div>
+          <p class="status-msg" id="farm-status" style="margin-top:10px;"></p>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-top:0;">Registro de Drops &amp; Combate</h2>
+          <div class="log" id="drop-log"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="bag-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <div><strong id="bag-title">Bolsa</strong> <span class="bag-meta" id="bag-subtitle">0 itens</span></div>
+        <div class="actions" style="margin:0;">
+          <button id="bag-select-all" type="button">Tudo</button>
+          <button id="bag-clear-sel" type="button">Limpar</button>
+          <button id="bag-close" type="button">Fechar</button>
+        </div>
+      </div>
+      <div class="bag-tools">
+        <span class="bag-meta">Lixo até:</span>
+        <select id="bag-trash-rarity">
+          <option value="comum">Comum</option><option value="magico" selected>Mágico</option>
+          <option value="raro">Raro</option><option value="epico">Épico</option>
+        </select>
+        <button id="bag-sell-trash" class="gold-btn" type="button">Vender lixo</button>
+      </div>
+      <ul class="bag-list" id="bag-list"></ul>
+      <div class="modal-footer">
+        <span class="status-msg" id="bag-warning"></span>
+        <button id="bag-sell" class="gold-btn" type="button" disabled>Vender selecionados</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    const SKIN_COLORS = ['#f3cfb8', '#e3b593', '#c88d65', '#9d6541', '#694228', '#3e2719'];
+    const HAIR_COLORS = ['#16171d', '#493122', '#7a4d2c', '#b7894a', '#9c2d2a', '#cfd6e4'];
+    const EYE_COLORS = ['#4c78a8', '#3d9970', '#8c564b', '#d9483b', '#f0b429', '#8c96a8'];
+    const RARITY_RANK = { comum: 0, magico: 1, raro: 2, epico: 3, lendario: 4, ancestral: 5 };
+    const IAS_BREAKPOINTS = [
+      { pct: 0, mult: 1.0 }, { pct: 15, mult: 1.15 }, { pct: 35, mult: 1.35 },
+      { pct: 60, mult: 1.6 }, { pct: 95, mult: 1.95 }
+    ];
+
+    const state = {
+      config: null, supabase: null, session: null, character: null,
+      bagItems: [], selectedIds: new Set(), autoClaimEnabled: false, autoClaimCountdown: 30,
+      potionLock: { hp: false, mp: false },
+      lastMissingNotice: { hp: 0, mp: 0 },
+      deathLock: false,
+      knockoutLocked: false,
+      hotelHealingActive: false,
+      hotelClockSec: 0,
+      combat: { heroHp: 120, heroMaxHp: 120, heroMp: 60, heroMaxMp: 60, barrier: 0, fortify: 0, mobHp: 100, mobMaxHp: 100, kills: 0, turn: 0 },
+      creator: { gender: 'Masculino', skinColor: SKIN_COLORS[1], hairColor: HAIR_COLORS[0], eyeColor: EYE_COLORS[3], beardStyle: 'por-fazer', bodyBuild: 'atletico' }
+    };
+    const $ = (id) => document.getElementById(id);
+    const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+    function getCityName() { return state.config?.cityHub?.name || 'Vespera Sanctum'; }
+
+    function resolveClassMeta(className, gender = 'Masculino') {
+      const list = state.config?.classCatalog || [];
+      const found = list.find((c) => c.base === className || c.m === className || c.f === className || c.id === className);
+      if (!found) {
+        return { base: className || 'Classe', displayName: className || 'Classe', mainWeapons: [], offhand: [], skills: [], desc: '', lore: '' };
+      }
+      return {
+        ...found,
+        displayName: gender === 'Feminino' ? found.f : found.m
+      };
+    }
+
+    function getHeroHpPct() {
+      const maxHp = Math.max(1, state.combat.heroMaxHp || 1);
+      return (state.combat.heroHp / maxHp) * 100;
+    }
+
+    function getTomeReqKills(tomeIndex) {
+      return Math.max(1, Number(tomeIndex || 1)) * 5;
+    }
+
+    function isTomeUnlocked(tomeIndex) {
+      const idx = Number(tomeIndex || 1);
+      if (idx <= 1) return true;
+      const killsByTome = state.character?.boss_kills_by_tome || {};
+      const prevKills = Number(killsByTome[String(idx - 1)] || killsByTome[idx - 1] || 0);
+      return prevKills >= getTomeReqKills(idx - 1);
+    }
+
+    function getDerivedStats() {
+      const c = state.character || {};
+      const lv = Number(c.level || 1);
+      const b = c.bonus_stats || {};
+      const res = Number(c.resonance || 0);
+      const diff = state.config?.difficulties?.find((d) => d.key === c.difficulty) || { resistPenalty: 0, crMult: 1 };
+      const allAreas = [state.config?.cityHub, ...(state.config?.areas || [])].filter(Boolean);
+      const area = allAreas.find((a) => a.id === c.current_area) || allAreas[0] || { id: 'hesperia_city', name: getCityName(), mob: `Guarda de ${getCityName()}` };
+      const recCR = Math.round((state.config?.dropTables?.[area.id]?.recommendedCR || 0) * (diff.crMult || 1));
+      const cr = Number(c.combat_rating || lv * 22);
+      const crMult = !recCR || cr >= recCR ? 1 : Math.max(0.25, Number((cr / recCR).toFixed(3)));
+
+      const armor = Math.round((lv * 18 + (b.strength || 0) * 12) * (1 + res * 0.03));
+      const physMit = Math.min(85, Math.round((armor / (armor + lv * 95 + 180)) * 100));
+      const rawRes = 18 + (b.intelligence || 0) * 2.5 + res * 2 - (diff.resistPenalty || 0);
+      const elemRes = Math.max(-60, Math.min(75, Math.round(rawRes)));
+      const dodge = Math.min(65, Math.round((b.dexterity || 0) * 1.8));
+      const block = Math.min(75, 15 + Math.round((b.strength || 0) * 1.1));
+      const potency = Math.round(lv * 4 + (b.intelligence || 0) * 9 + res * 12);
+      const ccRes = Math.round(lv * 3 + (b.vitality || 0) * 7 + res * 10);
+      const iasPct = (b.dexterity || 0) * 3 + res * 2;
+      const bp = [...IAS_BREAKPOINTS].reverse().find((t) => iasPct >= t.pct) || IAS_BREAKPOINTS[0];
+
+      return {
+        lv, b, res, diff, area, recCR, cr, crMult, armor, physMit, elemRes, dodge, block, potency, ccRes,
+        bpMult: bp.mult, gf: Number(c.gold_find_pct || 0), mf: Number(c.magic_find_pct || 0),
+        maxHp: Math.round((100 + lv * 24 + (b.vitality || 0) * 22) * (1 + res * 0.03)),
+        maxMp: Math.round((50 + lv * 10 + (b.intelligence || 0) * 12) * (1 + res * 0.02)),
+        dmg: Math.round((14 + lv * 5.2 + (b.strength || 0) * 8) * (1 + res * 0.03))
+      };
+    }
+
+    function renderAreaSelect() {
+      const select = $('area-select');
+      const hub = state.config?.cityHub;
+      const tomos = state.config?.tomos || [];
+      const areas = state.config?.areas || [];
+      const parts = [];
+
+      if (hub) parts.push(`<option value="${escapeHtml(hub.id)}">${escapeHtml(hub.name)} (Santuário)</option>`);
+
+      if (tomos.length) {
+        for (const t of tomos) {
+          const unlocked = isTomeUnlocked(t.index);
+          const reqTxt = t.index > 1 ? ` · Requer ${getTomeReqKills(t.index - 1)}x Boss do Tomo ${t.index - 1}` : '';
+          const lockPrefix = unlocked ? '' : '🔒 ';
+          const opts = (t.areas || []).map((a) =>
+            `<option value="${escapeHtml(a.id)}" ${unlocked ? '' : 'disabled'}>${lockPrefix}${escapeHtml(a.name)} — ${escapeHtml(a.mob)} (Nv. ${a.minLevel})</option>`
+          ).join('');
+          parts.push(`<optgroup label="${lockPrefix}Tomo ${t.index} — ${escapeHtml(t.title)}${reqTxt}">${opts}</optgroup>`);
+        }
+      } else {
+        parts.push(...areas.map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (Nv. ${a.minLevel})</option>`));
+      }
+      select.innerHTML = parts.join('');
+    }
+
+    function renderTomoEncounterBox() {
+      const s = getDerivedStats();
+      const area = s.area;
+      const hasBosses = !area?.isHub && (area?.miniBoss || area?.boss);
+      const lockedByKnockout = state.knockoutLocked && getHeroHpPct() < 20;
+      $('btn-fight-miniboss').disabled = !hasBosses || lockedByKnockout;
+      $('btn-fight-boss').disabled = !hasBosses || lockedByKnockout;
+
+      if (!hasBosses) {
+        $('tomo-encounter-meta').textContent = `Em ${getCityName()} não há chefes de Tomo. Selecione uma área de Tomo para enfrentar Mini-Boss ou Boss.`;
+        return;
+      }
+      const idx = area.tomoIndex || 1;
+      const kills = Number(state.character?.boss_kills_by_tome?.[String(idx)] || 0);
+      const req = getTomeReqKills(idx);
+      $('tomo-encounter-meta').textContent = `Tomo ${idx} — ${area.tomoTitle} · Boss derrotado: ${kills}/${req}x · Mini-Boss: ${area.miniBoss?.name || '-'} · Boss: ${area.boss?.name || '-'}`;
+    }
+
+    function updateHotelRecoveryUI() {
+      const box = $('hotel-recovery-box');
+      const pct = Math.round(getHeroHpPct());
+      const canReturn = pct >= 20;
+      if (!state.knockoutLocked && !state.hotelHealingActive) {
+        box.classList.remove('active');
+        return;
+      }
+      box.classList.add('active');
+      $('hotel-recovery-text').textContent =
+        `HP atual: ${pct}% · Relógio: ${state.hotelClockSec}s · ${canReturn ? 'Poções liberadas! Já pode voltar para o Farm.' : 'Poções bloqueadas até atingir 20% de HP.'}`;
+      $('btn-return-farm-hotel').disabled = !canReturn;
+    }
+
+    async function consumeTypedPotion(type) {
+      if (state.potionLock[type]) return;
+      if (state.knockoutLocked && getHeroHpPct() < 20) {
+        appendLog(`<span style="color:#ff6b6b;">Nocauteado! Recupere pelo menos 20% de HP no Hotel antes de usar poções.</span>`);
+        return;
+      }
+      const targetKind = type === 'hp' ? 'potion_hp' : 'potion_mp';
+      const hasPotion = state.bagItems.some((i) => i.kind === targetKind);
+      if (!hasPotion) {
+        const now = Date.now();
+        if (now - state.lastMissingNotice[type] > 18000) {
+          state.lastMissingNotice[type] = now;
+          appendLog(`<span style="color:#ff6b6b;">Sem poções de ${type === 'hp' ? 'Vida (HP)' : 'Mana (MP)'} na bolsa!</span>`);
+        }
+        return;
+      }
+
+      state.potionLock[type] = true;
+      try {
+        const d = await api('/api/potions/consume', { method: 'POST', body: JSON.stringify({ type }) });
+        state.character = d.character;
+        state.bagItems = d.character.inventory || [];
+        const p = d.potion;
+        const cb = state.combat;
+        if (type === 'hp' || p?.potionType === 'hp') {
+          const pct = Number(p?.healPct) || 0.30;
+          cb.heroHp = Math.min(cb.heroMaxHp, cb.heroHp + Math.round(cb.heroMaxHp * pct));
+          spawnFloating('hero-fighter', `+${Math.round(pct * 100)}% HP`, 'heal');
+        } else {
+          const pct = Number(p?.manaPct) || 0.30;
+          cb.heroMp = Math.min(cb.heroMaxMp, cb.heroMp + Math.round(cb.heroMaxMp * pct));
+          spawnFloating('hero-fighter', `+${Math.round(pct * 100)}% MP`, 'mana');
+        }
+        if (getHeroHpPct() >= 20) state.knockoutLocked = false;
+        updateHud(); renderBars(); updateHotelRecoveryUI();
+        appendLog(`Usou <strong>${escapeHtml(p?.name || 'Poção')}</strong>.`);
+      } catch (e) {
+        appendLog(`<span style="color:#ff6b6b;">${escapeHtml(e.message)}</span>`);
+      } finally {
+        state.potionLock[type] = false;
+      }
+    }
+
+    async function evacuateToCityOnDeath() {
+      if (state.deathLock) return;
+      state.deathLock = true;
+      state.knockoutLocked = true;
+      state.hotelHealingActive = true;
+      state.hotelClockSec = 0;
+      state.autoClaimEnabled = false;
+      $('btn-auto-claim').textContent = 'Auto-Coletar: OFF';
+      $('btn-auto-claim').classList.remove('active-toggle');
+
+      const cityName = getCityName();
+      appendLog(`<span style="color:#ff6b6b;"><strong>0 HP!</strong> Farm parado e evacuado para <strong>${escapeHtml(cityName)}</strong>. Recupere no Hotel até 20% de HP.</span>`);
+
+      try {
+        const d = await api('/api/area/select', {
+          method: 'POST',
+          body: JSON.stringify({ areaId: 'hesperia_city', difficulty: state.character?.difficulty || 'normal', knockedOut: true })
+        });
+        state.character = d.character;
+      } catch {
+        if (state.character) state.character = { ...state.character, current_area: 'hesperia_city', is_farming: false, last_claim_at: null };
+      }
+
+      state.combat.heroHp = 0;
+      state.combat.barrier = 0;
+      $('area-select').value = 'hesperia_city';
+      renderBars();
+      updateHud();
+      updateFarmStatus();
+      updateHotelRecoveryUI();
+      switchGameTab('city');
+      $('city-msg').textContent = `Você caiu em combate (0 HP). O relógio do Hotel iniciou a recuperação automática.`;
+      $('city-msg').className = 'status-msg err';
+      state.deathLock = false;
+    }
+
+    function tickHotelClock() {
+      if (!state.hotelHealingActive && !state.knockoutLocked) return;
+      state.hotelClockSec += 3;
+      const cb = state.combat;
+      const step = Math.max(1, Math.round(cb.heroMaxHp * 0.04)); // ~4% a cada 3s => 20% em ~15s
+      cb.heroHp = Math.min(cb.heroMaxHp, cb.heroHp + step);
+      if (getHeroHpPct() >= 20) {
+        state.knockoutLocked = false;
+      }
+      if (cb.heroHp >= cb.heroMaxHp) {
+        state.hotelHealingActive = false;
+      }
+      renderBars();
+      updateHotelRecoveryUI();
+      renderTomoEncounterBox();
+    }
+
+    function renderHeroTab() {
+      const c = state.character;
+      if (!c) return;
+      const gender = c.gender || state.creator.gender || 'Masculino';
+      const meta = resolveClassMeta(c.class_name, gender);
+      $('hero-gender-badge').textContent = `Gênero: ${gender}`;
+      $('hero-tab-name').textContent = c.name || 'Herói';
+      $('hero-tab-class').textContent = meta.displayName;
+      $('hero-tab-subtitle').textContent = `Base: ${meta.base} · Armas: ${(meta.mainWeapons || []).join(', ') || '-'}`;
+      renderHeroSprite();
+      $('hero-tab-portrait').innerHTML = $('hero-sprite').innerHTML;
+      $('hero-class-details').innerHTML = `
+        <div><strong>Classe (${escapeHtml(gender)}):</strong> ${escapeHtml(meta.displayName)}</div>
+        <div class="bag-meta" style="margin-top:4px;"><strong>Armas Principais:</strong> ${escapeHtml((meta.mainWeapons || []).join(', '))}</div>
+        <div class="bag-meta"><strong>Mão Secundária / Exclusivos:</strong> ${escapeHtml((meta.offhand || []).join(', '))}</div>
+        <div class="bag-meta"><strong>Habilidades:</strong> ${escapeHtml((meta.skills || []).join(' · '))}</div>
+        <div class="bag-meta" style="margin-top:4px;">${escapeHtml(meta.desc || '')}</div>
+        <div class="bag-meta" style="margin-top:4px;"><em>${escapeHtml(meta.lore || '')}</em></div>
+      `;
+    }
+
+    function renderHesperiaCity() {
+      const hub = state.config?.cityHub;
+      const catalog = state.config?.marketCatalog || [];
+      const cityName = getCityName();
+      $('city-title').textContent = cityName;
+      $('tab-city-btn').textContent = cityName;
+
+      const facWrap = $('hesperia-facilities');
+      if (hub && facWrap) {
+        facWrap.innerHTML = hub.facilities.map((f) => `
+          <div class="stat-box open-hub">
+            <div>
+              <h3>🔓 ${escapeHtml(f.name)}</h3>
+              <div class="bag-meta">${escapeHtml(f.description)}</div>
+            </div>
+            <div class="actions">
+              <button type="button" class="gold-btn" data-facility="${escapeHtml(f.id)}">Acessar Livre</button>
+            </div>
+          </div>
+        `).join('');
+
+        facWrap.querySelectorAll('[data-facility]').forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.dataset.facility;
+            if (id === 'blacksmith_market' || id === 'market') { $('btn-bag').click(); return; }
+            if (id === 'inn') {
+              state.hotelHealingActive = true;
+              updateHotelRecoveryUI();
+              $('city-msg').textContent = `Estalagem: relógio de recuperação ativo em ${cityName}.`;
+              $('city-msg').className = 'status-msg ok';
+              return;
+            }
+            if (id === 'altar') { $('btn-prestige').click(); return; }
+            switchGameTab('status');
+          };
+        });
+      }
+
+      const catWrap = $('market-catalog');
+      if (catWrap) {
+        catWrap.innerHTML = catalog.map((item) => {
+          const typeLabel = item.kind === 'potion_hp'
+            ? `Poção HP (+${Math.round((item.healPct || 0) * 100)}%)`
+            : item.kind === 'potion_mp'
+              ? `Poção MP (+${Math.round((item.manaPct || 0) * 100)}%)`
+              : 'Relíquia / Bônus';
+          return `
+            <div class="stat-box">
+              <div>
+                <h3 class="rarity-${escapeHtml(item.rarity)}">${escapeHtml(item.name)}</h3>
+                <div class="stat-line"><span>Categoria</span><strong>${escapeHtml(typeLabel)}</strong></div>
+                <div class="stat-line"><span>Preço</span><strong class="rarity-raro">${item.price} ouro</strong></div>
+              </div>
+              <div class="actions">
+                <button type="button" class="primary" data-buy="${escapeHtml(item.id)}">Comprar</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        catWrap.querySelectorAll('[data-buy]').forEach((btn) => {
+          btn.onclick = async () => {
+            try {
+              const d = await api('/api/market/buy', { method: 'POST', body: JSON.stringify({ itemId: btn.dataset.buy }) });
+              state.character = d.character; state.bagItems = d.character.inventory || [];
+              updateHud(); syncCombat(false); renderStatusTab();
+              $('city-msg').textContent = `Comprou ${d.purchased.name} no Mercado do Ferreiro!`;
+              $('city-msg').className = 'status-msg ok';
+            } catch (e) {
+              $('city-msg').textContent = e.message;
+              $('city-msg').className = 'status-msg err';
+            }
+          };
+        });
+      }
+      updateHotelRecoveryUI();
+    }
+
+    function renderStatusTab() {
+      const c = state.character;
+      if (!c) return;
+      const s = getDerivedStats();
+      const meta = resolveClassMeta(c.class_name, c.gender || state.creator.gender);
+      $('status-subtitle').textContent = `${meta.displayName} · Nv. ${s.lv} · Prestígio ${c.prestige_count || 0}`;
+      $('st-paragon-pill').textContent = `Excelência (Paragon): ${c.paragon_points || 0}`;
+      $('st-armor').textContent = s.armor; $('st-phys-mit').textContent = `${s.physMit}%`;
+      $('st-res').textContent = `${s.elemRes}% (pen -${s.diff.resistPenalty || 0}%)`;
+      $('st-barrier').textContent = `${Math.round(state.combat.barrier)} / ${Math.round(state.combat.fortify)}`;
+      $('st-dodge').textContent = `${s.dodge}% / ${s.block}%`; $('st-pot').textContent = `${s.potency} / ${s.ccRes}`;
+      $('st-cr').textContent = `${s.cr} / ${s.recCR}`; $('st-cr-mult').textContent = `${s.crMult.toFixed(2)}x`;
+      $('st-res-mult').textContent = `${s.res} (+${s.res * 3}%)`; $('st-bp').textContent = `${s.bpMult.toFixed(2)}x`;
+      $('st-gf').textContent = `+${s.gf}%`; $('st-mf').textContent = `+${s.mf}%`;
+      $('b-str').textContent = s.b.strength || 0; $('b-dex').textContent = s.b.dexterity || 0;
+      $('b-int').textContent = s.b.intelligence || 0; $('b-vit').textContent = s.b.vitality || 0;
+      $('b-gf').textContent = s.b.goldFind || 0; $('b-mf').textContent = s.b.magicFind || 0;
+    }
+
+    function renderHeroSprite() {
+      const c = state.character;
+      const slug = String(c?.class_name || 'cavaleiro-de-cinzas').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
+      const img = document.createElement('img');
+      img.style.cssText = 'width:100%;height:100%;object-fit:contain;image-rendering:pixelated;';
+      img.onerror = () => {
+        const app = c?.appearance || state.creator;
+        $('hero-sprite').innerHTML = `<svg viewBox="0 0 110 124" width="100%" height="100%"><ellipse cx="52" cy="116" rx="28" ry="6" fill="rgba(0,0,0,0.45)"/><path d="M26,88 L32,54 L72,54 L78,88 Z" fill="#464d5c" stroke="#b88b3a" stroke-width="2"/><circle cx="52" cy="36" r="16" fill="${app.skinColor || '#e3b593'}"/><line x1="76" y1="68" x2="102" y2="30" stroke="#dce3f0" stroke-width="4"/></svg>`;
+      };
+      img.src = `/sprites/${slug}.png`;
+      $('hero-sprite').innerHTML = ''; $('hero-sprite').appendChild(img);
+    }
+
+    function renderMobSprite(area) {
+      const mob = String(area?.mob || '').toLowerCase();
+      const col = mob.includes('guarda') ? '#7d8fa8' : mob.includes('osso') || mob.includes('cadaver') ? '#cfd5e0' : mob.includes('brasa') || mob.includes('sabujo') ? '#9e2a22' : '#4c5c3b';
+      $('mob-sprite').innerHTML = `<svg viewBox="0 0 110 124" width="100%" height="100%"><ellipse cx="56" cy="116" rx="30" ry="6" fill="rgba(0,0,0,0.45)"/><path d="M28,90 L35,50 L77,50 L84,90 Z" fill="${col}" stroke="#14161a" stroke-width="2"/><circle cx="55" cy="34" r="18" fill="${col}"/><circle cx="47" cy="34" r="3" fill="#ff3b30"/><circle cx="58" cy="34" r="3" fill="#ff3b30"/></svg>`;
+    }
+
+    function spawnFloating(id, text, cls = '') {
+      const el = document.createElement('div');
+      el.className = `floating-dmg ${cls}`.trim(); el.textContent = text;
+      $(id)?.appendChild(el); setTimeout(() => el.remove(), 750);
+    }
+
+    function pulse(id, cls) {
+      const el = $(id); if (!el) return;
+      el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+      setTimeout(() => el.classList.remove(cls), 220);
+    }
+
+    function syncCombat(reset = false) {
+      const s = getDerivedStats(); const cb = state.combat;
+      cb.heroMaxHp = s.maxHp; cb.heroMaxMp = s.maxMp;
+      cb.mobMaxHp = Math.round((80 + s.lv * 24) * (s.diff.rewardMult || 1));
+      if (reset && !state.knockoutLocked) {
+        cb.heroHp = cb.heroMaxHp; cb.heroMp = cb.heroMaxMp; cb.mobHp = cb.mobMaxHp;
+        cb.barrier = Math.round(cb.heroMaxHp * 0.15); cb.fortify = 0;
+      } else if (reset && state.knockoutLocked) {
+        cb.mobHp = cb.mobMaxHp;
+      }
+      const tomoTag = s.area.tomoIndex ? `Tomo ${s.area.tomoIndex} · ` : '';
+      $('arena-area-label').textContent = `${tomoTag}${s.area.name || 'Área'} · ${s.diff.name || 'Normal'}`;
+      $('hero-battle-name').textContent = `${state.character?.name || 'Herói'} (CR ${s.cr})`;
+      $('mob-battle-name').textContent = `${s.area.mob || 'Mob'} (CR ${s.recCR})`;
+      renderHeroSprite(); renderMobSprite(s.area); renderBars(); renderStatusTab(); renderTomoEncounterBox();
+    }
+
+    function renderBars() {
+      const cb = state.combat;
+      $('hero-hp-bar').style.width = `${Math.max(0, Math.min(100, (cb.heroHp / cb.heroMaxHp) * 100))}%`;
+      $('hero-mp-bar').style.width = `${Math.max(0, Math.min(100, (cb.heroMp / cb.heroMaxMp) * 100))}%`;
+      $('mob-hp-bar').style.width = `${Math.max(0, Math.min(100, (cb.mobHp / cb.mobMaxHp) * 100))}%`;
+      $('hero-hp-text').textContent = `${Math.ceil(cb.heroHp)} / ${cb.heroMaxHp} HP`;
+      $('hero-mp-text').textContent = `${Math.ceil(cb.heroMp)} / ${cb.heroMaxMp} MP`;
+      $('mob-hp-text').textContent = `${Math.ceil(cb.mobHp)} / ${cb.mobMaxHp} HP`;
+      $('arena-kills-label').textContent = `Abates: ${cb.kills}`;
+    }
+
+    function tickCombat() {
+      const c = state.character;
+      if (!c || !c.is_farming || state.deathLock || state.knockoutLocked) return;
+      const s = getDerivedStats(); const cb = state.combat;
+      cb.turn += 1;
+      const crit = Math.random() < 0.18 + (s.b.dexterity || 0) * 0.015;
+      const dmg = Math.round(s.dmg * s.bpMult * s.crMult * (crit ? 1.5 : 1) * (0.9 + Math.random() * 0.2));
+      cb.mobHp = Math.max(0, cb.mobHp - dmg);
+      pulse('hero-sprite', 'hero-attack');
+      spawnFloating('mob-fighter', crit ? `-${dmg}!` : `-${dmg}`, crit ? 'crit' : '');
+
+      if (cb.mobHp <= 0) {
+        cb.kills += 1; cb.mobHp = cb.mobMaxHp;
+        cb.fortify = Math.min(cb.heroHp, cb.fortify + Math.round(cb.heroMaxHp * 0.1));
+        cb.barrier = Math.max(cb.barrier, Math.round(cb.heroMaxHp * 0.12));
+      } else if (Math.random() * 100 >= s.dodge) {
+        let incoming = Math.max(2, Math.round((8 + s.lv * 3) * (s.diff.crMult || 1) * (1 - s.physMit / 100)));
+        if (cb.fortify >= cb.heroHp) incoming = Math.round(incoming * 0.85);
+        if (cb.barrier > 0) { const absorbed = Math.min(cb.barrier, incoming); cb.barrier -= absorbed; incoming -= absorbed; }
+        cb.heroHp = Math.max(0, cb.heroHp - incoming);
+        cb.heroMp = Math.max(0, cb.heroMp - 5);
+        pulse('mob-sprite', 'mob-attack');
+        spawnFloating('hero-fighter', `-${incoming}`, 'hit-hero');
+
+        if (cb.heroHp <= 0) {
+          renderBars();
+          evacuateToCityOnDeath();
+          return;
+        }
+        if (cb.heroHp <= cb.heroMaxHp * 0.45) consumeTypedPotion('hp');
+        if (cb.heroMp <= cb.heroMaxMp * 0.25) consumeTypedPotion('mp');
+      } else { spawnFloating('hero-fighter', 'ESQUIVA', 'heal'); }
+      renderBars();
+    }
+
+    async function api(url, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (state.session?.access_token) headers.Authorization = `Bearer ${state.session.access_token}`;
+      if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Erro HTTP ${res.status}`);
+      return data;
+    }
+
+    function updateHud() {
+      const c = state.character;
+      if (!c) { $('hud').style.display = 'none'; return; }
+      const meta = resolveClassMeta(c.class_name, c.gender || state.creator.gender);
+      $('hud').style.display = 'flex';
+      $('hud-name').textContent = c.name || 'Herói';
+      $('hud-class').textContent = `Classe: ${meta.displayName}`;
+      $('hud-level').textContent = `Nv. ${c.level} (${c.xp} XP)`;
+      $('hud-cr').textContent = `CR ${c.combat_rating || 0}`;
+      $('hud-gold').textContent = `${Number(c.gold || 0).toLocaleString('pt-BR')} Ouro`;
+      $('hud-potions').textContent = `${Number(c.hp_potion_count || 0)} HP | ${Number(c.mp_potion_count || 0)} MP`;
+      $('hud-essences').textContent = `${Number(c.essences || 0).toLocaleString('pt-BR')} Essências`;
+      $('bag-count').textContent = state.bagItems.length;
+    }
+
+    function appendLog(html) {
+      const div = document.createElement('div'); div.className = 'log-entry'; div.innerHTML = html;
+      $('drop-log').prepend(div);
+    }
+
+    async function claimDrops(silent = false) {
+      try {
+        const data = await api('/api/farm/claim', { method: 'POST', body: '{}' });
+        state.character = data.character; state.bagItems = data.character.inventory || [];
+        updateHud(); syncCombat(false);
+        const r = data.rewards;
+        const ctx = r.tomo ? `${escapeHtml(r.tomo)} · ` : '';
+        appendLog(`${silent ? '[AUTO] ' : ''}<strong>${r.seconds}s</strong> (${ctx}${escapeHtml(r.mob)} · CR ${r.crMult.toFixed(2)}x): <span class="rarity-raro">+${r.gold} ouro</span>, +${r.essences} essências, +${r.xp} XP`);
+      } catch (err) { if (!silent) $('farm-status').textContent = err.message; }
+    }
+
+    async function fightEncounter(stage) {
+      try {
+        const data = await api('/api/tomo/encounter', { method: 'POST', body: JSON.stringify({ stage }) });
+        state.character = data.character; state.bagItems = data.character.inventory || [];
+        renderAreaSelect(); updateHud(); syncCombat(false);
+        const enc = data.encounter;
+        const r = data.rewards;
+        const tag = stage === 'boss' ? 'BOSS' : 'MINI-BOSS';
+        appendLog(`<span class="rarity-lendario">[${tag}]</span> <strong>${escapeHtml(enc.enemy)}</strong> (${escapeHtml(enc.tomo)}): <span class="rarity-raro">+${r.gold} ouro</span>, +${r.essences} essências, +${r.xp} XP`);
+        $('farm-status').textContent = `Derrotou ${enc.enemy}!`;
+      } catch (err) {
+        $('farm-status').textContent = err.message;
+      }
+    }
+
+    function updateFarmStatus() {
+      const c = state.character;
+      if (!c) return;
+      if (!c.is_farming || !c.last_claim_at) { $('farm-status').textContent = 'Status: Parado.'; $('btn-farm-claim').disabled = true; return; }
+      const elapsed = Math.max(0, Math.floor((Date.now() - new Date(c.last_claim_at).getTime()) / 1000));
+      const canClaim = elapsed >= 10;
+      $('btn-farm-claim').disabled = !canClaim;
+      if (state.autoClaimEnabled && canClaim && --state.autoClaimCountdown <= 0) {
+        state.autoClaimCountdown = Number($('auto-interval').value) || 30; claimDrops(true);
+      }
+      $('farm-status').textContent = `Caçando em ${c.current_area.toUpperCase()} (${c.difficulty}) · ${elapsed}s${state.autoClaimEnabled ? ` · Auto em ${state.autoClaimCountdown}s` : ''}`;
+    }
+
+    function renderCreatorPreview() {
+      const cr = state.creator;
+      const meta = resolveClassMeta($('class-select').value, cr.gender);
+      $('preview-title').textContent = $('char-name').value.trim() || 'Sem nome';
+      $('preview-sub').textContent = `${cr.gender} · ${meta.displayName}`;
+      $('preview-desc').textContent = meta.desc || '';
+      $('creator-class-lore').innerHTML = `
+        <div><strong>Variante:</strong> ${escapeHtml(meta.displayName)} (${escapeHtml(cr.gender)})</div>
+        <div class="bag-meta" style="margin-top:4px;"><strong>Armas Principais:</strong> ${escapeHtml((meta.mainWeapons || []).join(', '))}</div>
+        <div class="bag-meta"><strong>Mão Secundária / Exclusivos:</strong> ${escapeHtml((meta.offhand || []).join(', '))}</div>
+        <div class="bag-meta"><strong>Habilidades:</strong> ${escapeHtml((meta.skills || []).join(' · '))}</div>
+        <div class="bag-meta" style="margin-top:6px;"><em>${escapeHtml(meta.lore || '')}</em></div>
+      `;
+
+      const shoulderRx = cr.bodyBuild === 'colossal' ? 112 : cr.bodyBuild === 'robusto' ? 98 : cr.bodyBuild === 'esguio' ? 76 : 88;
+      const headRy = cr.gender === 'Feminino' ? 44 : 48;
+      const beardSvg = cr.gender === 'Feminino' || cr.beardStyle === 'nenhuma'
+        ? ''
+        : cr.beardStyle === 'por-fazer'
+          ? `<path d="M114,132 Q150,164 186,132" fill="none" stroke="${cr.hairColor}" stroke-width="5" stroke-dasharray="3 4" opacity="0.7"/>`
+          : cr.beardStyle === 'cheia'
+            ? `<path d="M108,122 Q150,178 192,122 Q178,154 150,158 Q122,154 108,122 Z" fill="${cr.hairColor}"/>`
+            : `<path d="M110,124 Q150,206 190,124 Q174,162 150,168 Q126,162 110,124 Z" fill="${cr.hairColor}"/>`;
+
+      const hairSvg = cr.gender === 'Feminino'
+        ? `<path d="M102,112 C102,56 198,56 198,112 L208,188 L184,188 L180,124 L120,124 L116,188 L92,188 Z" fill="${cr.hairColor}"/>`
+        : `<path d="M104,108 C108,58 192,58 196,108 C180,82 120,82 104,108 Z" fill="${cr.hairColor}"/>`;
+
+      $('char-svg-preview').innerHTML = `
+        <svg viewBox="0 0 300 320" width="100%" height="300">
+          <rect width="300" height="320" fill="#141720"/>
+          <path d="M${150 - shoulderRx},320 C${150 - shoulderRx + 6},224 ${150 + shoulderRx - 6},224 ${150 + shoulderRx},320 Z" fill="#464d5c" stroke="#2c3140" stroke-width="3"/>
+          <rect x="134" y="150" width="32" height="44" rx="8" fill="${cr.skinColor}"/>
+          ${hairSvg}
+          <ellipse cx="150" cy="116" rx="44" ry="${headRy}" fill="${cr.skinColor}"/>
+          <circle cx="133" cy="116" r="6.5" fill="#eceef4"/><circle cx="167" cy="116" r="6.5" fill="#eceef4"/>
+          <circle cx="133" cy="116" r="3.6" fill="${cr.eyeColor}"/><circle cx="167" cy="116" r="3.6" fill="${cr.eyeColor}"/>
+          <path d="M124,105 Q133,100 142,105" fill="none" stroke="${cr.hairColor}" stroke-width="3"/>
+          <path d="M158,105 Q167,100 176,105" fill="none" stroke="${cr.hairColor}" stroke-width="3"/>
+          ${beardSvg}
+        </svg>`;
+
+      const renderSw = (id, arr, cur, fn) => {
+        $(id).innerHTML = '';
+        arr.forEach((col) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `swatch ${col === cur ? 'active' : ''}`;
+          b.style.background = col;
+          b.onclick = () => fn(col);
+          $(id).appendChild(b);
+        });
+      };
+      renderSw('skin-swatches', SKIN_COLORS, cr.skinColor, (col) => { cr.skinColor = col; renderCreatorPreview(); });
+      renderSw('hair-swatches', HAIR_COLORS, cr.hairColor, (col) => { cr.hairColor = col; renderCreatorPreview(); });
+      renderSw('eye-swatches', EYE_COLORS, cr.eyeColor, (col) => { cr.eyeColor = col; renderCreatorPreview(); });
+    }
+
+    function renderBag() {
+      const list = $('bag-list'); list.innerHTML = '';
+      $('bag-subtitle').textContent = `${state.bagItems.length} itens`;
+      for (const item of state.bagItems) {
+        const li = document.createElement('li'); li.className = 'bag-item';
+        const checked = state.selectedIds.has(item.id);
+        const isPotion = item.kind === 'potion_hp' || item.kind === 'potion_mp';
+        const tag = item.kind === 'potion_hp'
+          ? ` · <strong>Poção HP (+${Math.round((item.healPct || 0) * 100)}%)</strong>`
+          : item.kind === 'potion_mp'
+            ? ` · <strong>Poção MP (+${Math.round((item.manaPct || 0) * 100)}%)</strong>`
+            : '';
+        const useBtn = isPotion
+          ? `<button type="button" class="primary" data-use-potion="${item.kind === 'potion_hp' ? 'hp' : 'mp'}">Usar</button>`
+          : '';
+        li.innerHTML = `<label><input type="checkbox" data-id="${escapeHtml(item.id)}" ${checked?'checked':''}/><div><span class="rarity-${escapeHtml(item.rarity)}"><strong>${escapeHtml(item.name)}</strong></span> <span class="bag-meta">[${escapeHtml(item.rarity)}]${tag}</span></div></label><div class="actions" style="margin:0;align-items:center;">${useBtn}<span class="bag-price">+${item.value}g</span></div>`;
+        li.querySelector('[data-use-potion]')?.addEventListener('click', async (ev) => {
+          await consumeTypedPotion(ev.currentTarget.dataset.usePotion);
+          renderBag();
+        });
+        list.appendChild(li);
+      }
+      $('bag-sell').disabled = state.selectedIds.size === 0;
+    }
+
+    function switchGameTab(t) {
+      document.querySelectorAll('.game-tab-btn').forEach((x) => x.classList.toggle('active', x.dataset.gtab === t));
+      $('gtab-city').style.display = t === 'city' ? 'block' : 'none';
+      $('gtab-hero').style.display = t === 'hero' ? 'block' : 'none';
+      $('gtab-status').style.display = t === 'status' ? 'block' : 'none';
+      $('gtab-farm').style.display = t === 'farm' ? 'grid' : 'none';
+      if (t === 'city') renderHesperiaCity();
+      if (t === 'hero') renderHeroTab();
+      if (t === 'status') renderStatusTab();
+      if (t === 'farm') { renderAreaSelect(); renderTomoEncounterBox(); }
+    }
+
+    async function loadCharacter(justCreated = false) {
+      const { character } = await api('/api/character');
+      state.character = character; state.bagItems = character?.inventory || [];
+      document.body.classList.toggle('screen-auth', false); document.body.classList.toggle('screen-game', true);
+      if (!character) { $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview(); return; }
+      $('create-section').style.display = 'none'; $('game-shell').style.display = 'grid';
+      const areaId = justCreated ? 'hesperia_city' : (character.current_area || 'hesperia_city');
+      renderAreaSelect();
+      $('area-select').value = areaId;
+      $('difficulty-select').value = character.difficulty || 'normal';
+      updateHud(); renderHesperiaCity(); renderHeroTab(); syncCombat(true); updateFarmStatus();
+      if (justCreated) {
+        switchGameTab('city');
+        $('city-msg').textContent = `Bem-vindo a ${getCityName()}! Visite o Mercado do Ferreiro para abastecer poções.`;
+        $('city-msg').className = 'status-msg ok';
+      }
+    }
+
+    async function init() {
+      state.config = await api('/api/config');
+      state.supabase = createClient(state.config.supabaseUrl, state.config.supabaseAnonKey);
+      const catalog = state.config.classCatalog || [];
+      $('class-select').innerHTML = catalog.length
+        ? catalog.map((c) => `<option value="${escapeHtml(c.base)}">${escapeHtml(c.m)} / ${escapeHtml(c.f)}</option>`).join('')
+        : state.config.classes.map((c) => `<option>${escapeHtml(c)}</option>`).join('');
+      renderAreaSelect();
+      $('difficulty-select').innerHTML = state.config.difficulties.map((d) => `<option value="${escapeHtml(d.key)}">${escapeHtml(d.name)}</option>`).join('');
+      renderHesperiaCity();
+      renderCreatorPreview();
+
+      const { data: { session } } = await state.supabase.auth.getSession();
+      state.session = session;
+      if (session) { $('auth-section').style.display = 'none'; await loadCharacter(); }
+      state.supabase.auth.onAuthStateChange(async (_e, s) => {
+        state.session = s;
+        if (!s) { $('auth-section').style.display = 'block'; $('game-shell').style.display = 'none'; $('hud').style.display = 'none'; document.body.className = 'screen-auth'; }
+        else { $('auth-section').style.display = 'none'; await loadCharacter(); }
+      });
+      setInterval(updateFarmStatus, 1000);
+      setInterval(tickCombat, 1200);
+      setInterval(tickHotelClock, 3000);
+    }
+
+    document.querySelectorAll('.game-tab-btn').forEach((b) => b.onclick = () => switchGameTab(b.dataset.gtab));
+    document.querySelectorAll('[data-stat]').forEach((b) => b.onclick = async () => {
+      try {
+        const d = await api('/api/stats/upgrade', { method: 'POST', body: JSON.stringify({ stat: b.dataset.stat, useParagon: b.dataset.p === '1' }) });
+        state.character = d.character; updateHud(); syncCombat(false); $('status-msg').textContent = 'Atributo evoluído!';
+      } catch (e) { $('status-msg').textContent = e.message; }
+    });
+    $('btn-prestige').onclick = async () => {
+      try {
+        const d = await api('/api/prestige', { method: 'POST', body: '{}' });
+        state.character = d.character; updateHud(); syncCombat(true);
+        $('status-msg').textContent = `Prestígio concluído! +${d.gainedParagon} Paragon e +${d.gainedResonance} Ressonância.`;
+      } catch (e) { $('status-msg').textContent = e.message; }
+    };
+    $('btn-login').onclick = async () => { const { error } = await state.supabase.auth.signInWithPassword({ email: $('auth-email').value.trim(), password: $('auth-password').value }); if (error) $('auth-msg').textContent = error.message; };
+    $('btn-signup').onclick = async () => { const { error } = await state.supabase.auth.signUp({ email: $('auth-email').value.trim(), password: $('auth-password').value }); $('auth-msg').textContent = error ? error.message : 'Conta criada!'; };
+    $('btn-logout').onclick = () => state.supabase.auth.signOut();
+    $('char-name').oninput = renderCreatorPreview;
+    $('class-select').onchange = renderCreatorPreview;
+    $('beard-style').onchange = () => { state.creator.beardStyle = $('beard-style').value; renderCreatorPreview(); };
+    $('body-build').onchange = () => { state.creator.bodyBuild = $('body-build').value; renderCreatorPreview(); };
+    document.querySelectorAll('.gender-btn').forEach((b) => b.onclick = () => { state.creator.gender = b.dataset.gender; document.querySelectorAll('.gender-btn').forEach((x) => x.classList.toggle('active', x === b)); renderCreatorPreview(); });
+    document.querySelectorAll('.tab-btn').forEach((b) => b.onclick = () => { const t = b.dataset.tab; document.querySelectorAll('.tab-btn').forEach((x) => x.classList.toggle('active', x === b)); document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${t}`)); });
+    $('btn-randomize').onclick = () => {
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      const beards = ['nenhuma', 'por-fazer', 'cheia', 'longa'];
+      const builds = ['atletico', 'robusto', 'esguio', 'colossal'];
+      state.creator.gender = pick(['Masculino', 'Feminino']);
+      state.creator.skinColor = pick(SKIN_COLORS);
+      state.creator.hairColor = pick(HAIR_COLORS);
+      state.creator.eyeColor = pick(EYE_COLORS);
+      state.creator.beardStyle = pick(beards);
+      state.creator.bodyBuild = pick(builds);
+      $('beard-style').value = state.creator.beardStyle;
+      $('body-build').value = state.creator.bodyBuild;
+      document.querySelectorAll('.gender-btn').forEach((x) => x.classList.toggle('active', x.dataset.gender === state.creator.gender));
+      renderCreatorPreview();
+    };
+    $('btn-create-char').onclick = async () => {
+      try {
+        const meta = resolveClassMeta($('class-select').value, state.creator.gender);
+        const d = await api('/api/character/create', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: $('char-name').value.trim() || 'Herói',
+            gender: state.creator.gender,
+            className: meta.base,
+            appearance: state.creator
+          })
+        });
+        state.character = d.character;
+        await loadCharacter(true);
+      } catch (e) {
+        $('create-msg').textContent = e.message;
+        $('create-msg').className = 'status-msg err';
+      }
+    };
+    $('btn-return-farm-hotel').onclick = async () => {
+      if (getHeroHpPct() < 20) return;
+      state.knockoutLocked = false;
+      state.hotelHealingActive = false;
+      updateHotelRecoveryUI();
+      switchGameTab('farm');
+      renderAreaSelect();
+      renderTomoEncounterBox();
+    };
+    $('area-select').onchange = () => renderTomoEncounterBox();
+    $('btn-select-area').onclick = async () => {
+      const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: $('area-select').value, difficulty: $('difficulty-select').value }) });
+      state.character = d.character;
+      syncCombat(true);
+      if (d.character.current_area === 'hesperia_city') switchGameTab('city');
+    };
+    $('btn-farm-start').onclick = async () => {
+      if (state.knockoutLocked && getHeroHpPct() < 20) {
+        $('farm-status').textContent = 'Recupere pelo menos 20% de HP no Hotel antes de iniciar o Farm.';
+        return;
+      }
+      const d = await api('/api/farm/start', { method: 'POST', body: '{}' });
+      state.character = d.character; syncCombat(true); updateFarmStatus();
+    };
+    $('btn-farm-claim').onclick = () => claimDrops(false);
+    $('btn-fight-miniboss').onclick = () => fightEncounter('mini_boss');
+    $('btn-fight-boss').onclick = () => fightEncounter('boss');
+    $('btn-farm-stop').onclick = async () => { const d = await api('/api/farm/stop', { method: 'POST', body: '{}' }); state.character = d.character; state.autoClaimEnabled = false; $('btn-auto-claim').textContent = 'Auto-Coletar: OFF'; updateFarmStatus(); };
+    $('btn-auto-claim').onclick = () => { state.autoClaimEnabled = !state.autoClaimEnabled; state.autoClaimCountdown = Number($('auto-interval').value) || 30; $('btn-auto-claim').textContent = `Auto-Coletar: ${state.autoClaimEnabled ? 'ON' : 'OFF'}`; $('btn-auto-claim').classList.toggle('active-toggle', state.autoClaimEnabled); };
+    $('btn-bag').onclick = async () => { const d = await api('/api/inventory'); state.bagItems = d.inventory || []; renderBag(); $('bag-modal').classList.add('open'); };
+    $('bag-close').onclick = () => $('bag-modal').classList.remove('open');
+    $('bag-select-all').onclick = () => { state.selectedIds = new Set(state.bagItems.map((i) => i.id)); renderBag(); };
+    $('bag-clear-sel').onclick = () => { state.selectedIds.clear(); renderBag(); };
+    $('bag-list').onchange = (e) => { const id = e.target?.dataset?.id; if (!id) return; e.target.checked ? state.selectedIds.add(id) : state.selectedIds.delete(id); renderBag(); };
+    $('bag-sell-trash').onclick = async () => {
+      const maxR = RARITY_RANK[$('bag-trash-rarity').value] ?? 1;
+      const ids = state.bagItems.filter((i) => i.kind === 'item' && (RARITY_RANK[i.rarity] ?? 0) <= maxR).map((i) => i.id);
+      if (!ids.length) return;
+      const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: ids }) });
+      state.character = d.character; state.bagItems = d.character.inventory || []; state.selectedIds.clear(); updateHud(); renderBag();
+    };
+    $('bag-sell').onclick = async () => {
+      const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: [...state.selectedIds] }) });
+      state.character = d.character; state.bagItems = d.character.inventory || []; state.selectedIds.clear(); updateHud(); renderBag();
+    };
+
+    init();
+  </script>
+</body>
+</html>
