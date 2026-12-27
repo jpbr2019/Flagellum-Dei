@@ -202,7 +202,7 @@
 
     <section id="game-shell" style="display:none; gap:14px;">
       <div class="game-tabs">
-        <button type="button" class="game-tab-btn active" data-gtab="city">Cidade de Hespéria</button>
+        <button type="button" class="game-tab-btn active" data-gtab="city" id="tab-city-btn">Vespera Sanctum</button>
         <button type="button" class="game-tab-btn" data-gtab="status">Status &amp; Atributos</button>
         <button type="button" class="game-tab-btn" data-gtab="farm">Tomos &amp; Auto Farm</button>
       </div>
@@ -210,7 +210,7 @@
       <section class="card" id="gtab-city">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
           <div>
-            <h2 style="margin:0;">Cidade de Hespéria</h2>
+            <h2 style="margin:0;" id="city-title">Vespera Sanctum</h2>
             <div class="bag-meta">Todas as instalações estão <strong>desbloqueadas e com livre acesso</strong>. Poções de Vida e Mana são vendidas separadamente (30%, 50%, 100%).</div>
           </div>
           <span class="pill gold">Acesso Total Liberado</span>
@@ -280,7 +280,7 @@
           <h2 style="margin-top:0;">Tomos, Área &amp; Auto Farm</h2>
           <div class="battle-arena">
             <div class="battle-top">
-              <span id="arena-area-label">Cidade de Hespéria</span>
+              <span id="arena-area-label">Vespera Sanctum</span>
               <span id="arena-kills-label">Abates: 0</span>
             </div>
             <div class="battle-stage">
@@ -295,7 +295,7 @@
               <div class="vs-badge">VS</div>
               <div class="fighter" id="mob-fighter">
                 <div class="fighter-sprite" id="mob-sprite"></div>
-                <div class="fighter-name" id="mob-battle-name">Guarda de Hespéria</div>
+                <div class="fighter-name" id="mob-battle-name">Guarda de Vespera Sanctum</div>
                 <div class="bars-box">
                   <div class="bar-row"><div class="bar-fill hp" id="mob-hp-bar"></div><div class="bar-text" id="mob-hp-text">100 / 100 HP</div></div>
                 </div>
@@ -303,7 +303,7 @@
             </div>
           </div>
 
-          <label for="area-select">Tomo &amp; Área (Hespéria + 33 regiões)</label><select id="area-select"></select>
+          <label for="area-select">Tomo &amp; Área (Vespera Sanctum + 33 regiões)</label><select id="area-select"></select>
           <label for="difficulty-select">Dificuldade</label><select id="difficulty-select"></select>
           <div class="status-msg" id="area-req-msg"></div>
 
@@ -381,11 +381,16 @@
       bagItems: [], selectedIds: new Set(), autoClaimEnabled: false, autoClaimCountdown: 30,
       potionLock: { hp: false, mp: false },
       lastMissingNotice: { hp: 0, mp: 0 },
+      deathLock: false,
       combat: { heroHp: 120, heroMaxHp: 120, heroMp: 60, heroMaxMp: 60, barrier: 0, fortify: 0, mobHp: 100, mobMaxHp: 100, kills: 0, turn: 0 },
       creator: { gender: 'Masculino', skinColor: SKIN_COLORS[1], hairColor: HAIR_COLORS[0], eyeColor: EYE_COLORS[3], beardStyle: 'por-fazer', bodyBuild: 'atletico' }
     };
     const $ = (id) => document.getElementById(id);
     const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+    function getCityName() {
+      return state.config?.cityHub?.name || 'Vespera Sanctum';
+    }
 
     function getDerivedStats() {
       const c = state.character || {};
@@ -394,7 +399,7 @@
       const res = Number(c.resonance || 0);
       const diff = state.config?.difficulties?.find((d) => d.key === c.difficulty) || { resistPenalty: 0, crMult: 1 };
       const allAreas = [state.config?.cityHub, ...(state.config?.areas || [])].filter(Boolean);
-      const area = allAreas.find((a) => a.id === c.current_area) || allAreas[0] || { id: 'hesperia_city', name: 'Cidade de Hespéria', mob: 'Guarda de Hespéria' };
+      const area = allAreas.find((a) => a.id === c.current_area) || allAreas[0] || { id: 'hesperia_city', name: getCityName(), mob: `Guarda de ${getCityName()}` };
       const recCR = Math.round((state.config?.dropTables?.[area.id]?.recommendedCR || 0) * (diff.crMult || 1));
       const cr = Number(c.combat_rating || lv * 22);
       const crMult = !recCR || cr >= recCR ? 1 : Math.max(0.25, Number((cr / recCR).toFixed(3)));
@@ -452,7 +457,7 @@
       $('btn-fight-boss').disabled = !hasBosses;
 
       if (!hasBosses) {
-        $('tomo-encounter-meta').textContent = 'Em Hespéria não há chefes de Tomo. Selecione uma das 33 áreas para enfrentar Mini-Boss e Boss.';
+        $('tomo-encounter-meta').textContent = `Em ${getCityName()} não há chefes de Tomo. Selecione uma das 33 áreas para enfrentar Mini-Boss e Boss.`;
         return;
       }
 
@@ -503,9 +508,45 @@
       }
     }
 
+    async function evacuateToCityOnDeath() {
+      if (state.deathLock) return;
+      state.deathLock = true;
+      state.autoClaimEnabled = false;
+      $('btn-auto-claim').textContent = 'Auto-Coletar: OFF';
+      $('btn-auto-claim').classList.remove('active-toggle');
+
+      const cityName = getCityName();
+      appendLog(`<span style="color:#ff6b6b;"><strong>0 HP!</strong> Você caiu em combate e foi evacuado automaticamente para <strong>${escapeHtml(cityName)}</strong>.</span>`);
+
+      try {
+        const d = await api('/api/area/select', {
+          method: 'POST',
+          body: JSON.stringify({ areaId: 'hesperia_city', difficulty: state.character?.difficulty || 'normal' })
+        });
+        state.character = d.character;
+      } catch {
+        if (state.character) {
+          state.character = { ...state.character, current_area: 'hesperia_city', is_farming: false, last_claim_at: null };
+        }
+      }
+
+      $('area-select').value = 'hesperia_city';
+      syncCombat(true);
+      updateHud();
+      updateFarmStatus();
+      switchGameTab('city');
+      $('city-msg').textContent = `Você caiu em combate (0 HP) e retornou para ${cityName}. HP, MP e Barreira restaurados.`;
+      $('city-msg').className = 'status-msg err';
+      state.deathLock = false;
+    }
+
     function renderHesperiaCity() {
       const hub = state.config?.cityHub;
       const catalog = state.config?.marketCatalog || [];
+      const cityName = getCityName();
+      $('city-title').textContent = cityName;
+      $('tab-city-btn').textContent = cityName;
+
       const facWrap = $('hesperia-facilities');
       if (hub && facWrap) {
         facWrap.innerHTML = hub.facilities.map((f) => `
@@ -529,7 +570,8 @@
               state.combat.heroMp = state.combat.heroMaxMp;
               state.combat.barrier = Math.round(state.combat.heroMaxHp * 0.25);
               renderBars();
-              $('city-msg').textContent = 'Estalagem: HP, MP e Barreira restaurados com sucesso!';
+              $('city-msg').textContent = `Estalagem: HP, MP e Barreira restaurados em ${cityName}!`;
+              $('city-msg').className = 'status-msg ok';
               return;
             }
             if (id === 'altar') { $('btn-prestige').click(); return; }
@@ -568,7 +610,11 @@
               state.character = d.character; state.bagItems = d.character.inventory || [];
               updateHud(); syncCombat(false); renderStatusTab();
               $('city-msg').textContent = `Comprou ${d.purchased.name} no Mercado do Ferreiro!`;
-            } catch (e) { $('city-msg').textContent = e.message; }
+              $('city-msg').className = 'status-msg ok';
+            } catch (e) {
+              $('city-msg').textContent = e.message;
+              $('city-msg').className = 'status-msg err';
+            }
           };
         });
       }
@@ -648,7 +694,7 @@
 
     function tickCombat() {
       const c = state.character;
-      if (!c || !c.is_farming) return;
+      if (!c || !c.is_farming || state.deathLock) return;
       const s = getDerivedStats(); const cb = state.combat;
       cb.turn += 1;
       const crit = Math.random() < 0.18 + (s.b.dexterity || 0) * 0.015;
@@ -665,11 +711,16 @@
         let incoming = Math.max(2, Math.round((8 + s.lv * 3) * (s.diff.crMult || 1) * (1 - s.physMit / 100)));
         if (cb.fortify >= cb.heroHp) incoming = Math.round(incoming * 0.85);
         if (cb.barrier > 0) { const absorbed = Math.min(cb.barrier, incoming); cb.barrier -= absorbed; incoming -= absorbed; }
-        cb.heroHp = Math.max(1, cb.heroHp - incoming);
+        cb.heroHp = Math.max(0, cb.heroHp - incoming);
         cb.heroMp = Math.max(0, cb.heroMp - 5);
         pulse('mob-sprite', 'mob-attack');
         spawnFloating('hero-fighter', `-${incoming}`, 'hit-hero');
 
+        if (cb.heroHp <= 0) {
+          renderBars();
+          evacuateToCityOnDeath();
+          return;
+        }
         if (cb.heroHp <= cb.heroMaxHp * 0.45) consumeTypedPotion('hp');
         if (cb.heroMp <= cb.heroMaxMp * 0.25) consumeTypedPotion('mp');
       } else { spawnFloating('hero-fighter', 'ESQUIVA', 'heal'); }
@@ -748,8 +799,46 @@
       const cr = state.creator;
       $('preview-title').textContent = $('char-name').value.trim() || 'Sem nome';
       $('preview-sub').textContent = `${cr.gender} · ${$('class-select').value || 'Classe'}`;
-      $('char-svg-preview').innerHTML = `<svg viewBox="0 0 300 320" width="100%" height="320"><rect width="300" height="320" fill="#141720"/><circle cx="150" cy="115" r="46" fill="${cr.skinColor}"/><path d="M70,320 C75,220 225,220 230,320 Z" fill="#464d5c"/></svg>`;
-      const renderSw = (id, arr, cur, fn) => { $(id).innerHTML = ''; arr.forEach((col) => { const b = document.createElement('button'); b.type='button'; b.className=`swatch ${col===cur?'active':''}`; b.style.background=col; b.onclick=()=>fn(col); $(id).appendChild(b); }); };
+
+      const shoulderRx = cr.bodyBuild === 'colossal' ? 112 : cr.bodyBuild === 'robusto' ? 98 : cr.bodyBuild === 'esguio' ? 76 : 88;
+      const headRy = cr.gender === 'Feminino' ? 44 : 48;
+      const beardSvg = cr.gender === 'Feminino' || cr.beardStyle === 'nenhuma'
+        ? ''
+        : cr.beardStyle === 'por-fazer'
+          ? `<path d="M114,132 Q150,164 186,132" fill="none" stroke="${cr.hairColor}" stroke-width="5" stroke-dasharray="3 4" opacity="0.7"/>`
+          : cr.beardStyle === 'cheia'
+            ? `<path d="M108,122 Q150,178 192,122 Q178,154 150,158 Q122,154 108,122 Z" fill="${cr.hairColor}"/>`
+            : `<path d="M110,124 Q150,206 190,124 Q174,162 150,168 Q126,162 110,124 Z" fill="${cr.hairColor}"/>`;
+
+      const hairSvg = cr.gender === 'Feminino'
+        ? `<path d="M102,112 C102,56 198,56 198,112 L208,188 L184,188 L180,124 L120,124 L116,188 L92,188 Z" fill="${cr.hairColor}"/>`
+        : `<path d="M104,108 C108,58 192,58 196,108 C180,82 120,82 104,108 Z" fill="${cr.hairColor}"/>`;
+
+      $('char-svg-preview').innerHTML = `
+        <svg viewBox="0 0 300 320" width="100%" height="320">
+          <rect width="300" height="320" fill="#141720"/>
+          <path d="M${150 - shoulderRx},320 C${150 - shoulderRx + 6},224 ${150 + shoulderRx - 6},224 ${150 + shoulderRx},320 Z" fill="#464d5c" stroke="#2c3140" stroke-width="3"/>
+          <rect x="134" y="150" width="32" height="44" rx="8" fill="${cr.skinColor}"/>
+          ${hairSvg}
+          <ellipse cx="150" cy="116" rx="44" ry="${headRy}" fill="${cr.skinColor}"/>
+          <circle cx="133" cy="116" r="6.5" fill="#eceef4"/><circle cx="167" cy="116" r="6.5" fill="#eceef4"/>
+          <circle cx="133" cy="116" r="3.6" fill="${cr.eyeColor}"/><circle cx="167" cy="116" r="3.6" fill="${cr.eyeColor}"/>
+          <path d="M124,105 Q133,100 142,105" fill="none" stroke="${cr.hairColor}" stroke-width="3"/>
+          <path d="M158,105 Q167,100 176,105" fill="none" stroke="${cr.hairColor}" stroke-width="3"/>
+          ${beardSvg}
+        </svg>`;
+
+      const renderSw = (id, arr, cur, fn) => {
+        $(id).innerHTML = '';
+        arr.forEach((col) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `swatch ${col === cur ? 'active' : ''}`;
+          b.style.background = col;
+          b.onclick = () => fn(col);
+          $(id).appendChild(b);
+        });
+      };
       renderSw('skin-swatches', SKIN_COLORS, cr.skinColor, (col) => { cr.skinColor = col; renderCreatorPreview(); });
       renderSw('hair-swatches', HAIR_COLORS, cr.hairColor, (col) => { cr.hairColor = col; renderCreatorPreview(); });
       renderSw('eye-swatches', EYE_COLORS, cr.eyeColor, (col) => { cr.eyeColor = col; renderCreatorPreview(); });
@@ -782,15 +871,21 @@
       if (t === 'farm') renderTomoEncounterBox();
     }
 
-    async function loadCharacter() {
+    async function loadCharacter(justCreated = false) {
       const { character } = await api('/api/character');
       state.character = character; state.bagItems = character?.inventory || [];
       document.body.classList.toggle('screen-auth', false); document.body.classList.toggle('screen-game', true);
       if (!character) { $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview(); return; }
       $('create-section').style.display = 'none'; $('game-shell').style.display = 'grid';
-      $('area-select').value = character.current_area || 'hesperia_city';
+      const areaId = justCreated ? 'hesperia_city' : (character.current_area || 'hesperia_city');
+      $('area-select').value = areaId;
       $('difficulty-select').value = character.difficulty || 'normal';
       updateHud(); renderHesperiaCity(); syncCombat(true); updateFarmStatus();
+      if (justCreated) {
+        switchGameTab('city');
+        $('city-msg').textContent = `Bem-vindo a ${getCityName()}! Visite o Mercado do Ferreiro para abastecer poções.`;
+        $('city-msg').className = 'status-msg ok';
+      }
     }
 
     async function init() {
@@ -799,6 +894,7 @@
       $('class-select').innerHTML = state.config.classes.map((c) => `<option>${escapeHtml(c)}</option>`).join('');
       renderAreaSelect();
       $('difficulty-select').innerHTML = state.config.difficulties.map((d) => `<option value="${escapeHtml(d.key)}">${escapeHtml(d.name)}</option>`).join('');
+      renderHesperiaCity();
       renderCreatorPreview();
 
       const { data: { session } } = await state.supabase.auth.getSession();
@@ -829,12 +925,36 @@
     $('btn-login').onclick = async () => { const { error } = await state.supabase.auth.signInWithPassword({ email: $('auth-email').value.trim(), password: $('auth-password').value }); if (error) $('auth-msg').textContent = error.message; };
     $('btn-signup').onclick = async () => { const { error } = await state.supabase.auth.signUp({ email: $('auth-email').value.trim(), password: $('auth-password').value }); $('auth-msg').textContent = error ? error.message : 'Conta criada!'; };
     $('btn-logout').onclick = () => state.supabase.auth.signOut();
+    $('char-name').oninput = renderCreatorPreview;
+    $('class-select').onchange = renderCreatorPreview;
+    $('beard-style').onchange = () => { state.creator.beardStyle = $('beard-style').value; renderCreatorPreview(); };
+    $('body-build').onchange = () => { state.creator.bodyBuild = $('body-build').value; renderCreatorPreview(); };
     document.querySelectorAll('.gender-btn').forEach((b) => b.onclick = () => { state.creator.gender = b.dataset.gender; document.querySelectorAll('.gender-btn').forEach((x) => x.classList.toggle('active', x === b)); renderCreatorPreview(); });
     document.querySelectorAll('.tab-btn').forEach((b) => b.onclick = () => { const t = b.dataset.tab; document.querySelectorAll('.tab-btn').forEach((x) => x.classList.toggle('active', x === b)); document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${t}`)); });
-    $('btn-randomize').onclick = () => { state.creator.skinColor = SKIN_COLORS[Math.floor(Math.random()*SKIN_COLORS.length)]; renderCreatorPreview(); };
+    $('btn-randomize').onclick = () => {
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      const beards = ['nenhuma', 'por-fazer', 'cheia', 'longa'];
+      const builds = ['atletico', 'robusto', 'esguio', 'colossal'];
+      state.creator.gender = pick(['Masculino', 'Feminino']);
+      state.creator.skinColor = pick(SKIN_COLORS);
+      state.creator.hairColor = pick(HAIR_COLORS);
+      state.creator.eyeColor = pick(EYE_COLORS);
+      state.creator.beardStyle = pick(beards);
+      state.creator.bodyBuild = pick(builds);
+      $('beard-style').value = state.creator.beardStyle;
+      $('body-build').value = state.creator.bodyBuild;
+      document.querySelectorAll('.gender-btn').forEach((x) => x.classList.toggle('active', x.dataset.gender === state.creator.gender));
+      renderCreatorPreview();
+    };
     $('btn-create-char').onclick = async () => {
-      const d = await api('/api/character/create', { method: 'POST', body: JSON.stringify({ name: $('char-name').value.trim() || 'Herói', gender: state.creator.gender, className: $('class-select').value, appearance: state.creator }) });
-      state.character = d.character; await loadCharacter();
+      try {
+        const d = await api('/api/character/create', { method: 'POST', body: JSON.stringify({ name: $('char-name').value.trim() || 'Herói', gender: state.creator.gender, className: $('class-select').value, appearance: state.creator }) });
+        state.character = d.character;
+        await loadCharacter(true);
+      } catch (e) {
+        $('create-msg').textContent = e.message;
+        $('create-msg').className = 'status-msg err';
+      }
     };
     $('area-select').onchange = () => {
       const allAreas = [state.config?.cityHub, ...(state.config?.areas || [])].filter(Boolean);
@@ -847,7 +967,12 @@
         state.character = prev;
       }
     };
-    $('btn-select-area').onclick = async () => { const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: $('area-select').value, difficulty: $('difficulty-select').value }) }); state.character = d.character; syncCombat(true); };
+    $('btn-select-area').onclick = async () => {
+      const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: $('area-select').value, difficulty: $('difficulty-select').value }) });
+      state.character = d.character;
+      syncCombat(true);
+      if (d.character.current_area === 'hesperia_city') switchGameTab('city');
+    };
     $('btn-farm-start').onclick = async () => { const d = await api('/api/farm/start', { method: 'POST', body: '{}' }); state.character = d.character; syncCombat(true); updateFarmStatus(); };
     $('btn-farm-claim').onclick = () => claimDrops(false);
     $('btn-fight-miniboss').onclick = () => fightEncounter('mini_boss');
