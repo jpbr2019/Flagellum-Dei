@@ -60,7 +60,7 @@ const CITY_HUB = {
   mob: 'Guarda da Cidade',
   isHub: true,
   facilities: [
-    { id: 'blacksmith_market', name: 'Mercado do Ferreiro', freeAccess: true, requirement: null, description: 'Compra e venda livre de sucatas, gemas, moldes e materiais.' },
+    { id: 'blacksmith_market', name: 'Mercado do Ferreiro', freeAccess: true, requirement: null, description: 'Compra e venda livre de poções, sucatas, gemas e materiais.' },
     { id: 'inn', name: 'Hotel / Estalagem', freeAccess: true, requirement: null, description: 'Descanso livre, recuperação total e bônus de vitalidade.' },
     { id: 'market', name: 'Mercado Geral', freeAccess: true, requirement: null, description: 'Troca livre de relíquias, poções raras e cotações.' },
     { id: 'blacksmith', name: 'Forja do Ferreiro', freeAccess: true, requirement: null, description: 'Temperar, engastar e reciclar equipamentos sem restrição.' },
@@ -70,11 +70,13 @@ const CITY_HUB = {
 };
 
 const MARKET_CATALOG = [
-  { id: 'm_gem_ruby', name: 'Rubi Bruto (Força/CR)', rarity: 'magico', price: 120, stat: 'strength', amount: 1 },
-  { id: 'm_gem_emerald', name: 'Esmeralda Lapidada (Destreza)', rarity: 'raro', price: 320, stat: 'dexterity', amount: 1 },
-  { id: 'm_gem_topaz', name: 'Topázio Solar (Magic Find)', rarity: 'epico', price: 650, stat: 'magicFind', amount: 1 },
-  { id: 'm_relic_gold', name: 'Selo Dourado (Gold Find)', rarity: 'lendario', price: 1200, stat: 'goldFind', amount: 1 },
-  { id: 'm_essence_pack', name: 'Frasco de Essências (+15)', rarity: 'ancestral', price: 900, essences: 15 }
+  { id: 'm_potion_minor', name: 'Poção de Vida & Mana (Menor)', kind: 'potion', rarity: 'comum', price: 45, healPct: 0.45, manaPct: 0.45, barrierPct: 0.1 },
+  { id: 'm_potion_greater', name: 'Poção de Vida & Mana (Maior)', kind: 'potion', rarity: 'raro', price: 140, healPct: 0.85, manaPct: 0.85, barrierPct: 0.25 },
+  { id: 'm_gem_ruby', name: 'Rubi Bruto (Força/CR)', kind: 'item', rarity: 'magico', price: 120, stat: 'strength', amount: 1 },
+  { id: 'm_gem_emerald', name: 'Esmeralda Lapidada (Destreza)', kind: 'item', rarity: 'raro', price: 320, stat: 'dexterity', amount: 1 },
+  { id: 'm_gem_topaz', name: 'Topázio Solar (Magic Find)', kind: 'item', rarity: 'epico', price: 650, stat: 'magicFind', amount: 1 },
+  { id: 'm_relic_gold', name: 'Selo Dourado (Gold Find)', kind: 'item', rarity: 'lendario', price: 1200, stat: 'goldFind', amount: 1 },
+  { id: 'm_essence_pack', name: 'Frasco de Essências (+15)', kind: 'item', rarity: 'ancestral', price: 900, essences: 15 }
 ];
 
 const AREAS = [
@@ -211,6 +213,10 @@ function normalizeInventory(raw) {
     .filter((item) => item && typeof item === 'object')
     .map((item) => ({
       id: item.id || crypto.randomUUID(),
+      kind: item.kind === 'potion' ? 'potion' : 'item',
+      healPct: Number(item.healPct) || 0,
+      manaPct: Number(item.manaPct) || 0,
+      barrierPct: Number(item.barrierPct) || 0,
       areaId: item.areaId || 'f1',
       mob: item.mob || 'Desconhecido',
       name: item.name || 'Item',
@@ -232,10 +238,13 @@ function normalizeCharacter(row) {
   const cr = computeCombatRating({ ...row, bonus_stats: bonusStats, resonance, paragon_points: paragonPoints });
   const goldFindPct = Math.round(bonusStats.goldFind * 5 + resonance * 4);
   const magicFindPct = Math.round(bonusStats.magicFind * 5 + resonance * 3);
+  const inventory = normalizeInventory(row.inventory);
+  const potionCount = inventory.filter((i) => i.kind === 'potion').length;
 
   return {
     ...row,
-    inventory: normalizeInventory(row.inventory),
+    inventory,
+    potion_count: potionCount,
     bonus_stats: bonusStats,
     resonance,
     paragon_points: paragonPoints,
@@ -289,6 +298,7 @@ function rollMobDrops(areaId, diffKey, seconds, opts = {}) {
       const name = table.itemPool[randomInt(0, table.itemPool.length - 1)];
       items.push({
         id: crypto.randomUUID(),
+        kind: 'item',
         areaId,
         mob: table.mob,
         name,
@@ -347,6 +357,10 @@ app.post('/api/market/buy', requireAuth, async (req, res) => {
 
   const nextInventory = [...normalizeInventory(char.inventory), {
     id: crypto.randomUUID(),
+    kind: entry.kind === 'potion' ? 'potion' : 'item',
+    healPct: entry.healPct || 0,
+    manaPct: entry.manaPct || 0,
+    barrierPct: entry.barrierPct || 0,
     areaId: 'hesperia_city',
     mob: 'Mercado do Ferreiro',
     name: entry.name,
@@ -372,6 +386,25 @@ app.post('/api/market/buy', requireAuth, async (req, res) => {
   }
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data), purchased: entry });
+});
+
+app.post('/api/potions/consume', requireAuth, async (req, res) => {
+  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
+  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
+  if (!Object.prototype.hasOwnProperty.call(char, 'inventory')) {
+    return res.status(409).json({ error: 'Adicione a coluna inventory (jsonb) na tabela public.characters.' });
+  }
+
+  const inventory = normalizeInventory(char.inventory);
+  const idx = inventory.findIndex((item) => item.kind === 'potion');
+  if (idx === -1) return res.status(400).json({ error: 'Sem poções na bolsa. Compre no Mercado do Ferreiro.' });
+
+  const [usedPotion] = inventory.splice(idx, 1);
+  const { data, error } = await supabaseAdmin
+    .from('characters').update({ inventory }).eq('id', char.id).select('*').single();
+  if (error) return res.status(500).json({ error: error.message });
+
+  res.json({ character: normalizeCharacter(data), potion: usedPotion });
 });
 
 app.get('/api/character', requireAuth, async (req, res) => {
