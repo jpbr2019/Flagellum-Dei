@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Diablo Idle RPG</title>
+  <title>FLAGELLUM DEI</title>
   <style>
     :root {
       --bg: #0c0d10; --panel: #15171d; --panel-2: #1c1f28; --border: #2c3140;
@@ -23,7 +23,7 @@
     body.screen-game { --bg-image: url("https://c4.wallpaperflare.com/wallpaper/570/244/986/diablo-diablo-immortal-diablo-2-diablo-3-reaper-of-souls-diablo-4-hd-wallpaper-preview.jpg"); }
 
     header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
-    .brand { font-weight: 700; font-size: 1.05rem; }
+    .brand { font-weight: 800; font-size: 1.08rem; letter-spacing: 0.06em; color: var(--gold); }
     .hud-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .pill { background: var(--panel-2); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 0.9rem; }
     .pill.gold { color: var(--gold); font-weight: 600; }
@@ -91,10 +91,13 @@
     .floating-dmg.mana { color: #5aa9ff; }
     @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-34px); } }
 
+    .tomo-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+    .tomo-meta { font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; }
+
     .auto-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
     .auto-row select { width: auto; min-width: 145px; margin: 0; }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
-    .log { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; max-height: 360px; overflow-y: auto; font-size: 0.88rem; line-height: 1.45; }
+    .log { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; max-height: 440px; overflow-y: auto; font-size: 0.88rem; line-height: 1.45; }
     .log-entry { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
     .log-entry:last-child { border-bottom: none; }
 
@@ -120,7 +123,7 @@
 </head>
 <body class="screen-auth">
   <header>
-    <div class="brand">Diablo Idle RPG</div>
+    <div class="brand">FLAGELLUM DEI</div>
     <div class="hud-group" id="hud" style="display:none;">
       <span class="pill" id="hud-name">Herói</span>
       <span class="pill" id="hud-class">Classe: -</span>
@@ -201,7 +204,7 @@
       <div class="game-tabs">
         <button type="button" class="game-tab-btn active" data-gtab="city">Cidade de Hespéria</button>
         <button type="button" class="game-tab-btn" data-gtab="status">Status &amp; Atributos</button>
-        <button type="button" class="game-tab-btn" data-gtab="farm">Área &amp; Auto Farm</button>
+        <button type="button" class="game-tab-btn" data-gtab="farm">Tomos &amp; Auto Farm</button>
       </div>
 
       <section class="card" id="gtab-city">
@@ -223,7 +226,7 @@
       <section class="card" id="gtab-status" style="display:none;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
           <div>
-            <h2 style="margin:0;">Status Completo (D2 / D3 / D4 / Immortal)</h2>
+            <h2 style="margin:0;">Status Completo</h2>
             <div class="bag-meta" id="status-subtitle">-</div>
           </div>
           <div class="actions" style="margin:0;">
@@ -274,7 +277,7 @@
 
       <section id="gtab-farm" style="display:none;" class="grid-2">
         <div class="card">
-          <h2 style="margin-top:0;">Área &amp; Auto Farm</h2>
+          <h2 style="margin-top:0;">Tomos, Área &amp; Auto Farm</h2>
           <div class="battle-arena">
             <div class="battle-top">
               <span id="arena-area-label">Cidade de Hespéria</span>
@@ -292,7 +295,7 @@
               <div class="vs-badge">VS</div>
               <div class="fighter" id="mob-fighter">
                 <div class="fighter-sprite" id="mob-sprite"></div>
-                <div class="fighter-name" id="mob-battle-name">Guarda da Cidade</div>
+                <div class="fighter-name" id="mob-battle-name">Guarda de Hespéria</div>
                 <div class="bars-box">
                   <div class="bar-row"><div class="bar-fill hp" id="mob-hp-bar"></div><div class="bar-text" id="mob-hp-text">100 / 100 HP</div></div>
                 </div>
@@ -300,9 +303,17 @@
             </div>
           </div>
 
-          <label for="area-select">Área (Cidade + 33 regiões)</label><select id="area-select"></select>
+          <label for="area-select">Tomo &amp; Área (Hespéria + 33 regiões)</label><select id="area-select"></select>
           <label for="difficulty-select">Dificuldade</label><select id="difficulty-select"></select>
           <div class="status-msg" id="area-req-msg"></div>
+
+          <div class="tomo-box" id="tomo-encounter-box">
+            <div class="tomo-meta" id="tomo-encounter-meta">Selecione uma área de Tomo para enfrentar o Mini-Boss ou o Boss.</div>
+            <div class="actions" style="margin-top:0;">
+              <button id="btn-fight-miniboss" type="button" disabled>Enfrentar Mini-Boss</button>
+              <button id="btn-fight-boss" class="gold-btn" type="button" disabled>Enfrentar Boss do Tomo</button>
+            </div>
+          </div>
 
           <div class="actions">
             <button id="btn-select-area" type="button">Viajar / Aplicar</button>
@@ -383,7 +394,7 @@
       const res = Number(c.resonance || 0);
       const diff = state.config?.difficulties?.find((d) => d.key === c.difficulty) || { resistPenalty: 0, crMult: 1 };
       const allAreas = [state.config?.cityHub, ...(state.config?.areas || [])].filter(Boolean);
-      const area = allAreas.find((a) => a.id === c.current_area) || allAreas[0] || { id: 'hesperia_city', name: 'Cidade de Hespéria', mob: 'Guarda da Cidade' };
+      const area = allAreas.find((a) => a.id === c.current_area) || allAreas[0] || { id: 'hesperia_city', name: 'Cidade de Hespéria', mob: 'Guarda de Hespéria' };
       const recCR = Math.round((state.config?.dropTables?.[area.id]?.recommendedCR || 0) * (diff.crMult || 1));
       const cr = Number(c.combat_rating || lv * 22);
       const crMult = !recCR || cr >= recCR ? 1 : Math.max(0.25, Number((cr / recCR).toFixed(3)));
@@ -406,6 +417,47 @@
         maxMp: Math.round((50 + lv * 10 + (b.intelligence || 0) * 12) * (1 + res * 0.02)),
         dmg: Math.round((14 + lv * 5.2 + (b.strength || 0) * 8) * (1 + res * 0.03))
       };
+    }
+
+    function renderAreaSelect() {
+      const select = $('area-select');
+      const hub = state.config?.cityHub;
+      const tomos = state.config?.tomos || [];
+      const areas = state.config?.areas || [];
+      const parts = [];
+
+      if (hub) {
+        parts.push(`<option value="${escapeHtml(hub.id)}">${escapeHtml(hub.name)} (Santuário)</option>`);
+      }
+
+      if (tomos.length) {
+        for (const t of tomos) {
+          const opts = (t.areas || []).map((a) =>
+            `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} — ${escapeHtml(a.mob)} (Nv. ${a.minLevel})</option>`
+          ).join('');
+          parts.push(`<optgroup label="Tomo ${t.index} — ${escapeHtml(t.title)} (${escapeHtml(t.biome)})">${opts}</optgroup>`);
+        }
+      } else {
+        parts.push(...areas.map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (Nv. ${a.minLevel})</option>`));
+      }
+
+      select.innerHTML = parts.join('');
+    }
+
+    function renderTomoEncounterBox() {
+      const s = getDerivedStats();
+      const area = s.area;
+      const hasBosses = !area?.isHub && (area?.miniBoss || area?.boss);
+      $('btn-fight-miniboss').disabled = !hasBosses;
+      $('btn-fight-boss').disabled = !hasBosses;
+
+      if (!hasBosses) {
+        $('tomo-encounter-meta').textContent = 'Em Hespéria não há chefes de Tomo. Selecione uma das 33 áreas para enfrentar Mini-Boss e Boss.';
+        return;
+      }
+
+      const tomoLabel = area.tomoIndex ? `Tomo ${area.tomoIndex} — ${area.tomoTitle}` : 'Tomo';
+      $('tomo-encounter-meta').textContent = `${tomoLabel} (${area.biome}) · Mini-Boss: ${area.miniBoss?.name || '-'} · Boss: ${area.boss?.name || '-'}`;
     }
 
     async function consumeTypedPotion(type) {
@@ -477,7 +529,7 @@
               state.combat.heroMp = state.combat.heroMaxMp;
               state.combat.barrier = Math.round(state.combat.heroMaxHp * 0.25);
               renderBars();
-              $('city-msg').textContent = 'Hotel: HP, MP e Barreira restaurados com sucesso!';
+              $('city-msg').textContent = 'Estalagem: HP, MP e Barreira restaurados com sucesso!';
               return;
             }
             if (id === 'altar') { $('btn-prestige').click(); return; }
@@ -542,7 +594,7 @@
 
     function renderHeroSprite() {
       const c = state.character;
-      const slug = String(c?.class_name || 'guerreiro').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
+      const slug = String(c?.class_name || 'cavaleiro-de-cinzas').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
       const img = document.createElement('img');
       img.style.cssText = 'width:100%;height:100%;object-fit:contain;image-rendering:pixelated;';
       img.onerror = () => {
@@ -555,7 +607,7 @@
 
     function renderMobSprite(area) {
       const mob = String(area?.mob || '').toLowerCase();
-      const col = mob.includes('guarda') ? '#7d8fa8' : mob.includes('esqueleto') ? '#cfd5e0' : mob.includes('fogo') || mob.includes('balrog') ? '#9e2a22' : '#4c5c3b';
+      const col = mob.includes('guarda') ? '#7d8fa8' : mob.includes('osso') || mob.includes('cadaver') ? '#cfd5e0' : mob.includes('brasa') || mob.includes('sabujo') ? '#9e2a22' : '#4c5c3b';
       $('mob-sprite').innerHTML = `<svg viewBox="0 0 110 124" width="100%" height="100%"><ellipse cx="56" cy="116" rx="30" ry="6" fill="rgba(0,0,0,0.45)"/><path d="M28,90 L35,50 L77,50 L84,90 Z" fill="${col}" stroke="#14161a" stroke-width="2"/><circle cx="55" cy="34" r="18" fill="${col}"/><circle cx="47" cy="34" r="3" fill="#ff3b30"/><circle cx="58" cy="34" r="3" fill="#ff3b30"/></svg>`;
     }
 
@@ -576,10 +628,11 @@
       cb.heroMaxHp = s.maxHp; cb.heroMaxMp = s.maxMp;
       cb.mobMaxHp = Math.round((80 + s.lv * 24) * (s.diff.rewardMult || 1));
       if (reset) { cb.heroHp = cb.heroMaxHp; cb.heroMp = cb.heroMaxMp; cb.mobHp = cb.mobMaxHp; cb.barrier = Math.round(cb.heroMaxHp * 0.15); cb.fortify = 0; }
-      $('arena-area-label').textContent = `${s.area.name || 'Área'} · ${s.diff.name || 'Normal'}`;
+      const tomoTag = s.area.tomoIndex ? `Tomo ${s.area.tomoIndex} · ` : '';
+      $('arena-area-label').textContent = `${tomoTag}${s.area.name || 'Área'} · ${s.diff.name || 'Normal'}`;
       $('hero-battle-name').textContent = `${state.character?.name || 'Herói'} (CR ${s.cr})`;
       $('mob-battle-name').textContent = `${s.area.mob || 'Mob'} (CR ${s.recCR})`;
-      renderHeroSprite(); renderMobSprite(s.area); renderBars(); renderStatusTab();
+      renderHeroSprite(); renderMobSprite(s.area); renderBars(); renderStatusTab(); renderTomoEncounterBox();
     }
 
     function renderBars() {
@@ -658,8 +711,24 @@
         state.character = data.character; state.bagItems = data.character.inventory || [];
         updateHud(); syncCombat(false);
         const r = data.rewards;
-        appendLog(`${silent ? '[AUTO] ' : ''}<strong>${r.seconds}s</strong> (${escapeHtml(r.mob)} · CR ${r.crMult.toFixed(2)}x): <span class="rarity-raro">+${r.gold} ouro</span>, +${r.essences} essências, +${r.xp} XP`);
+        const ctx = r.tomo ? `${escapeHtml(r.tomo)} · ` : '';
+        appendLog(`${silent ? '[AUTO] ' : ''}<strong>${r.seconds}s</strong> (${ctx}${escapeHtml(r.mob)} · CR ${r.crMult.toFixed(2)}x): <span class="rarity-raro">+${r.gold} ouro</span>, +${r.essences} essências, +${r.xp} XP`);
       } catch (err) { if (!silent) $('farm-status').textContent = err.message; }
+    }
+
+    async function fightEncounter(stage) {
+      try {
+        const data = await api('/api/tomo/encounter', { method: 'POST', body: JSON.stringify({ stage }) });
+        state.character = data.character; state.bagItems = data.character.inventory || [];
+        updateHud(); syncCombat(false);
+        const enc = data.encounter;
+        const r = data.rewards;
+        const tag = stage === 'boss' ? 'BOSS' : 'MINI-BOSS';
+        appendLog(`<span class="rarity-lendario">[${tag}]</span> <strong>${escapeHtml(enc.enemy)}</strong> (${escapeHtml(enc.tomo)}): <span class="rarity-raro">+${r.gold} ouro</span>, +${r.essences} essências, +${r.xp} XP`);
+        $('farm-status').textContent = `Derrotou ${enc.enemy}!`;
+      } catch (err) {
+        $('farm-status').textContent = err.message;
+      }
     }
 
     function updateFarmStatus() {
@@ -710,6 +779,7 @@
       $('gtab-farm').style.display = t === 'farm' ? 'grid' : 'none';
       if (t === 'city') renderHesperiaCity();
       if (t === 'status') renderStatusTab();
+      if (t === 'farm') renderTomoEncounterBox();
     }
 
     async function loadCharacter() {
@@ -727,8 +797,7 @@
       state.config = await api('/api/config');
       state.supabase = createClient(state.config.supabaseUrl, state.config.supabaseAnonKey);
       $('class-select').innerHTML = state.config.classes.map((c) => `<option>${escapeHtml(c)}</option>`).join('');
-      const areasWithHub = [state.config.cityHub, ...state.config.areas].filter(Boolean);
-      $('area-select').innerHTML = areasWithHub.map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (Nv. ${a.minLevel})</option>`).join('');
+      renderAreaSelect();
       $('difficulty-select').innerHTML = state.config.difficulties.map((d) => `<option value="${escapeHtml(d.key)}">${escapeHtml(d.name)}</option>`).join('');
       renderCreatorPreview();
 
@@ -767,9 +836,22 @@
       const d = await api('/api/character/create', { method: 'POST', body: JSON.stringify({ name: $('char-name').value.trim() || 'Herói', gender: state.creator.gender, className: $('class-select').value, appearance: state.creator }) });
       state.character = d.character; await loadCharacter();
     };
+    $('area-select').onchange = () => {
+      const allAreas = [state.config?.cityHub, ...(state.config?.areas || [])].filter(Boolean);
+      const picked = allAreas.find((a) => a.id === $('area-select').value);
+      if (picked && state.character) {
+        const previewChar = { ...state.character, current_area: picked.id };
+        const prev = state.character;
+        state.character = previewChar;
+        renderTomoEncounterBox();
+        state.character = prev;
+      }
+    };
     $('btn-select-area').onclick = async () => { const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: $('area-select').value, difficulty: $('difficulty-select').value }) }); state.character = d.character; syncCombat(true); };
     $('btn-farm-start').onclick = async () => { const d = await api('/api/farm/start', { method: 'POST', body: '{}' }); state.character = d.character; syncCombat(true); updateFarmStatus(); };
     $('btn-farm-claim').onclick = () => claimDrops(false);
+    $('btn-fight-miniboss').onclick = () => fightEncounter('mini_boss');
+    $('btn-fight-boss').onclick = () => fightEncounter('boss');
     $('btn-farm-stop').onclick = async () => { const d = await api('/api/farm/stop', { method: 'POST', body: '{}' }); state.character = d.character; state.autoClaimEnabled = false; $('btn-auto-claim').textContent = 'Auto-Coletar: OFF'; updateFarmStatus(); };
     $('btn-auto-claim').onclick = () => { state.autoClaimEnabled = !state.autoClaimEnabled; state.autoClaimCountdown = Number($('auto-interval').value) || 30; $('btn-auto-claim').textContent = `Auto-Coletar: ${state.autoClaimEnabled ? 'ON' : 'OFF'}`; $('btn-auto-claim').classList.toggle('active-toggle', state.autoClaimEnabled); };
     $('btn-bag').onclick = async () => { const d = await api('/api/inventory'); state.bagItems = d.inventory || []; renderBag(); $('bag-modal').classList.add('open'); };
