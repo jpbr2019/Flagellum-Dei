@@ -19,6 +19,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
 const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 const GAME_TITLE = 'FLAGELLUM DEI';
+const CITY_NAME = 'Vespera Sanctum';
 
 const CLASSES = [
   'Cavaleiro de Cinzas',
@@ -70,13 +71,13 @@ const RARITY_SELL_VALUES = { comum: 15, magico: 45, raro: 140, epico: 420, lenda
 
 const CITY_HUB = {
   id: 'hesperia_city',
-  name: 'Cidade de Hespéria',
+  name: CITY_NAME,
   minLevel: 1,
-  mob: 'Guarda de Hespéria',
+  mob: `Guarda de ${CITY_NAME}`,
   isHub: true,
   facilities: [
     { id: 'blacksmith_market', name: 'Mercado do Ferreiro', freeAccess: true, requirement: null, description: 'Compra e venda livre de poções de HP/MP, sucatas, gemas e materiais.' },
-    { id: 'inn', name: 'Estalagem de Hespéria', freeAccess: true, requirement: null, description: 'Descanso livre, recuperação total e bônus de vitalidade.' },
+    { id: 'inn', name: `Estalagem de ${CITY_NAME}`, freeAccess: true, requirement: null, description: 'Descanso livre, recuperação total e bônus de vitalidade.' },
     { id: 'market', name: 'Mercado Geral', freeAccess: true, requirement: null, description: 'Troca livre de relíquias, poções raras e cotações.' },
     { id: 'blacksmith', name: 'Forja do Ferreiro', freeAccess: true, requirement: null, description: 'Temperar, engastar e reciclar equipamentos sem restrição.' },
     { id: 'reliquary', name: 'Relicário Profano', freeAccess: true, requirement: null, description: 'Aprimoramento livre de Taxa de Combate (CR).' },
@@ -229,7 +230,7 @@ const AREA_DROP_TABLES = Object.fromEntries(
 );
 
 AREA_DROP_TABLES.hesperia_city = {
-  mob: 'Guarda de Hespéria',
+  mob: CITY_HUB.mob,
   recommendedCR: 0,
   goldChance: 0, goldMin: 0, goldMax: 0,
   essenceChance: 0, essenceMin: 0, essenceMax: 0,
@@ -657,8 +658,15 @@ app.post('/api/area/select', requireAuth, async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
 
+  const isHub = area.id === 'hesperia_city';
   const { data, error } = await supabaseAdmin
-    .from('characters').update({ current_area: area.id, difficulty: diff.key }).eq('id', char.id).select('*').single();
+    .from('characters')
+    .update({
+      current_area: area.id,
+      difficulty: diff.key,
+      ...(isHub ? { is_farming: false, last_claim_at: null } : {})
+    })
+    .eq('id', char.id).select('*').single();
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data) });
 });
