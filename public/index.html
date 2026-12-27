@@ -46,7 +46,6 @@
     .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
     .stat-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
     .stat-box.open-hub { border-color: var(--ok); }
-    .stat-box.locked-card { opacity: 0.72; border-style: dashed; }
     .stat-box h3 { margin: 0 0 8px 0; font-size: 0.92rem; color: var(--gold); border-bottom: 1px solid rgba(255,255,255,0.07); padding-bottom: 6px; }
     .stat-line { display: flex; justify-content: space-between; gap: 8px; font-size: 0.87rem; padding: 4px 0; }
     .stat-line span:first-child { color: var(--muted); }
@@ -445,6 +444,7 @@
       knockoutLocked: false,
       hotelHealingActive: false,
       hotelClockSec: 0,
+      combatInitialized: false,
       combat: { heroHp: 120, heroMaxHp: 120, heroMp: 60, heroMaxMp: 60, barrier: 0, fortify: 0, mobHp: 100, mobMaxHp: 100, kills: 0, turn: 0 },
       creator: { gender: 'Masculino', skinColor: SKIN_COLORS[1], hairColor: HAIR_COLORS[0], eyeColor: EYE_COLORS[3], beardStyle: 'por-fazer', bodyBuild: 'atletico' }
     };
@@ -459,10 +459,7 @@
       if (!found) {
         return { base: className || 'Classe', displayName: className || 'Classe', mainWeapons: [], offhand: [], skills: [], desc: '', lore: '' };
       }
-      return {
-        ...found,
-        displayName: gender === 'Feminino' ? found.f : found.m
-      };
+      return { ...found, displayName: gender === 'Feminino' ? found.f : found.m };
     }
 
     function getHeroHpPct() {
@@ -470,9 +467,7 @@
       return (state.combat.heroHp / maxHp) * 100;
     }
 
-    function getTomeReqKills(tomeIndex) {
-      return Math.max(1, Number(tomeIndex || 1)) * 5;
-    }
+    function getTomeReqKills(tomeIndex) { return Math.max(1, Number(tomeIndex || 1)) * 5; }
 
     function isTomeUnlocked(tomeIndex) {
       const idx = Number(tomeIndex || 1);
@@ -571,6 +566,25 @@
       $('btn-return-farm-hotel').disabled = !canReturn;
     }
 
+    async function persistCombatState() {
+      const c = state.character;
+      if (!c || !state.session) return;
+      const saved = c.appearance?.combat_state || {};
+      const payload = {
+        heroHp: Math.max(0, Math.round(state.combat.heroHp)),
+        heroMp: Math.max(0, Math.round(state.combat.heroMp)),
+        knockoutLocked: Boolean(state.knockoutLocked),
+        updatedAt: Date.now()
+      };
+      if (saved.heroHp === payload.heroHp && saved.heroMp === payload.heroMp && Boolean(saved.knockoutLocked) === payload.knockoutLocked) return;
+      try {
+        const d = await api('/api/character/combat-state', { method: 'POST', body: JSON.stringify(payload) });
+        if (d.character) state.character = d.character;
+      } catch {
+        // Falha silenciosa para não interromper o loop de combate
+      }
+    }
+
     async function consumeTypedPotion(type) {
       if (state.potionLock[type]) return;
       if (state.knockoutLocked && getHeroHpPct() < 20) {
@@ -607,6 +621,7 @@
         if (getHeroHpPct() >= 20) state.knockoutLocked = false;
         updateHud(); renderBars(); updateHotelRecoveryUI();
         appendLog(`Usou <strong>${escapeHtml(p?.name || 'Poção')}</strong>.`);
+        await persistCombatState();
       } catch (e) {
         appendLog(`<span style="color:#ff6b6b;">${escapeHtml(e.message)}</span>`);
       } finally {
@@ -639,6 +654,7 @@
 
       state.combat.heroHp = 0;
       state.combat.barrier = 0;
+      await persistCombatState();
       $('area-select').value = 'hesperia_city';
       renderBars();
       updateHud();
@@ -654,17 +670,48 @@
       if (!state.hotelHealingActive && !state.knockoutLocked) return;
       state.hotelClockSec += 3;
       const cb = state.combat;
-      const step = Math.max(1, Math.round(cb.heroMaxHp * 0.04)); // ~4% a cada 3s => 20% em ~15s
+      const step = Math.max(1, Math.round(cb.heroMaxHp * 0.04));
       cb.heroHp = Math.min(cb.heroMaxHp, cb.heroHp + step);
-      if (getHeroHpPct() >= 20) {
-        state.knockoutLocked = false;
-      }
-      if (cb.heroHp >= cb.heroMaxHp) {
-        state.hotelHealingActive = false;
-      }
+      if (getHeroHpPct() >= 20) state.knockoutLocked = false;
+      if (cb.heroHp >= cb.heroMaxHp) state.hotelHealingActive = false;
       renderBars();
       updateHotelRecoveryUI();
       renderTomoEncounterBox();
+      persistCombatState();
+    }
+
+    function buildHeroSvg(c) {
+      const app = c?.appearance || state.creator || {};
+      const skin = app.skinColor || '#e3b593';
+      const hair = app.hairColor || '#16171d';
+      const eye = app.eyeColor || '#d9483b';
+      const gender = c?.gender || state.creator?.gender || 'Masculino';
+      const hairSvg = gender === 'Feminino'
+        ? `<path d="M102,112 C102,56 198,56 198,112 L208,188 L184,188 L180,124 L120,124 L116,188 L92,188 Z" fill="${hair}"/>`
+        : `<path d="M104,108 C108,58 192,58 196,108 C180,82 120,82 104,108 Z" fill="${hair}"/>`;
+      return `<svg viewBox="0 0 300 320" width="100%" height="100%">
+        <rect width="300" height="320" fill="#141720"/>
+        <path d="M62,320 C68,224 232,224 238,320 Z" fill="#464d5c" stroke="#b88b3a" stroke-width="3"/>
+        <rect x="134" y="150" width="32" height="44" rx="8" fill="${skin}"/>
+        ${hairSvg}
+        <ellipse cx="150" cy="116" rx="44" ry="${gender === 'Feminino' ? 44 : 48}" fill="${skin}"/>
+        <circle cx="133" cy="116" r="6.5" fill="#eceef4"/><circle cx="167" cy="116" r="6.5" fill="#eceef4"/>
+        <circle cx="133" cy="116" r="3.6" fill="${eye}"/><circle cx="167" cy="116" r="3.6" fill="${eye}"/>
+      </svg>`;
+    }
+
+    function renderHeroSprite() {
+      const c = state.character;
+      const slug = String(c?.class_name || 'cavaleiro-de-cinzas')
+        .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
+      const container = $('hero-sprite');
+      container.innerHTML = '';
+      const img = document.createElement('img');
+      img.alt = c?.name || 'Herói';
+      img.style.cssText = 'width:100%;height:100%;object-fit:contain;image-rendering:pixelated;';
+      img.onerror = () => { container.innerHTML = buildHeroSvg(c); };
+      img.src = `/sprites/${slug}.png`;
+      container.appendChild(img);
     }
 
     function renderHeroTab() {
@@ -676,8 +723,7 @@
       $('hero-tab-name').textContent = c.name || 'Herói';
       $('hero-tab-class').textContent = meta.displayName;
       $('hero-tab-subtitle').textContent = `Base: ${meta.base} · Armas: ${(meta.mainWeapons || []).join(', ') || '-'}`;
-      renderHeroSprite();
-      $('hero-tab-portrait').innerHTML = $('hero-sprite').innerHTML;
+      $('hero-tab-portrait').innerHTML = buildHeroSvg(c);
       $('hero-class-details').innerHTML = `
         <div><strong>Classe (${escapeHtml(gender)}):</strong> ${escapeHtml(meta.displayName)}</div>
         <div class="bag-meta" style="margin-top:4px;"><strong>Armas Principais:</strong> ${escapeHtml((meta.mainWeapons || []).join(', '))}</div>
@@ -785,19 +831,6 @@
       $('b-gf').textContent = s.b.goldFind || 0; $('b-mf').textContent = s.b.magicFind || 0;
     }
 
-    function renderHeroSprite() {
-      const c = state.character;
-      const slug = String(c?.class_name || 'cavaleiro-de-cinzas').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
-      const img = document.createElement('img');
-      img.style.cssText = 'width:100%;height:100%;object-fit:contain;image-rendering:pixelated;';
-      img.onerror = () => {
-        const app = c?.appearance || state.creator;
-        $('hero-sprite').innerHTML = `<svg viewBox="0 0 110 124" width="100%" height="100%"><ellipse cx="52" cy="116" rx="28" ry="6" fill="rgba(0,0,0,0.45)"/><path d="M26,88 L32,54 L72,54 L78,88 Z" fill="#464d5c" stroke="#b88b3a" stroke-width="2"/><circle cx="52" cy="36" r="16" fill="${app.skinColor || '#e3b593'}"/><line x1="76" y1="68" x2="102" y2="30" stroke="#dce3f0" stroke-width="4"/></svg>`;
-      };
-      img.src = `/sprites/${slug}.png`;
-      $('hero-sprite').innerHTML = ''; $('hero-sprite').appendChild(img);
-    }
-
     function renderMobSprite(area) {
       const mob = String(area?.mob || '').toLowerCase();
       const col = mob.includes('guarda') ? '#7d8fa8' : mob.includes('osso') || mob.includes('cadaver') ? '#cfd5e0' : mob.includes('brasa') || mob.includes('sabujo') ? '#9e2a22' : '#4c5c3b';
@@ -816,21 +849,40 @@
       setTimeout(() => el.classList.remove(cls), 220);
     }
 
-    function syncCombat(reset = false) {
+    function syncCombat(reset = false, options = {}) {
       const s = getDerivedStats(); const cb = state.combat;
       cb.heroMaxHp = s.maxHp; cb.heroMaxMp = s.maxMp;
       cb.mobMaxHp = Math.round((80 + s.lv * 24) * (s.diff.rewardMult || 1));
-      if (reset && !state.knockoutLocked) {
-        cb.heroHp = cb.heroMaxHp; cb.heroMp = cb.heroMaxMp; cb.mobHp = cb.mobMaxHp;
-        cb.barrier = Math.round(cb.heroMaxHp * 0.15); cb.fortify = 0;
-      } else if (reset && state.knockoutLocked) {
-        cb.mobHp = cb.mobMaxHp;
+
+      if (options.initialFull) {
+        const saved = state.character?.appearance?.combat_state;
+        if (saved && typeof saved.heroHp === 'number' && typeof saved.heroMp === 'number') {
+          cb.heroHp = Math.max(0, Math.min(cb.heroMaxHp, saved.heroHp));
+          cb.heroMp = Math.max(0, Math.min(cb.heroMaxMp, saved.heroMp));
+          state.knockoutLocked = Boolean(saved.knockoutLocked) && (cb.heroHp / Math.max(1, cb.heroMaxHp)) < 0.2;
+        } else {
+          cb.heroHp = cb.heroMaxHp;
+          cb.heroMp = cb.heroMaxMp;
+        }
+        cb.barrier = Math.round(cb.heroMaxHp * 0.15);
+        cb.fortify = 0;
+        state.combatInitialized = true;
+      } else if (!state.combatInitialized) {
+        cb.heroHp = cb.heroMaxHp;
+        cb.heroMp = cb.heroMaxMp;
+        state.combatInitialized = true;
+      } else {
+        cb.heroHp = Math.max(0, Math.min(cb.heroHp, cb.heroMaxHp));
+        cb.heroMp = Math.max(0, Math.min(cb.heroMp, cb.heroMaxMp));
       }
+
+      if (reset) cb.mobHp = cb.mobMaxHp;
+
       const tomoTag = s.area.tomoIndex ? `Tomo ${s.area.tomoIndex} · ` : '';
       $('arena-area-label').textContent = `${tomoTag}${s.area.name || 'Área'} · ${s.diff.name || 'Normal'}`;
       $('hero-battle-name').textContent = `${state.character?.name || 'Herói'} (CR ${s.cr})`;
       $('mob-battle-name').textContent = `${s.area.mob || 'Mob'} (CR ${s.recCR})`;
-      renderHeroSprite(); renderMobSprite(s.area); renderBars(); renderStatusTab(); renderTomoEncounterBox();
+      renderHeroSprite(); renderMobSprite(s.area); renderBars(); renderStatusTab(); renderTomoEncounterBox(); updateHotelRecoveryUI();
     }
 
     function renderBars() {
@@ -961,34 +1013,7 @@
         <div class="bag-meta"><strong>Habilidades:</strong> ${escapeHtml((meta.skills || []).join(' · '))}</div>
         <div class="bag-meta" style="margin-top:6px;"><em>${escapeHtml(meta.lore || '')}</em></div>
       `;
-
-      const shoulderRx = cr.bodyBuild === 'colossal' ? 112 : cr.bodyBuild === 'robusto' ? 98 : cr.bodyBuild === 'esguio' ? 76 : 88;
-      const headRy = cr.gender === 'Feminino' ? 44 : 48;
-      const beardSvg = cr.gender === 'Feminino' || cr.beardStyle === 'nenhuma'
-        ? ''
-        : cr.beardStyle === 'por-fazer'
-          ? `<path d="M114,132 Q150,164 186,132" fill="none" stroke="${cr.hairColor}" stroke-width="5" stroke-dasharray="3 4" opacity="0.7"/>`
-          : cr.beardStyle === 'cheia'
-            ? `<path d="M108,122 Q150,178 192,122 Q178,154 150,158 Q122,154 108,122 Z" fill="${cr.hairColor}"/>`
-            : `<path d="M110,124 Q150,206 190,124 Q174,162 150,168 Q126,162 110,124 Z" fill="${cr.hairColor}"/>`;
-
-      const hairSvg = cr.gender === 'Feminino'
-        ? `<path d="M102,112 C102,56 198,56 198,112 L208,188 L184,188 L180,124 L120,124 L116,188 L92,188 Z" fill="${cr.hairColor}"/>`
-        : `<path d="M104,108 C108,58 192,58 196,108 C180,82 120,82 104,108 Z" fill="${cr.hairColor}"/>`;
-
-      $('char-svg-preview').innerHTML = `
-        <svg viewBox="0 0 300 320" width="100%" height="300">
-          <rect width="300" height="320" fill="#141720"/>
-          <path d="M${150 - shoulderRx},320 C${150 - shoulderRx + 6},224 ${150 + shoulderRx - 6},224 ${150 + shoulderRx},320 Z" fill="#464d5c" stroke="#2c3140" stroke-width="3"/>
-          <rect x="134" y="150" width="32" height="44" rx="8" fill="${cr.skinColor}"/>
-          ${hairSvg}
-          <ellipse cx="150" cy="116" rx="44" ry="${headRy}" fill="${cr.skinColor}"/>
-          <circle cx="133" cy="116" r="6.5" fill="#eceef4"/><circle cx="167" cy="116" r="6.5" fill="#eceef4"/>
-          <circle cx="133" cy="116" r="3.6" fill="${cr.eyeColor}"/><circle cx="167" cy="116" r="3.6" fill="${cr.eyeColor}"/>
-          <path d="M124,105 Q133,100 142,105" fill="none" stroke="${cr.hairColor}" stroke-width="3"/>
-          <path d="M158,105 Q167,100 176,105" fill="none" stroke="${cr.hairColor}" stroke-width="3"/>
-          ${beardSvg}
-        </svg>`;
+      $('char-svg-preview').innerHTML = buildHeroSvg({ gender: cr.gender, appearance: cr });
 
       const renderSw = (id, arr, cur, fn) => {
         $(id).innerHTML = '';
@@ -1009,17 +1034,23 @@
     function renderBag() {
       const list = $('bag-list'); list.innerHTML = '';
       $('bag-subtitle').textContent = `${state.bagItems.length} itens`;
+      const hpBlocked = state.knockoutLocked && getHeroHpPct() < 20;
+      $('bag-warning').textContent = hpBlocked ? 'Poções de HP bloqueadas até 20% de HP no Hotel.' : '';
+      $('bag-warning').className = hpBlocked ? 'status-msg err' : 'status-msg';
+
       for (const item of state.bagItems) {
         const li = document.createElement('li'); li.className = 'bag-item';
         const checked = state.selectedIds.has(item.id);
-        const isPotion = item.kind === 'potion_hp' || item.kind === 'potion_mp';
-        const tag = item.kind === 'potion_hp'
+        const isHp = item.kind === 'potion_hp';
+        const isMp = item.kind === 'potion_mp';
+        const tag = isHp
           ? ` · <strong>Poção HP (+${Math.round((item.healPct || 0) * 100)}%)</strong>`
-          : item.kind === 'potion_mp'
+          : isMp
             ? ` · <strong>Poção MP (+${Math.round((item.manaPct || 0) * 100)}%)</strong>`
             : '';
-        const useBtn = isPotion
-          ? `<button type="button" class="primary" data-use-potion="${item.kind === 'potion_hp' ? 'hp' : 'mp'}">Usar</button>`
+        const disabledAttr = isHp && hpBlocked ? 'disabled' : '';
+        const useBtn = (isHp || isMp)
+          ? `<button type="button" class="primary" data-use-potion="${isHp ? 'hp' : 'mp'}" ${disabledAttr}>Usar</button>`
           : '';
         li.innerHTML = `<label><input type="checkbox" data-id="${escapeHtml(item.id)}" ${checked?'checked':''}/><div><span class="rarity-${escapeHtml(item.rarity)}"><strong>${escapeHtml(item.name)}</strong></span> <span class="bag-meta">[${escapeHtml(item.rarity)}]${tag}</span></div></label><div class="actions" style="margin:0;align-items:center;">${useBtn}<span class="bag-price">+${item.value}g</span></div>`;
         li.querySelector('[data-use-potion]')?.addEventListener('click', async (ev) => {
@@ -1053,7 +1084,7 @@
       renderAreaSelect();
       $('area-select').value = areaId;
       $('difficulty-select').value = character.difficulty || 'normal';
-      updateHud(); renderHesperiaCity(); renderHeroTab(); syncCombat(true); updateFarmStatus();
+      updateHud(); renderHesperiaCity(); renderHeroTab(); syncCombat(true, { initialFull: true }); updateFarmStatus();
       if (justCreated) {
         switchGameTab('city');
         $('city-msg').textContent = `Bem-vindo a ${getCityName()}! Visite o Mercado do Ferreiro para abastecer poções.`;
@@ -1096,7 +1127,7 @@
     $('btn-prestige').onclick = async () => {
       try {
         const d = await api('/api/prestige', { method: 'POST', body: '{}' });
-        state.character = d.character; updateHud(); syncCombat(true);
+        state.character = d.character; updateHud(); syncCombat(true, { initialFull: true });
         $('status-msg').textContent = `Prestígio concluído! +${d.gainedParagon} Paragon e +${d.gainedResonance} Ressonância.`;
       } catch (e) { $('status-msg').textContent = e.message; }
     };
@@ -1148,31 +1179,58 @@
       state.knockoutLocked = false;
       state.hotelHealingActive = false;
       updateHotelRecoveryUI();
+      await persistCombatState();
       switchGameTab('farm');
       renderAreaSelect();
       renderTomoEncounterBox();
     };
     $('area-select').onchange = () => renderTomoEncounterBox();
     $('btn-select-area').onclick = async () => {
-      const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: $('area-select').value, difficulty: $('difficulty-select').value }) });
-      state.character = d.character;
-      syncCombat(true);
-      if (d.character.current_area === 'hesperia_city') switchGameTab('city');
+      try {
+        const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: $('area-select').value, difficulty: $('difficulty-select').value }) });
+        state.character = d.character;
+        syncCombat(true);
+        if (d.character.current_area === 'hesperia_city') switchGameTab('city');
+      } catch (e) {
+        $('farm-status').textContent = e.message;
+      }
     };
     $('btn-farm-start').onclick = async () => {
-      if (state.knockoutLocked && getHeroHpPct() < 20) {
-        $('farm-status').textContent = 'Recupere pelo menos 20% de HP no Hotel antes de iniciar o Farm.';
+      if (state.knockoutLocked || state.combat.heroHp <= 0) {
+        $('farm-status').textContent = 'Sem HP para caçar! Recupere no Hotel (mín. 20% HP) ou use poções.';
         return;
       }
-      const d = await api('/api/farm/start', { method: 'POST', body: '{}' });
-      state.character = d.character; syncCombat(true); updateFarmStatus();
+      try {
+        const d = await api('/api/farm/start', { method: 'POST', body: '{}' });
+        state.character = d.character; syncCombat(true); updateFarmStatus();
+      } catch (e) {
+        $('farm-status').textContent = e.message;
+      }
     };
     $('btn-farm-claim').onclick = () => claimDrops(false);
     $('btn-fight-miniboss').onclick = () => fightEncounter('mini_boss');
     $('btn-fight-boss').onclick = () => fightEncounter('boss');
-    $('btn-farm-stop').onclick = async () => { const d = await api('/api/farm/stop', { method: 'POST', body: '{}' }); state.character = d.character; state.autoClaimEnabled = false; $('btn-auto-claim').textContent = 'Auto-Coletar: OFF'; updateFarmStatus(); };
+    $('btn-farm-stop').onclick = async () => {
+      try {
+        const d = await api('/api/farm/stop', { method: 'POST', body: '{}' });
+        state.character = d.character; state.autoClaimEnabled = false;
+        $('btn-auto-claim').textContent = 'Auto-Coletar: OFF';
+        $('btn-auto-claim').classList.remove('active-toggle');
+        updateFarmStatus();
+        await persistCombatState();
+      } catch (e) {
+        $('farm-status').textContent = e.message;
+      }
+    };
     $('btn-auto-claim').onclick = () => { state.autoClaimEnabled = !state.autoClaimEnabled; state.autoClaimCountdown = Number($('auto-interval').value) || 30; $('btn-auto-claim').textContent = `Auto-Coletar: ${state.autoClaimEnabled ? 'ON' : 'OFF'}`; $('btn-auto-claim').classList.toggle('active-toggle', state.autoClaimEnabled); };
-    $('btn-bag').onclick = async () => { const d = await api('/api/inventory'); state.bagItems = d.inventory || []; renderBag(); $('bag-modal').classList.add('open'); };
+    $('btn-bag').onclick = async () => {
+      try {
+        const d = await api('/api/inventory');
+        state.bagItems = d.inventory || []; renderBag(); $('bag-modal').classList.add('open');
+      } catch (e) {
+        appendLog(`<span style="color:#ff6b6b;">Erro ao abrir bolsa: ${escapeHtml(e.message)}</span>`);
+      }
+    };
     $('bag-close').onclick = () => $('bag-modal').classList.remove('open');
     $('bag-select-all').onclick = () => { state.selectedIds = new Set(state.bagItems.map((i) => i.id)); renderBag(); };
     $('bag-clear-sel').onclick = () => { state.selectedIds.clear(); renderBag(); };
@@ -1181,12 +1239,16 @@
       const maxR = RARITY_RANK[$('bag-trash-rarity').value] ?? 1;
       const ids = state.bagItems.filter((i) => i.kind === 'item' && (RARITY_RANK[i.rarity] ?? 0) <= maxR).map((i) => i.id);
       if (!ids.length) return;
-      const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: ids }) });
-      state.character = d.character; state.bagItems = d.character.inventory || []; state.selectedIds.clear(); updateHud(); renderBag();
+      try {
+        const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: ids }) });
+        state.character = d.character; state.bagItems = d.character.inventory || []; state.selectedIds.clear(); updateHud(); renderBag();
+      } catch (e) { $('bag-warning').textContent = e.message; }
     };
     $('bag-sell').onclick = async () => {
-      const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: [...state.selectedIds] }) });
-      state.character = d.character; state.bagItems = d.character.inventory || []; state.selectedIds.clear(); updateHud(); renderBag();
+      try {
+        const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: [...state.selectedIds] }) });
+        state.character = d.character; state.bagItems = d.character.inventory || []; state.selectedIds.clear(); updateHud(); renderBag();
+      } catch (e) { $('bag-warning').textContent = e.message; }
     };
 
     init();
