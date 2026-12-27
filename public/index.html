@@ -88,6 +88,7 @@
     .floating-dmg.crit { color: var(--gold); font-size: 1.12rem; }
     .floating-dmg.hit-hero { color: #ff6b6b; }
     .floating-dmg.heal { color: var(--ok); }
+    .floating-dmg.mana { color: #5aa9ff; }
     @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-34px); } }
 
     .auto-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
@@ -126,7 +127,7 @@
       <span class="pill" id="hud-level">Nv. 1 (0 XP)</span>
       <span class="pill gold" id="hud-cr">CR 0</span>
       <span class="pill gold" id="hud-gold">0 Ouro</span>
-      <span class="pill" id="hud-potions">0 Poções</span>
+      <span class="pill" id="hud-potions">0 HP | 0 MP</span>
       <span class="pill" id="hud-essences">0 Essências</span>
       <button id="btn-bag" type="button">Bolsa (<span id="bag-count">0</span>)</button>
       <button id="btn-logout" type="button">Sair</button>
@@ -207,7 +208,7 @@
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
           <div>
             <h2 style="margin:0;">Cidade de Hespéria</h2>
-            <div class="bag-meta">Todas as instalações estão <strong>desbloqueadas e com livre acesso</strong>. Poções agora vêm do mercado.</div>
+            <div class="bag-meta">Todas as instalações estão <strong>desbloqueadas e com livre acesso</strong>. Poções de Vida e Mana são vendidas separadamente (30%, 50%, 100%).</div>
           </div>
           <span class="pill gold">Acesso Total Liberado</span>
         </div>
@@ -215,7 +216,7 @@
 
         <div class="status-grid" id="hesperia-facilities"></div>
 
-        <h3 style="margin:18px 0 8px 0; color:var(--gold);">Mercado do Ferreiro — Poções &amp; Catálogo Livre</h3>
+        <h3 style="margin:18px 0 8px 0; color:var(--gold);">Mercado do Ferreiro — Poções (HP / MP) &amp; Catálogo</h3>
         <div class="status-grid" id="market-catalog"></div>
       </section>
 
@@ -367,7 +368,8 @@
     const state = {
       config: null, supabase: null, session: null, character: null,
       bagItems: [], selectedIds: new Set(), autoClaimEnabled: false, autoClaimCountdown: 30,
-      potionRequestInFlight: false, lastPotionNoticeAt: 0,
+      potionLock: { hp: false, mp: false },
+      lastMissingNotice: { hp: 0, mp: 0 },
       combat: { heroHp: 120, heroMaxHp: 120, heroMp: 60, heroMaxMp: 60, barrier: 0, fortify: 0, mobHp: 100, mobMaxHp: 100, kills: 0, turn: 0 },
       creator: { gender: 'Masculino', skinColor: SKIN_COLORS[1], hairColor: HAIR_COLORS[0], eyeColor: EYE_COLORS[3], beardStyle: 'por-fazer', bodyBuild: 'atletico' }
     };
@@ -406,36 +408,46 @@
       };
     }
 
-    async function consumeBagPotionInAutoFarm() {
-      if (state.potionRequestInFlight) return;
-      const hasPotion = state.bagItems.some((i) => i.kind === 'potion');
+    async function consumeTypedPotion(type) {
+      if (state.potionLock[type]) return;
+      const targetKind = type === 'hp' ? 'potion_hp' : 'potion_mp';
+      const hasPotion = state.bagItems.some((i) => i.kind === targetKind);
+
       if (!hasPotion) {
         const now = Date.now();
-        if (now - state.lastPotionNoticeAt > 15000) {
-          state.lastPotionNoticeAt = now;
-          appendLog('<span style="color:#ff6b6b;">Sem poções na bolsa! Compre no Mercado do Ferreiro.</span>');
+        if (now - state.lastMissingNotice[type] > 18000) {
+          state.lastMissingNotice[type] = now;
+          const label = type === 'hp' ? 'Vida (HP)' : 'Mana (MP)';
+          appendLog(`<span style="color:#ff6b6b;">Sem poções de ${label} na bolsa! Compre no Mercado do Ferreiro.</span>`);
         }
         return;
       }
 
-      state.potionRequestInFlight = true;
+      state.potionLock[type] = true;
       try {
-        const d = await api('/api/potions/consume', { method: 'POST', body: '{}' });
+        const d = await api('/api/potions/consume', { method: 'POST', body: JSON.stringify({ type }) });
         state.character = d.character;
         state.bagItems = d.character.inventory || [];
-        const p = d.potion || { healPct: 0.5, manaPct: 0.5, barrierPct: 0.1, name: 'Poção' };
+        const p = d.potion;
         const cb = state.combat;
-        cb.heroHp = Math.min(cb.heroMaxHp, cb.heroHp + Math.round(cb.heroMaxHp * (p.healPct || 0.5)));
-        cb.heroMp = Math.min(cb.heroMaxMp, cb.heroMp + Math.round(cb.heroMaxMp * (p.manaPct || 0.5)));
-        cb.barrier = Math.max(cb.barrier, Math.round(cb.heroMaxHp * (p.barrierPct || 0.1)));
+
+        if (type === 'hp') {
+          const pct = Number(p?.healPct) || 0.30;
+          cb.heroHp = Math.min(cb.heroMaxHp, cb.heroHp + Math.round(cb.heroMaxHp * pct));
+          spawnFloating('hero-fighter', `+${Math.round(pct * 100)}% HP`, 'heal');
+        } else {
+          const pct = Number(p?.manaPct) || 0.30;
+          cb.heroMp = Math.min(cb.heroMaxMp, cb.heroMp + Math.round(cb.heroMaxMp * pct));
+          spawnFloating('hero-fighter', `+${Math.round(pct * 100)}% MP`, 'mana');
+        }
+
         updateHud();
         renderBars();
-        spawnFloating('hero-fighter', '+POÇÃO', 'heal');
-        appendLog(`Auto Farm usou <strong>${escapeHtml(p.name)}</strong> da bolsa (restam ${state.character.potion_count || 0}).`);
+        appendLog(`Auto Farm usou <strong>${escapeHtml(p?.name || 'Poção')}</strong> (restam ${state.character.hp_potion_count || 0} HP / ${state.character.mp_potion_count || 0} MP).`);
       } catch (e) {
         appendLog(`<span style="color:#ff6b6b;">${escapeHtml(e.message)}</span>`);
       } finally {
-        state.potionRequestInFlight = false;
+        state.potionLock[type] = false;
       }
     }
 
@@ -477,18 +489,25 @@
 
       const catWrap = $('market-catalog');
       if (catWrap) {
-        catWrap.innerHTML = catalog.map((item) => `
-          <div class="stat-box">
-            <div>
-              <h3 class="rarity-${escapeHtml(item.rarity)}">${escapeHtml(item.name)}</h3>
-              <div class="stat-line"><span>Tipo</span><strong>${item.kind === 'potion' ? 'Consumível (Auto Farm)' : 'Relíquia / Bônus'}</strong></div>
-              <div class="stat-line"><span>Preço</span><strong class="rarity-raro">${item.price} ouro</strong></div>
+        catWrap.innerHTML = catalog.map((item) => {
+          const typeLabel = item.kind === 'potion_hp'
+            ? `Poção HP (+${Math.round((item.healPct || 0) * 100)}%)`
+            : item.kind === 'potion_mp'
+              ? `Poção MP (+${Math.round((item.manaPct || 0) * 100)}%)`
+              : 'Relíquia / Bônus';
+          return `
+            <div class="stat-box">
+              <div>
+                <h3 class="rarity-${escapeHtml(item.rarity)}">${escapeHtml(item.name)}</h3>
+                <div class="stat-line"><span>Categoria</span><strong>${escapeHtml(typeLabel)}</strong></div>
+                <div class="stat-line"><span>Preço</span><strong class="rarity-raro">${item.price} ouro</strong></div>
+              </div>
+              <div class="actions">
+                <button type="button" class="primary" data-buy="${escapeHtml(item.id)}">Comprar</button>
+              </div>
             </div>
-            <div class="actions">
-              <button type="button" class="primary" data-buy="${escapeHtml(item.id)}">Comprar</button>
-            </div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
 
         catWrap.querySelectorAll('[data-buy]').forEach((btn) => {
           btn.onclick = async () => {
@@ -584,6 +603,7 @@
       cb.mobHp = Math.max(0, cb.mobHp - dmg);
       pulse('hero-sprite', 'hero-attack');
       spawnFloating('mob-fighter', crit ? `-${dmg}!` : `-${dmg}`, crit ? 'crit' : '');
+
       if (cb.mobHp <= 0) {
         cb.kills += 1; cb.mobHp = cb.mobMaxHp;
         cb.fortify = Math.min(cb.heroHp, cb.fortify + Math.round(cb.heroMaxHp * 0.1));
@@ -593,12 +613,12 @@
         if (cb.fortify >= cb.heroHp) incoming = Math.round(incoming * 0.85);
         if (cb.barrier > 0) { const absorbed = Math.min(cb.barrier, incoming); cb.barrier -= absorbed; incoming -= absorbed; }
         cb.heroHp = Math.max(1, cb.heroHp - incoming);
-        cb.heroMp = Math.max(0, cb.heroMp - 4);
+        cb.heroMp = Math.max(0, cb.heroMp - 5);
         pulse('mob-sprite', 'mob-attack');
         spawnFloating('hero-fighter', `-${incoming}`, 'hit-hero');
-        if (cb.heroHp <= cb.heroMaxHp * 0.45 || cb.heroMp <= cb.heroMaxMp * 0.2) {
-          consumeBagPotionInAutoFarm();
-        }
+
+        if (cb.heroHp <= cb.heroMaxHp * 0.45) consumeTypedPotion('hp');
+        if (cb.heroMp <= cb.heroMaxMp * 0.25) consumeTypedPotion('mp');
       } else { spawnFloating('hero-fighter', 'ESQUIVA', 'heal'); }
       renderBars();
     }
@@ -622,7 +642,7 @@
       $('hud-level').textContent = `Nv. ${c.level} (${c.xp} XP)`;
       $('hud-cr').textContent = `CR ${c.combat_rating || 0}`;
       $('hud-gold').textContent = `${Number(c.gold || 0).toLocaleString('pt-BR')} Ouro`;
-      $('hud-potions').textContent = `${Number(c.potion_count || 0)} Poções`;
+      $('hud-potions').textContent = `${Number(c.hp_potion_count || 0)} HP | ${Number(c.mp_potion_count || 0)} MP`;
       $('hud-essences').textContent = `${Number(c.essences || 0).toLocaleString('pt-BR')} Essências`;
       $('bag-count').textContent = state.bagItems.length;
     }
@@ -672,7 +692,11 @@
       for (const item of state.bagItems) {
         const li = document.createElement('li'); li.className = 'bag-item';
         const checked = state.selectedIds.has(item.id);
-        const tag = item.kind === 'potion' ? ' · <strong>Poção (Auto Farm)</strong>' : '';
+        const tag = item.kind === 'potion_hp'
+          ? ` · <strong>Poção HP (+${Math.round((item.healPct || 0) * 100)}%)</strong>`
+          : item.kind === 'potion_mp'
+            ? ` · <strong>Poção MP (+${Math.round((item.manaPct || 0) * 100)}%)</strong>`
+            : '';
         li.innerHTML = `<label><input type="checkbox" data-id="${escapeHtml(item.id)}" ${checked?'checked':''}/><div><span class="rarity-${escapeHtml(item.rarity)}"><strong>${escapeHtml(item.name)}</strong></span> <span class="bag-meta">[${escapeHtml(item.rarity)}]${tag}</span></div></label><span class="bag-price">+${item.value}g</span>`;
         list.appendChild(li);
       }
@@ -755,7 +779,7 @@
     $('bag-list').onchange = (e) => { const id = e.target?.dataset?.id; if (!id) return; e.target.checked ? state.selectedIds.add(id) : state.selectedIds.delete(id); renderBag(); };
     $('bag-sell-trash').onclick = async () => {
       const maxR = RARITY_RANK[$('bag-trash-rarity').value] ?? 1;
-      const ids = state.bagItems.filter((i) => (RARITY_RANK[i.rarity] ?? 0) <= maxR).map((i) => i.id);
+      const ids = state.bagItems.filter((i) => i.kind === 'item' && (RARITY_RANK[i.rarity] ?? 0) <= maxR).map((i) => i.id);
       if (!ids.length) return;
       const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: ids }) });
       state.character = d.character; state.bagItems = d.character.inventory || []; state.selectedIds.clear(); updateHud(); renderBag();
