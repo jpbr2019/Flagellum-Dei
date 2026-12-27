@@ -60,7 +60,7 @@ const CITY_HUB = {
   mob: 'Guarda da Cidade',
   isHub: true,
   facilities: [
-    { id: 'blacksmith_market', name: 'Mercado do Ferreiro', freeAccess: true, requirement: null, description: 'Compra e venda livre de poções, sucatas, gemas e materiais.' },
+    { id: 'blacksmith_market', name: 'Mercado do Ferreiro', freeAccess: true, requirement: null, description: 'Compra e venda livre de poções de HP/MP, sucatas, gemas e materiais.' },
     { id: 'inn', name: 'Hotel / Estalagem', freeAccess: true, requirement: null, description: 'Descanso livre, recuperação total e bônus de vitalidade.' },
     { id: 'market', name: 'Mercado Geral', freeAccess: true, requirement: null, description: 'Troca livre de relíquias, poções raras e cotações.' },
     { id: 'blacksmith', name: 'Forja do Ferreiro', freeAccess: true, requirement: null, description: 'Temperar, engastar e reciclar equipamentos sem restrição.' },
@@ -70,8 +70,17 @@ const CITY_HUB = {
 };
 
 const MARKET_CATALOG = [
-  { id: 'm_potion_minor', name: 'Poção de Vida & Mana (Menor)', kind: 'potion', rarity: 'comum', price: 45, healPct: 0.45, manaPct: 0.45, barrierPct: 0.1 },
-  { id: 'm_potion_greater', name: 'Poção de Vida & Mana (Maior)', kind: 'potion', rarity: 'raro', price: 140, healPct: 0.85, manaPct: 0.85, barrierPct: 0.25 },
+  // Poções de Vida (HP) - 30%, 50%, 100%
+  { id: 'm_hp_30', name: 'Poção de Vida (30% HP)', kind: 'potion_hp', potionType: 'hp', rarity: 'comum', price: 25, healPct: 0.30, manaPct: 0 },
+  { id: 'm_hp_50', name: 'Poção de Vida (50% HP)', kind: 'potion_hp', potionType: 'hp', rarity: 'magico', price: 50, healPct: 0.50, manaPct: 0 },
+  { id: 'm_hp_100', name: 'Poção de Vida Suprema (100% HP)', kind: 'potion_hp', potionType: 'hp', rarity: 'raro', price: 110, healPct: 1.00, manaPct: 0 },
+
+  // Poções de Mana (MP) - 30%, 50%, 100%
+  { id: 'm_mp_30', name: 'Poção de Mana (30% MP)', kind: 'potion_mp', potionType: 'mp', rarity: 'comum', price: 25, healPct: 0, manaPct: 0.30 },
+  { id: 'm_mp_50', name: 'Poção de Mana (50% MP)', kind: 'potion_mp', potionType: 'mp', rarity: 'magico', price: 50, healPct: 0, manaPct: 0.50 },
+  { id: 'm_mp_100', name: 'Poção de Mana Suprema (100% MP)', kind: 'potion_mp', potionType: 'mp', rarity: 'raro', price: 110, healPct: 0, manaPct: 1.00 },
+
+  // Relíquias e Bônus
   { id: 'm_gem_ruby', name: 'Rubi Bruto (Força/CR)', kind: 'item', rarity: 'magico', price: 120, stat: 'strength', amount: 1 },
   { id: 'm_gem_emerald', name: 'Esmeralda Lapidada (Destreza)', kind: 'item', rarity: 'raro', price: 320, stat: 'dexterity', amount: 1 },
   { id: 'm_gem_topaz', name: 'Topázio Solar (Magic Find)', kind: 'item', rarity: 'epico', price: 650, stat: 'magicFind', amount: 1 },
@@ -211,22 +220,27 @@ function normalizeInventory(raw) {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter((item) => item && typeof item === 'object')
-    .map((item) => ({
-      id: item.id || crypto.randomUUID(),
-      kind: item.kind === 'potion' ? 'potion' : 'item',
-      healPct: Number(item.healPct) || 0,
-      manaPct: Number(item.manaPct) || 0,
-      barrierPct: Number(item.barrierPct) || 0,
-      areaId: item.areaId || 'f1',
-      mob: item.mob || 'Desconhecido',
-      name: item.name || 'Item',
-      rarity: RARITY_ORDER.includes(item.rarity) ? item.rarity : 'comum',
-      difficulty: item.difficulty || 'normal',
-      value: Number.isFinite(Number(item.value)) && Number(item.value) > 0
-        ? Number(item.value)
-        : computeItemSellValue(item.rarity || 'comum', item.areaId || 'f1', item.difficulty || 'normal'),
-      obtainedAt: item.obtainedAt || null
-    }));
+    .map((item) => {
+      const isHpPotion = item.kind === 'potion_hp' || item.potionType === 'hp';
+      const isMpPotion = item.kind === 'potion_mp' || item.potionType === 'mp';
+      const kind = isHpPotion ? 'potion_hp' : isMpPotion ? 'potion_mp' : 'item';
+      return {
+        id: item.id || crypto.randomUUID(),
+        kind,
+        potionType: isHpPotion ? 'hp' : isMpPotion ? 'mp' : null,
+        healPct: Number(item.healPct) || 0,
+        manaPct: Number(item.manaPct) || 0,
+        areaId: item.areaId || 'f1',
+        mob: item.mob || 'Desconhecido',
+        name: item.name || 'Item',
+        rarity: RARITY_ORDER.includes(item.rarity) ? item.rarity : 'comum',
+        difficulty: item.difficulty || 'normal',
+        value: Number.isFinite(Number(item.value)) && Number(item.value) > 0
+          ? Number(item.value)
+          : computeItemSellValue(item.rarity || 'comum', item.areaId || 'f1', item.difficulty || 'normal'),
+        obtainedAt: item.obtainedAt || null
+      };
+    });
 }
 
 function normalizeCharacter(row) {
@@ -239,12 +253,14 @@ function normalizeCharacter(row) {
   const goldFindPct = Math.round(bonusStats.goldFind * 5 + resonance * 4);
   const magicFindPct = Math.round(bonusStats.magicFind * 5 + resonance * 3);
   const inventory = normalizeInventory(row.inventory);
-  const potionCount = inventory.filter((i) => i.kind === 'potion').length;
+  const hpPotionCount = inventory.filter((i) => i.kind === 'potion_hp').length;
+  const mpPotionCount = inventory.filter((i) => i.kind === 'potion_mp').length;
 
   return {
     ...row,
     inventory,
-    potion_count: potionCount,
+    hp_potion_count: hpPotionCount,
+    mp_potion_count: mpPotionCount,
     bonus_stats: bonusStats,
     resonance,
     paragon_points: paragonPoints,
@@ -357,10 +373,10 @@ app.post('/api/market/buy', requireAuth, async (req, res) => {
 
   const nextInventory = [...normalizeInventory(char.inventory), {
     id: crypto.randomUUID(),
-    kind: entry.kind === 'potion' ? 'potion' : 'item',
+    kind: entry.kind,
+    potionType: entry.potionType || null,
     healPct: entry.healPct || 0,
     manaPct: entry.manaPct || 0,
-    barrierPct: entry.barrierPct || 0,
     areaId: 'hesperia_city',
     mob: 'Mercado do Ferreiro',
     name: entry.name,
@@ -389,17 +405,32 @@ app.post('/api/market/buy', requireAuth, async (req, res) => {
 });
 
 app.post('/api/potions/consume', requireAuth, async (req, res) => {
+  const { type } = req.body || {};
+  if (type !== 'hp' && type !== 'mp') {
+    return res.status(400).json({ error: 'Tipo de poção inválido. Use "hp" ou "mp".' });
+  }
+
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   if (!Object.prototype.hasOwnProperty.call(char, 'inventory')) {
     return res.status(409).json({ error: 'Adicione a coluna inventory (jsonb) na tabela public.characters.' });
   }
 
+  const targetKind = type === 'hp' ? 'potion_hp' : 'potion_mp';
   const inventory = normalizeInventory(char.inventory);
-  const idx = inventory.findIndex((item) => item.kind === 'potion');
-  if (idx === -1) return res.status(400).json({ error: 'Sem poções na bolsa. Compre no Mercado do Ferreiro.' });
 
-  const [usedPotion] = inventory.splice(idx, 1);
+  // Escolhe a menor poção disponível primeiro (30% -> 50% -> 100%) para economizar
+  const candidates = inventory
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ item }) => item.kind === targetKind)
+    .sort((a, b) => (a.item.healPct + a.item.manaPct) - (b.item.healPct + b.item.manaPct));
+
+  if (!candidates.length) {
+    const label = type === 'hp' ? 'Vida (HP)' : 'Mana (MP)';
+    return res.status(400).json({ error: `Sem poções de ${label} na bolsa. Compre no Mercado do Ferreiro.` });
+  }
+
+  const [usedPotion] = inventory.splice(candidates[0].idx, 1);
   const { data, error } = await supabaseAdmin
     .from('characters').update({ inventory }).eq('id', char.id).select('*').single();
   if (error) return res.status(500).json({ error: error.message });
