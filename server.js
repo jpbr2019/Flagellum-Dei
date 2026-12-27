@@ -580,5 +580,26 @@ app.post('/api/farm/stop', requireAuth, async (req, res) => {
   res.json({ character: normalizeCharacter(data) });
 });
 
+app.post('/api/character/combat-state', requireAuth, async (req, res) => {
+  const { heroHp, heroMp, knockoutLocked } = req.body || {};
+  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
+  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
+
+  const nextAppearance = {
+    ...(char.appearance && typeof char.appearance === 'object' ? char.appearance : {}),
+    combat_state: {
+      heroHp: Math.max(0, Number(heroHp) || 0),
+      heroMp: Math.max(0, Number(heroMp) || 0),
+      knockoutLocked: Boolean(knockoutLocked),
+      updatedAt: Date.now()
+    }
+  };
+
+  let { data, error } = await supabaseAdmin.from('characters').update({ appearance: nextAppearance }).eq('id', char.id).select('*').single();
+  if (error && isMissingOptionalColumnError(error)) return res.json({ character: normalizeCharacter(char) });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ character: normalizeCharacter(data) });
+});
+
 const PORT = process.env.PORT || 10000;
 app.listen(PORT, () => console.log(`${GAME_TITLE} rodando na porta ${PORT}`));
