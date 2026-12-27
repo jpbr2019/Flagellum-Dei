@@ -38,42 +38,42 @@ const CLASS_CATALOG = [
   },
   {
     id: 'hidden_blade', base: 'Lâmina Oculta', m: 'Shinobi', f: 'Kunoichi',
-    mainWeapons: ['Katars'], offhand: ['Escudos', '2ª Garra'],
+    mainWeapons: ['Katars'], offhand: ['Escudos', 'Garra secundária'],
     skills: ['Incisão do Ocaso', 'Armadilha de Pólvora Negra', 'Salto entre Sombras', 'Peçonha Silenciosa'],
     desc: 'Infiltradores silenciosos especialistas em eliminar alvos de alto valor antes mesmo de serem notados.',
     lore: 'Criados em monastérios ocultos nas montanhas, servem como a lâmina invisível que mantém o equilíbrio entre reinos corruptos.'
   },
   {
     id: 'blood_raider', base: 'Saqueador de Sangue', m: 'Saqueador de sangue', f: 'Saqueadora de sangue',
-    mainWeapons: ['Espadas', 'Machados', 'Maças', 'Haste', 'Poderosas'], offhand: ['Empunhadura Dupla', 'Elmos', 'Cintos'],
+    mainWeapons: ['Espadas', 'Machados', 'Maças', 'Armas de haste'], offhand: ['Empunhadura dupla', 'Elmos', 'Cintos'],
     skills: ['Êxtase Rubro', 'Fratura de Rocha', 'Turbilhão Sangrento', 'Urro das Estepes'],
     desc: 'Combatentes implacáveis que transformam a própria dor e a fúria do combate em força física descomunal.',
     lore: 'Sobreviventes das estepes devastadas pela guerra, carregam cicatrizes rituais que despertam o frenesi ancestral em batalha.'
   },
   {
     id: 'tracker', base: 'Rastreador', m: 'Rastreador', f: 'Rastreadora',
-    mainWeapons: ['Bestas de Mão', 'Arcos', 'Bestas'], offhand: ['Aljavas', 'Capas'],
+    mainWeapons: ['Bestas de mão', 'Arcos', 'Bestas'], offhand: ['Aljavas', 'Capas'],
     skills: ['Disparo de Engrenagem', 'Mandíbula de Ferro', 'Cortina de Cinzas', 'Salva de Agulhas'],
     desc: 'Caçadores implacáveis que usam dispositivos mecânicos, armadilhas e disparos velozes para abater monstros.',
     lore: 'Após terem suas vilas reduzidas a cinzas por criaturas sombrias, dedicaram a vida a caçar cada abominação até a extinção.'
   },
   {
     id: 'noctivago', base: 'Noctívago', m: 'Noctívago', f: 'Noctívaga',
-    mainWeapons: ['Lanças', 'Armas de Haste (Alabardas/Glaives)'], offhand: ['Relíquias de Sangue', 'Auxiliares'],
+    mainWeapons: ['Lanças', 'Alabardas', 'Glaives'], offhand: ['Relíquias de sangue', 'Auxiliares'],
     skills: ['Perfuração Carmim', 'Sudário de Névoa', 'Colheita de Pulso', 'Voo de Morcegos'],
     desc: 'Guerreiros amaldiçoados que dominam a magia hemática para perfurar inimigos e regenerar a própria vitalidade.',
     lore: 'Antigos nobres infectados por uma praga vampírica que usam sua própria maldição como arma contra as trevas.'
   },
   {
     id: 'inquisitor', base: 'Inquisidor', m: 'Inquisidor', f: 'Inquisitora',
-    mainWeapons: ['Manguais (1M/2M)', 'Espadas', 'Machados', 'Maças'], offhand: ['Escudos'],
+    mainWeapons: ['Manguais', 'Espadas', 'Machados', 'Maças'], offhand: ['Escudos'],
     skills: ['Martelo do Dogma', 'Cegueira da Catedral', 'Carga da Ordem', 'Decreto de Ferro'],
     desc: 'Fanáticos blindados que marcham na linha de frente punindo hereges com aço pesado e luz implacável.',
     lore: 'Enviados pelos tribunais da Catedral de Ferro, percorrem terras sem lei executando sentenças em nome da ordem absoluta.'
   },
   {
     id: 'grove_warden', base: 'Guardião da Mata', m: 'Guardião da mata', f: 'Guardiã da mata',
-    mainWeapons: ['Cajados', 'Maças', 'Machados', 'Armas de Haste'], offhand: ['Totens', 'Peles'],
+    mainWeapons: ['Cajados', 'Maças', 'Machados', 'Armas de haste'], offhand: ['Totens', 'Peles'],
     skills: ['Possessão do Lobo Cinzento', 'Encarnação do Urso Pardo', 'Garras da Raiz Antiga', 'Chamado da Alcateia'],
     desc: 'Xamãs que invocam espíritos animais para possuírem seus próprios corpos, assumindo a forma e a ferocidade das bestas.',
     lore: 'Protetores das florestas primordiais que selaram pactos de sangue com os espíritos selvagens, emprestando a própria carne para defender a natureza.'
@@ -87,37 +87,37 @@ const CLASS_CATALOG = [
   },
   {
     id: 'ash_knight', base: 'Cavaleiro de Cinzas', m: 'Cavaleiro de cinzas', f: 'Cavaleira de cinzas',
-    mainWeapons: ['Espadas', 'Machados', 'Maças', 'Arcos'], offhand: ['Escudos', 'Armaduras Pesadas'],
+    mainWeapons: ['Espadas', 'Machados', 'Maças', 'Arcos'], offhand: ['Escudos', 'Armaduras pesadas'],
     skills: ['Talho de Brasa Viva', 'Escudo de Fuligem', 'Avanço Vulcânico', 'Chuva de Fagulhas'],
     desc: 'Veteranos versáteis treinados no domínio de qualquer arma e na resistência sob armaduras forjadas no fogo.',
     lore: 'Únicos sobreviventes de uma legião dizimada em um cerco vulcânico, carregam armas temperadas nas cinzas de seus irmãos.'
   },
   {
     id: 'shadow_hunter', base: 'Caçadora das Sombras', m: 'Caçador das sombras', f: 'Caçadora das sombras',
-    mainWeapons: ['Adagas', 'Espadas', 'Arcos', 'Bestas'], offhand: ['Aljavas', 'Armaduras Médias'],
+    mainWeapons: ['Adagas', 'Espadas', 'Arcos', 'Bestas'], offhand: ['Aljavas', 'Armaduras médias'],
     skills: ['Estocada nas Costas', 'Flecha da Penumbra', 'Finta Veloz', 'Emboscada de Beco'],
     desc: 'Mercenários ágeis que combinam esgrima rápida com tiros precisos, explorando cada brecha na guarda inimiga.',
     lore: 'Criados nas vielas escuras das grandes metrópoles, vendem suas lâminas e flechas para quem pagar o preço justo.'
   },
   {
     id: 'basalt_pilgrim', base: 'Peregrino de Basalto', m: 'Peregrino de basalto', f: 'Peregrina de basalto',
-    mainWeapons: ['Armas de Punho', 'Bastões Pesados', 'Maças', 'Espadas'], offhand: ['Pedras Espirituais'],
+    mainWeapons: ['Armas de punho', 'Bastões pesados', 'Maças', 'Espadas'], offhand: ['Pedras espirituais'],
     skills: ['Impacto de Magma', 'Palma de Obsidiana', 'Tremor de Pedra', 'Serenidade de Basalto'],
     desc: 'Mestres das artes marciais que canalizam energia espiritual através de golpes rápidos e corpo inabalável.',
     lore: 'Monges nômades que meditam nos picos vulcânicos de basalto para forjar o corpo tão duro quanto a rocha e leve como o vento.'
   },
   {
     id: 'totem_warden', base: 'Guardião do Totem', m: 'Guardião totêmico', f: 'Guardiã totêmica',
-    mainWeapons: ['Glaives', 'Bastões', 'Armas de Haste'], offhand: ['Apenas armas de 2 mãos'],
+    mainWeapons: ['Glaives', 'Bastões', 'Armas de haste'], offhand: ['Armas de duas mãos'],
     skills: ['Guardião Jaguar (Assistente)', 'Casco da Tartaruga (Buff)', 'Grito da Águia (Debuff)', 'Elo dos Espíritos'],
     desc: 'Guerreiros místicos que invocam espíritos animais ao seu lado como assistentes espirituais para fortalecer aliados e enfraquecer inimigos.',
     lore: 'Herdeiros de uma civilização perdida nas selvas profundas, mantêm vivo o pacto ancestral onde espíritos guias lutam ao lado dos mortais sem jamais possuí-los.'
   },
   {
     id: 'ossuary', base: 'Ossário', m: 'Ossário', f: 'Ossária',
-    mainWeapons: ['Foices (1M/2M)', 'Varinhas', 'Adagas', 'Espadas'], offhand: ['Filactérios', 'Focos', 'Escudos'],
+    mainWeapons: ['Foices de uma ou duas mãos', 'Varinhas', 'Adagas', 'Espadas rituais'], offhand: ['Filactérios', 'Focos', 'Escudos'],
     skills: ['Convocar Falange Óssea', 'Lança de Marfim', 'Detonação de Restos', 'Cárcere de Costelas'],
-    desc: 'Manipuladores da morte que comandam legiões de esqueletos e moldam ossos e cadáveres como armas.',
+    desc: 'Guardião das catacumbas que ergue falanges de ossos e empunha foices, lâminas e focos profanos.',
     lore: 'Zeladores das catacumbas antigas que estudam a linha entre a vida e a morte para impedir que os mortos sejam profanados.'
   },
   {
@@ -129,14 +129,14 @@ const CLASS_CATALOG = [
   },
   {
     id: 'lightning_reaper', base: 'Ceifador de Raios', m: 'Ceifador de raios', f: 'Ceifadora de raios',
-    mainWeapons: ['Lâminas curvas', 'Adagas gêmeas'], offhand: ['2ª lâmina na mão secundária'],
+    mainWeapons: ['Lâminas curvas', 'Adagas gêmeas'], offhand: ['Lâmina secundária'],
     skills: ['Corte de Alta Tensão', 'Bailado das Lâminas', 'Ciclone Elétrico', 'Centelha Veloz'],
     desc: 'Duelistas velozes que fundem acrobacias marciais com cortes eletrificados em alta velocidade.',
     lore: 'Navegadores das tempestades eternas que aprenderam a capturar o relâmpago em suas lâminas gêmeas para cortar os céus.'
   },
   {
     id: 'vodouist', base: 'Voduísta', m: 'Houngan', f: 'Mambo',
-    mainWeapons: ['Facas Cerimoniais', 'Zarabatanas', 'Cajados'], offhand: ['Mojos', 'Máscaras Vodu'],
+    mainWeapons: ['Facas cerimoniais', 'Zarabatanas', 'Cajados'], offhand: ['Mojos', 'Máscaras vodu'],
     skills: ['Zaragatoa Peçonhenta', 'Despertar do Pântano', 'Nuvem de Insetos', 'Fetiche de Maldição'],
     desc: 'Xamãs místicos que invocam enxames, espíritos e maldições debilitantes através de rituais tribais.',
     lore: 'Sacerdotes dos pântanos profundos que ouvem os sussurros dos ancestrais e usam venenos e espíritos para punir intrusos.'
@@ -161,6 +161,22 @@ const DIFFICULTY_QUALITY = {
 
 const RARITY_ORDER = ['comum', 'magico', 'raro', 'epico', 'lendario', 'ancestral'];
 const RARITY_SELL_VALUES = { comum: 15, magico: 45, raro: 140, epico: 420, lendario: 1350, ancestral: 4200 };
+const RUNE_SOCKET_CHANCE = { comum: 90, magico: 80, raro: 68, epico: 55, lendario: 40, ancestral: 28 };
+
+const UPGRADE_RULES = [
+  { level: 1, success: 98, downgrade: 0, gold: 80, essences: 1 },
+  { level: 2, success: 94, downgrade: 0, gold: 120, essences: 2 },
+  { level: 3, success: 89, downgrade: 0, gold: 180, essences: 3 },
+  { level: 4, success: 83, downgrade: 0, gold: 260, essences: 4 },
+  { level: 5, success: 76, downgrade: 0, gold: 360, essences: 6 },
+  { level: 6, success: 68, downgrade: 0, gold: 500, essences: 8 },
+  { level: 7, success: 60, downgrade: 0, gold: 700, essences: 11 },
+  { level: 8, success: 48, downgrade: 35, gold: 1000, essences: 15 },
+  { level: 9, success: 38, downgrade: 45, gold: 1400, essences: 20 },
+  { level: 10, success: 28, downgrade: 55, gold: 1900, essences: 26 },
+  { level: 11, success: 18, downgrade: 65, gold: 2600, essences: 34 },
+  { level: 12, success: 10, downgrade: 75, gold: 3500, essences: 45 }
+];
 
 const CITY_HUB = {
   id: 'hesperia_city',
@@ -171,8 +187,8 @@ const CITY_HUB = {
   facilities: [
     { id: 'blacksmith_market', name: 'Mercado do Ferreiro', freeAccess: true, requirement: null, description: 'Compra e venda livre de poções de HP/MP, sucatas, gemas e materiais.' },
     { id: 'inn', name: `Estalagem / Hotel de ${CITY_NAME}`, freeAccess: true, requirement: null, description: 'Descanso pago para recuperar HP/MP, remover nocaute e ganhar barreira.' },
-    { id: 'blacksmith', name: 'Forja do Ferreiro', freeAccess: true, requirement: null, description: 'Fabricação por classe de armas, equipamentos e joias com consumo automático de materiais.' },
-    { id: 'reliquary', name: 'Relicário Profano', freeAccess: true, requirement: null, description: 'Inspeção de CR, ressonância e encaixe de runas na bolsa.' },
+    { id: 'blacksmith', name: 'Forja do Ferreiro', freeAccess: true, requirement: null, description: 'Fabricação por classe e upgrade (+1 a +12) com rolagem de dados.' },
+    { id: 'reliquary', name: 'Relicário Profano', freeAccess: true, requirement: null, description: 'Inspeção de CR, ressonância e encaixe de runas com chance de falha.' },
     { id: 'altar', name: 'Altar de Prestígio', freeAccess: true, requirement: null, description: 'Ressonância e Excelência (Paragon) sem bloqueio.' }
   ]
 };
@@ -212,147 +228,46 @@ const ITEM_ART_META = {
 };
 
 const FORGE_RECIPES = [
-  { id: 'wp_valkyrie', classAffinity: 'Valquíria', slot: 'mainHand', name: 'Lança dos Ventos Alísios', rarity: 'raro', imageId: 'wp_valkyrie',
-    stats: { strength: 8, dexterity: 6, crBonus: 95 },
-    materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 1 }, { essences: 6, gold: 180 }],
-    desc: 'Arma única da Valquíria. Estocadas velozes e arremessos precisos.' },
-  { id: 'wp_rune', classAffinity: 'Arquiteto de Runas', slot: 'mainHand', name: 'Cajado do Vetor Arcano', rarity: 'raro', imageId: 'wp_rune',
-    stats: { intelligence: 10, vitality: 4, crBonus: 95 },
-    materials: [{ name: 'Esmeralda Lapidada (Destreza)', qty: 1 }, { essences: 6, gold: 180 }],
-    desc: 'Arma única do Arquiteto de Runas. Amplifica selos e mana.' },
-  { id: 'wp_shinobi', classAffinity: 'Lâmina Oculta', slot: 'mainHand', name: 'Katar da Penumbra', rarity: 'raro', imageId: 'wp_shinobi',
-    stats: { dexterity: 10, strength: 5, crBonus: 100 },
-    materials: [{ name: 'Esmeralda Lapidada (Destreza)', qty: 1 }, { essences: 6, gold: 180 }],
-    desc: 'Arma única da Lâmina Oculta. Golpes críticos e furtivos.' },
-  { id: 'wp_blood', classAffinity: 'Saqueador de Sangue', slot: 'mainHand', name: 'Machado do Êxtase Rubro', rarity: 'epico', imageId: 'wp_blood',
-    stats: { strength: 14, vitality: 6, crBonus: 140 },
-    materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 2 }, { essences: 10, gold: 320 }],
-    desc: 'Arma única do Saqueador de Sangue. Gume pesado de alto impacto.' },
-  { id: 'wp_tracker', classAffinity: 'Rastreador', slot: 'mainHand', name: 'Besta de Engrenagens', rarity: 'raro', imageId: 'wp_tracker',
-    stats: { dexterity: 9, intelligence: 4, crBonus: 95 },
-    materials: [{ name: 'Topázio Solar (Magic Find)', qty: 1 }, { essences: 6, gold: 180 }],
-    desc: 'Arma única do Rastreador. Disparo mecânico de alta precisão.' },
-  { id: 'wp_noctivago', classAffinity: 'Noctívago', slot: 'mainHand', name: 'Alabarda Carmim', rarity: 'epico', imageId: 'wp_noctivago',
-    stats: { strength: 10, vitality: 8, crBonus: 140 },
-    materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 1 }, { essences: 10, gold: 320 }],
-    desc: 'Arma única do Noctívago. Haste hemática com vitalidade.' },
-  { id: 'wp_inquisitor', classAffinity: 'Inquisidor', slot: 'mainHand', name: 'Mangual do Dogma', rarity: 'epico', imageId: 'wp_inquisitor',
-    stats: { strength: 11, vitality: 9, crBonus: 140 },
-    materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 1 }, { essences: 10, gold: 320 }],
-    desc: 'Arma única do Inquisidor. Esmaece defesas pesadas.' },
-  { id: 'wp_grove', classAffinity: 'Guardião da Mata', slot: 'mainHand', name: 'Cajado da Raiz Antiga', rarity: 'raro', imageId: 'wp_grove',
-    stats: { vitality: 8, intelligence: 7, crBonus: 95 },
-    materials: [{ name: 'Esmeralda Lapidada (Destreza)', qty: 1 }, { essences: 6, gold: 180 }],
-    desc: 'Arma única do Guardião da Mata. Ressonância selvagem.' },
-  { id: 'wp_aether', classAffinity: 'Mago do Éter', slot: 'mainHand', name: 'Orbe da Tempestade Etérea', rarity: 'epico', imageId: 'wp_aether',
-    stats: { intelligence: 15, magicFind: 2, crBonus: 145 },
-    materials: [{ name: 'Topázio Solar (Magic Find)', qty: 1 }, { essences: 10, gold: 320 }],
-    desc: 'Arma única do Mago do Éter. Núcleo elemental instável.' },
-  { id: 'wp_ash', classAffinity: 'Cavaleiro de Cinzas', slot: 'mainHand', name: 'Espada de Brasa Viva', rarity: 'raro', imageId: 'wp_ash',
-    stats: { strength: 9, vitality: 6, crBonus: 95 },
-    materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 1 }, { essences: 6, gold: 180 }],
-    desc: 'Arma única do Cavaleiro de Cinzas. Aço temperado em brasa.' },
-  { id: 'wp_shadow', classAffinity: 'Caçadora das Sombras', slot: 'mainHand', name: 'Adagas da Penumbra', rarity: 'raro', imageId: 'wp_shadow',
-    stats: { dexterity: 10, goldFind: 2, crBonus: 95 },
-    materials: [{ name: 'Esmeralda Lapidada (Destreza)', qty: 1 }, { essences: 6, gold: 180 }],
-    desc: 'Arma única da Caçadora das Sombras. Velocidade e saque.' },
-  { id: 'wp_basalt', classAffinity: 'Peregrino de Basalto', slot: 'mainHand', name: 'Manoplas de Obsidiana', rarity: 'raro', imageId: 'wp_basalt',
-    stats: { strength: 8, dexterity: 7, crBonus: 95 },
-    materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 1 }, { essences: 6, gold: 180 }],
-    desc: 'Arma única do Peregrino de Basalto. Impacto sísmico.' },
-  { id: 'wp_totem', classAffinity: 'Guardião do Totem', slot: 'mainHand', name: 'Glaive do Jaguar Ancestral', rarity: 'epico', imageId: 'wp_totem',
-    stats: { strength: 10, intelligence: 8, crBonus: 140 },
-    materials: [{ name: 'Topázio Solar (Magic Find)', qty: 1 }, { essences: 10, gold: 320 }],
-    desc: 'Arma única do Guardião do Totem. Haste espiritual de 2 mãos.' },
-  { id: 'wp_ossuary', classAffinity: 'Ossário', slot: 'mainHand', name: 'Foice de Marfim', rarity: 'epico', imageId: 'wp_ossuary',
-    stats: { intelligence: 13, vitality: 6, crBonus: 140 },
-    materials: [{ name: 'Esmeralda Lapidada (Destreza)', qty: 1 }, { essences: 10, gold: 320 }],
-    desc: 'Arma única do Ossário. Ceifa restos e fortalece falanges.' },
-  { id: 'wp_sacred', classAffinity: 'Guardião Sagrado', slot: 'mainHand', name: 'Cetro da Alvorada', rarity: 'raro', imageId: 'wp_sacred',
-    stats: { vitality: 9, intelligence: 6, crBonus: 95 },
-    materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 1 }, { essences: 6, gold: 180 }],
-    desc: 'Arma única do Guardião Sagrado. Luz protetora.' },
-  { id: 'wp_lightning', classAffinity: 'Ceifador de Raios', slot: 'mainHand', name: 'Lâminas Gêmeas do Trovão', rarity: 'epico', imageId: 'wp_lightning',
-    stats: { dexterity: 14, strength: 5, crBonus: 145 },
-    materials: [{ name: 'Esmeralda Lapidada (Destreza)', qty: 2 }, { essences: 10, gold: 320 }],
-    desc: 'Arma única do Ceifador de Raios. Cortes elétricos.' },
-  { id: 'wp_vodou', classAffinity: 'Voduísta', slot: 'mainHand', name: 'Adaga Ritual do Pântano', rarity: 'raro', imageId: 'wp_vodou',
-    stats: { intelligence: 9, magicFind: 3, crBonus: 95 },
-    materials: [{ name: 'Topázio Solar (Magic Find)', qty: 1 }, { essences: 6, gold: 180 }],
-    desc: 'Arma única do Voduísta. Glifos de peçonha e maldição.' },
-  { id: 'eq_chest_aegis', classAffinity: 'Todas', slot: 'chest', name: 'Peitoral do Sanctum', rarity: 'raro', imageId: 'eq_chest',
-    stats: { vitality: 10, strength: 4, crBonus: 80 },
-    materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 1 }, { essences: 5, gold: 160 }],
-    desc: 'Equipamento de torso com encaixes para runas.' },
-  { id: 'eq_helm_crown', classAffinity: 'Todas', slot: 'head', name: 'Elmo da Vigília', rarity: 'magico', imageId: 'eq_helm',
-    stats: { vitality: 6, intelligence: 4, crBonus: 55 },
-    materials: [{ essences: 3, gold: 100 }],
-    desc: 'Equipamento de cabeça com encaixes para runas.' },
-  { id: 'jw_ring_sol', classAffinity: 'Todas', slot: 'ring1', name: 'Anel do Sol Nascente', rarity: 'epico', imageId: 'jw_ring',
-    stats: { goldFind: 4, magicFind: 4, crBonus: 110 },
-    materials: [{ name: 'Selo Dourado (Gold Find)', qty: 1 }, { essences: 8, gold: 260 }],
-    desc: 'Joia que amplia fortuna, raridade e aceita runas.' },
-  { id: 'jw_amulet_abyss', classAffinity: 'Todas', slot: 'neck', name: 'Amuleto da Relíquia Antiga', rarity: 'lendario', imageId: 'jw_amulet',
-    stats: { strength: 8, dexterity: 8, intelligence: 8, vitality: 8, crBonus: 190 },
-    materials: [{ name: 'Topázio Solar (Magic Find)', qty: 1 }, { name: 'Selo Dourado (Gold Find)', qty: 1 }, { essences: 14, gold: 500 }],
-    desc: 'Joia lendária de alta ressonância e encaixes para runas.' }
+  { id: 'wp_valkyrie', classAffinity: 'Valquíria', slot: 'mainHand', name: 'Lança dos Ventos Alísios', rarity: 'raro', imageId: 'wp_valkyrie', stats: { strength: 8, dexterity: 6, crBonus: 95 }, materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 1 }, { essences: 6, gold: 180 }], desc: 'Arma única da Valquíria. Estocadas velozes e arremessos precisos.' },
+  { id: 'wp_rune', classAffinity: 'Arquiteto de Runas', slot: 'mainHand', name: 'Cajado do Vetor Arcano', rarity: 'raro', imageId: 'wp_rune', stats: { intelligence: 10, vitality: 4, crBonus: 95 }, materials: [{ name: 'Esmeralda Lapidada (Destreza)', qty: 1 }, { essences: 6, gold: 180 }], desc: 'Arma única do Arquiteto de Runas. Amplifica selos e mana.' },
+  { id: 'wp_shinobi', classAffinity: 'Lâmina Oculta', slot: 'mainHand', name: 'Katar da Penumbra', rarity: 'raro', imageId: 'wp_shinobi', stats: { dexterity: 10, strength: 5, crBonus: 100 }, materials: [{ name: 'Esmeralda Lapidada (Destreza)', qty: 1 }, { essences: 6, gold: 180 }], desc: 'Arma única da Lâmina Oculta. Golpes críticos e furtivos.' },
+  { id: 'wp_blood', classAffinity: 'Saqueador de Sangue', slot: 'mainHand', name: 'Machado do Êxtase Rubro', rarity: 'epico', imageId: 'wp_blood', stats: { strength: 14, vitality: 6, crBonus: 140 }, materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 2 }, { essences: 10, gold: 320 }], desc: 'Arma única do Saqueador de Sangue. Gume pesado de alto impacto.' },
+  { id: 'wp_tracker', classAffinity: 'Rastreador', slot: 'mainHand', name: 'Besta de Engrenagens', rarity: 'raro', imageId: 'wp_tracker', stats: { dexterity: 9, intelligence: 4, crBonus: 95 }, materials: [{ name: 'Topázio Solar (Magic Find)', qty: 1 }, { essences: 6, gold: 180 }], desc: 'Arma única do Rastreador. Disparo mecânico de alta precisão.' },
+  { id: 'wp_noctivago', classAffinity: 'Noctívago', slot: 'mainHand', name: 'Alabarda Carmim', rarity: 'epico', imageId: 'wp_noctivago', stats: { strength: 10, vitality: 8, crBonus: 140 }, materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 1 }, { essences: 10, gold: 320 }], desc: 'Arma única do Noctívago. Haste hemática com vitalidade.' },
+  { id: 'wp_inquisitor', classAffinity: 'Inquisidor', slot: 'mainHand', name: 'Mangual do Dogma', rarity: 'epico', imageId: 'wp_inquisitor', stats: { strength: 11, vitality: 9, crBonus: 140 }, materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 1 }, { essences: 10, gold: 320 }], desc: 'Arma única do Inquisidor. Esmaece defesas pesadas.' },
+  { id: 'wp_grove', classAffinity: 'Guardião da Mata', slot: 'mainHand', name: 'Cajado da Raiz Antiga', rarity: 'raro', imageId: 'wp_grove', stats: { vitality: 8, intelligence: 7, crBonus: 95 }, materials: [{ name: 'Esmeralda Lapidada (Destreza)', qty: 1 }, { essences: 6, gold: 180 }], desc: 'Arma única do Guardião da Mata. Ressonância selvagem.' },
+  { id: 'wp_aether', classAffinity: 'Mago do Éter', slot: 'mainHand', name: 'Orbe da Tempestade Etérea', rarity: 'epico', imageId: 'wp_aether', stats: { intelligence: 15, magicFind: 2, crBonus: 145 }, materials: [{ name: 'Topázio Solar (Magic Find)', qty: 1 }, { essences: 10, gold: 320 }], desc: 'Arma única do Mago do Éter. Núcleo elemental instável.' },
+  { id: 'wp_ash', classAffinity: 'Cavaleiro de Cinzas', slot: 'mainHand', name: 'Espada de Brasa Viva', rarity: 'raro', imageId: 'wp_ash', stats: { strength: 9, vitality: 6, crBonus: 95 }, materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 1 }, { essences: 6, gold: 180 }], desc: 'Arma única do Cavaleiro de Cinzas. Aço temperado em brasa.' },
+  { id: 'wp_shadow', classAffinity: 'Caçadora das Sombras', slot: 'mainHand', name: 'Adagas da Penumbra', rarity: 'raro', imageId: 'wp_shadow', stats: { dexterity: 10, goldFind: 2, crBonus: 95 }, materials: [{ name: 'Esmeralda Lapidada (Destreza)', qty: 1 }, { essences: 6, gold: 180 }], desc: 'Arma única da Caçadora das Sombras. Velocidade e saque.' },
+  { id: 'wp_basalt', classAffinity: 'Peregrino de Basalto', slot: 'mainHand', name: 'Manoplas de Obsidiana', rarity: 'raro', imageId: 'wp_basalt', stats: { strength: 8, dexterity: 7, crBonus: 95 }, materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 1 }, { essences: 6, gold: 180 }], desc: 'Arma única do Peregrino de Basalto. Impacto sísmico.' },
+  { id: 'wp_totem', classAffinity: 'Guardião do Totem', slot: 'mainHand', name: 'Glaive do Jaguar Ancestral', rarity: 'epico', imageId: 'wp_totem', stats: { strength: 10, intelligence: 8, crBonus: 140 }, materials: [{ name: 'Topázio Solar (Magic Find)', qty: 1 }, { essences: 10, gold: 320 }], desc: 'Arma única do Guardião do Totem. Haste espiritual de 2 mãos.' },
+  { id: 'wp_ossuary', classAffinity: 'Ossário', slot: 'mainHand', name: 'Foice de Marfim', rarity: 'epico', imageId: 'wp_ossuary', stats: { intelligence: 13, vitality: 6, crBonus: 140 }, materials: [{ name: 'Esmeralda Lapidada (Destreza)', qty: 1 }, { essences: 10, gold: 320 }], desc: 'Arma única do Ossário. Ceifa restos e fortalece falanges.' },
+  { id: 'wp_sacred', classAffinity: 'Guardião Sagrado', slot: 'mainHand', name: 'Cetro da Alvorada', rarity: 'raro', imageId: 'wp_sacred', stats: { vitality: 9, intelligence: 6, crBonus: 95 }, materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 1 }, { essences: 6, gold: 180 }], desc: 'Arma única do Guardião Sagrado. Luz protetora.' },
+  { id: 'wp_lightning', classAffinity: 'Ceifador de Raios', slot: 'mainHand', name: 'Lâminas Gêmeas do Trovão', rarity: 'epico', imageId: 'wp_lightning', stats: { dexterity: 14, strength: 5, crBonus: 145 }, materials: [{ name: 'Esmeralda Lapidada (Destreza)', qty: 2 }, { essences: 10, gold: 320 }], desc: 'Arma única do Ceifador de Raios. Cortes elétricos.' },
+  { id: 'wp_vodou', classAffinity: 'Voduísta', slot: 'mainHand', name: 'Adaga Ritual do Pântano', rarity: 'raro', imageId: 'wp_vodou', stats: { intelligence: 9, magicFind: 3, crBonus: 95 }, materials: [{ name: 'Topázio Solar (Magic Find)', qty: 1 }, { essences: 6, gold: 180 }], desc: 'Arma única do Voduísta. Glifos de peçonha e maldição.' },
+  { id: 'eq_chest_aegis', classAffinity: 'Todas', slot: 'chest', name: 'Peitoral do Sanctum', rarity: 'raro', imageId: 'eq_chest', stats: { vitality: 10, strength: 4, crBonus: 80 }, materials: [{ name: 'Rubi Bruto (Força/CR)', qty: 1 }, { essences: 5, gold: 160 }], desc: 'Equipamento de torso com encaixes para runas.' },
+  { id: 'eq_helm_crown', classAffinity: 'Todas', slot: 'head', name: 'Elmo da Vigília', rarity: 'magico', imageId: 'eq_helm', stats: { vitality: 6, intelligence: 4, crBonus: 55 }, materials: [{ essences: 3, gold: 100 }], desc: 'Equipamento de cabeça com encaixes para runas.' },
+  { id: 'jw_ring_sol', classAffinity: 'Todas', slot: 'ring1', name: 'Anel do Sol Nascente', rarity: 'epico', imageId: 'jw_ring', stats: { goldFind: 4, magicFind: 4, crBonus: 110 }, materials: [{ name: 'Selo Dourado (Gold Find)', qty: 1 }, { essences: 8, gold: 260 }], desc: 'Joia que amplia fortuna, raridade e aceita runas.' },
+  { id: 'jw_amulet_abyss', classAffinity: 'Todas', slot: 'neck', name: 'Amuleto da Relíquia Antiga', rarity: 'lendario', imageId: 'jw_amulet', stats: { strength: 8, dexterity: 8, intelligence: 8, vitality: 8, crBonus: 190 }, materials: [{ name: 'Topázio Solar (Magic Find)', qty: 1 }, { name: 'Selo Dourado (Gold Find)', qty: 1 }, { essences: 14, gold: 500 }], desc: 'Joia lendária de alta ressonância e encaixes para runas.' }
 ];
 
 const TOMOS = [
-  { id: 'tomo_1', index: 1, title: 'O Despertar da Cinza', biome: 'Terras de Bruma', miniBoss: { id: 'mb_1', name: 'O Coveiro da Vigília' }, boss: { id: 'boss_1', name: 'O Carnífice da Bruma' },
-    areas: [
-      { id: 'f1', name: 'Bruma - Estrada 01', minLevel: 1, mob: 'Supurante Profanado' }, { id: 'f2', name: 'Bruma - Vala 02', minLevel: 3, mob: 'Exumados' },
-      { id: 'f3', name: 'Bruma - Patíbulo 03', minLevel: 5, mob: 'Profanados' }, { id: 'f4', name: 'Bruma - Ossário 04', minLevel: 7, mob: 'Amálgama de Ossos' },
-      { id: 'f5', name: 'Bruma - Muralha 05', minLevel: 9, mob: 'Arqueiro Cadavérico' }, { id: 'f6', name: 'Bruma - Matadouro 06', minLevel: 11, mob: 'Arauto do Terror' },
-      { id: 'f7', name: 'Bruma - Capela 07', minLevel: 13, mob: 'Fanático Profano' }
-    ]
-  },
-  { id: 'tomo_2', index: 2, title: 'O Sol que Sangra', biome: 'Dunas do Sol Morto', miniBoss: { id: 'mb_2', name: 'Sumo-Sacerdote das Dunas' }, boss: { id: 'boss_2', name: 'Faraó da Cinza Ardente' },
-    areas: [
-      { id: 'f8', name: 'Dunas - Cripta 08', minLevel: 15, mob: 'Enfaixado de Cinza' }, { id: 'f9', name: 'Dunas - Escaravelho 09', minLevel: 17, mob: 'Escaravelho de Brasa' },
-      { id: 'f10', name: 'Dunas - Colmeia 10', minLevel: 19, mob: 'Enxame de Ferrão Rubro' }, { id: 'f11', name: 'Dunas - Toca 11', minLevel: 21, mob: 'Víbora das Dunas' },
-      { id: 'f12', name: 'Dunas - Rota 12', minLevel: 23, mob: 'Flagelante Ressequido' }, { id: 'f13', name: 'Dunas - Oásis 13', minLevel: 25, mob: 'Fera de Areia e Osso' },
-      { id: 'f14', name: 'Dunas - Altar 14', minLevel: 28, mob: 'Oficiante Carmesim' }
-    ]
-  },
-  { id: 'tomo_3', index: 3, title: 'A Peste das Águas', biome: 'Brejo dos Corvos', miniBoss: { id: 'mb_3', name: 'Draga do Brejo' }, boss: { id: 'boss_3', name: 'Rei do Lodo Negro' },
-    areas: [
-      { id: 'f15', name: 'Brejo - Mangue 15', minLevel: 31, mob: 'Açoitado do Mangue' }, { id: 'f16', name: 'Brejo - Caldeirão 16', minLevel: 34, mob: 'Feiticeiro da Ferrugem' },
-      { id: 'f17', name: 'Brejo - Galhos 17', minLevel: 36, mob: 'Saltador da Peste' }, { id: 'f18', name: 'Brejo - Nuvem 18', minLevel: 42, mob: 'Nuvem de Podridão' },
-      { id: 'f19', name: 'Brejo - Canal 19', minLevel: 48, mob: 'Ventre de Lodo' }, { id: 'f20', name: 'Brejo - Poço 20', minLevel: 54, mob: 'Inchado do Brejo' },
-      { id: 'a1_c', name: 'Brejo - Santuário 21', minLevel: 60, mob: 'Prelado da Água Negra' }
-    ]
-  },
-  { id: 'tomo_4', index: 4, title: 'O Frio da Heresia', biome: 'Picos de Basalto', miniBoss: { id: 'mb_4', name: 'Sentinela do Zero Absoluto' }, boss: { id: 'boss_4', name: 'Arconte do Inverno' },
-    areas: [
-      { id: 'a2_c', name: 'Basalto - Marcha 22', minLevel: 66, mob: 'Penitente de Ferro' }, { id: 'a3_c', name: 'Basalto - Cume 23', minLevel: 72, mob: 'Caçador da Geada' },
-      { id: 'a4_c', name: 'Basalto - Geleira 24', minLevel: 78, mob: 'Colosso de Geada' }, { id: 'a5_c', name: 'Basalto - Pórtico 25', minLevel: 84, mob: 'Vigia de Pedra Morta' },
-      { id: 'a1_n', name: 'Basalto - Claustro 26', minLevel: 90, mob: 'Lamento Congelado' }, { id: 'a2_n', name: 'Basalto - Abadia 27', minLevel: 96, mob: 'Excomungado de Aço' }
-    ]
-  },
-  { id: 'tomo_5', index: 5, title: 'A Última Blasfêmia', biome: 'O Trono das Cinzas', miniBoss: { id: 'mb_5', name: 'Confessor da Chama Negra' }, boss: { id: 'boss_5', name: 'O Flagelo Supremo' },
-    areas: [
-      { id: 'a3_n', name: 'Cinzas - Pátio 28', minLevel: 102, mob: 'Sabujo Infernal' }, { id: 'a4_n', name: 'Cinzas - Falange 29', minLevel: 108, mob: 'Sentinela da Blasfêmia' },
-      { id: 'a5_n', name: 'Cinzas - Fenda 30', minLevel: 115, mob: 'Arcano da Fissura' }, { id: 'r1', name: 'Cinzas - Cepo 31', minLevel: 122, mob: 'Verdugo da Coroa' },
-      { id: 'r2', name: 'Cinzas - Coro 32', minLevel: 130, mob: 'Sacerdotisa do Suplício' }, { id: 'r7', name: 'Cinzas - Trono 33', minLevel: 140, mob: 'Arauto do Trono de Cinza' }
-    ]
-  }
+  { id: 'tomo_1', index: 1, title: 'O Despertar da Cinza', biome: 'Terras de Bruma', miniBoss: { id: 'mb_1', name: 'O Coveiro da Vigília' }, boss: { id: 'boss_1', name: 'O Carnífice da Bruma' }, areas: [{ id: 'f1', name: 'Bruma - Estrada 01', minLevel: 1, mob: 'Supurante Profanado' }, { id: 'f2', name: 'Bruma - Vala 02', minLevel: 3, mob: 'Exumados' }, { id: 'f3', name: 'Bruma - Patíbulo 03', minLevel: 5, mob: 'Profanados' }, { id: 'f4', name: 'Bruma - Ossário 04', minLevel: 7, mob: 'Amálgama de Ossos' }, { id: 'f5', name: 'Bruma - Muralha 05', minLevel: 9, mob: 'Arqueiro Cadavérico' }, { id: 'f6', name: 'Bruma - Matadouro 06', minLevel: 11, mob: 'Arauto do Terror' }, { id: 'f7', name: 'Bruma - Capela 07', minLevel: 13, mob: 'Fanático Profano' }] },
+  { id: 'tomo_2', index: 2, title: 'O Sol que Sangra', biome: 'Dunas do Sol Morto', miniBoss: { id: 'mb_2', name: 'Sumo-Sacerdote das Dunas' }, boss: { id: 'boss_2', name: 'Faraó da Cinza Ardente' }, areas: [{ id: 'f8', name: 'Dunas - Cripta 08', minLevel: 15, mob: 'Enfaixado de Cinza' }, { id: 'f9', name: 'Dunas - Escaravelho 09', minLevel: 17, mob: 'Escaravelho de Brasa' }, { id: 'f10', name: 'Dunas - Colmeia 10', minLevel: 19, mob: 'Enxame de Ferrão Rubro' }, { id: 'f11', name: 'Dunas - Toca 11', minLevel: 21, mob: 'Víbora das Dunas' }, { id: 'f12', name: 'Dunas - Rota 12', minLevel: 23, mob: 'Flagelante Ressequido' }, { id: 'f13', name: 'Dunas - Oásis 13', minLevel: 25, mob: 'Fera de Areia e Osso' }, { id: 'f14', name: 'Dunas - Altar 14', minLevel: 28, mob: 'Oficiante Carmesim' }] },
+  { id: 'tomo_3', index: 3, title: 'A Peste das Águas', biome: 'Brejo dos Corvos', miniBoss: { id: 'mb_3', name: 'Draga do Brejo' }, boss: { id: 'boss_3', name: 'Rei do Lodo Negro' }, areas: [{ id: 'f15', name: 'Brejo - Mangue 15', minLevel: 31, mob: 'Açoitado do Mangue' }, { id: 'f16', name: 'Brejo - Caldeirão 16', minLevel: 34, mob: 'Feiticeiro da Ferrugem' }, { id: 'f17', name: 'Brejo - Galhos 17', minLevel: 36, mob: 'Saltador da Peste' }, { id: 'f18', name: 'Brejo - Nuvem 18', minLevel: 42, mob: 'Nuvem de Podridão' }, { id: 'f19', name: 'Brejo - Canal 19', minLevel: 48, mob: 'Ventre de Lodo' }, { id: 'f20', name: 'Brejo - Poço 20', minLevel: 54, mob: 'Inchado do Brejo' }, { id: 'a1_c', name: 'Brejo - Santuário 21', minLevel: 60, mob: 'Prelado da Água Negra' }] },
+  { id: 'tomo_4', index: 4, title: 'O Frio da Heresia', biome: 'Picos de Basalto', miniBoss: { id: 'mb_4', name: 'Sentinela do Zero Absoluto' }, boss: { id: 'boss_4', name: 'Arconte do Inverno' }, areas: [{ id: 'a2_c', name: 'Basalto - Marcha 22', minLevel: 66, mob: 'Penitente de Ferro' }, { id: 'a3_c', name: 'Basalto - Cume 23', minLevel: 72, mob: 'Caçador da Geada' }, { id: 'a4_c', name: 'Basalto - Geleira 24', minLevel: 78, mob: 'Colosso de Geada' }, { id: 'a5_c', name: 'Basalto - Pórtico 25', minLevel: 84, mob: 'Vigia de Pedra Morta' }, { id: 'a1_n', name: 'Basalto - Claustro 26', minLevel: 90, mob: 'Lamento Congelado' }, { id: 'a2_n', name: 'Basalto - Abadia 27', minLevel: 96, mob: 'Excomungado de Aço' }] },
+  { id: 'tomo_5', index: 5, title: 'A Última Blasfêmia', biome: 'O Trono das Cinzas', miniBoss: { id: 'mb_5', name: 'Confessor da Chama Negra' }, boss: { id: 'boss_5', name: 'O Flagelo Supremo' }, areas: [{ id: 'a3_n', name: 'Cinzas - Pátio 28', minLevel: 102, mob: 'Sabujo Infernal' }, { id: 'a4_n', name: 'Cinzas - Falange 29', minLevel: 108, mob: 'Sentinela da Blasfêmia' }, { id: 'a5_n', name: 'Cinzas - Fenda 30', minLevel: 115, mob: 'Arcano da Fissura' }, { id: 'r1', name: 'Cinzas - Cepo 31', minLevel: 122, mob: 'Verdugo da Coroa' }, { id: 'r2', name: 'Cinzas - Coro 32', minLevel: 130, mob: 'Sacerdotisa do Suplício' }, { id: 'r7', name: 'Cinzas - Trono 33', minLevel: 140, mob: 'Arauto do Trono de Cinza' }] }
 ];
 
 const AREAS = TOMOS.flatMap((t) => t.areas.map((a) => ({ ...a, tomoId: t.id, tomoIndex: t.index, tomoTitle: t.title, biome: t.biome, miniBoss: t.miniBoss, boss: t.boss })));
 const AREA_INDEX = Object.fromEntries(AREAS.map((a, i) => [a.id, i]));
 const AREA_DROP_TABLES = Object.fromEntries(AREAS.map((area, idx) => {
   const tier = idx + 1;
-  return [area.id, {
-    mob: area.mob, recommendedCR: Math.round(80 + tier * 55),
-    goldChance: Math.min(0.92, 0.55 + tier * 0.008), goldMin: 8 + tier * 5, goldMax: 18 + tier * 11,
-    essenceChance: Math.min(0.65, 0.12 + tier * 0.012), essenceMin: 1, essenceMax: 1 + Math.floor(tier / 8),
-    itemChance: Math.min(0.42, 0.10 + tier * 0.008),
-    itemPool: [`Relíquia de ${area.mob}`, `Amuleto de ${area.biome}`, `Troféu (${area.mob})`, `Runa de ${area.id.toUpperCase()}`]
-  }];
+  return [area.id, { mob: area.mob, recommendedCR: Math.round(80 + tier * 55), goldChance: Math.min(0.92, 0.55 + tier * 0.008), goldMin: 8 + tier * 5, goldMax: 18 + tier * 11, essenceChance: Math.min(0.65, 0.12 + tier * 0.012), essenceMin: 1, essenceMax: 1 + Math.floor(tier / 8), itemChance: Math.min(0.42, 0.10 + tier * 0.008), itemPool: [`Relíquia de ${area.mob}`, `Amuleto de ${area.biome}`, `Troféu (${area.mob})`, `Runa de ${area.id.toUpperCase()}`] }];
 }));
 AREA_DROP_TABLES.hesperia_city = { mob: CITY_HUB.mob, recommendedCR: 0, goldChance: 0, goldMin: 0, goldMax: 0, essenceChance: 0, essenceMin: 0, essenceMax: 0, itemChance: 0, itemPool: [] };
 
+function rollDice(sides = 100) { return crypto.randomInt(1, sides + 1); }
 function getTomeBossRequirement(tomeIndex) { return Math.max(1, Number(tomeIndex || 1)) * 5; }
 function normalizeBossKills(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
@@ -363,19 +278,11 @@ function normalizeBossKills(raw) {
 function isTomeUnlockedForPlayer(tomeIndex, bossKillsByTome) {
   const idx = Number(tomeIndex || 1);
   if (idx <= 1) return true;
-  const prevKills = Number(bossKillsByTome[String(idx - 1)] || 0);
-  return prevKills >= getTomeBossRequirement(idx - 1);
+  return Number(bossKillsByTome[String(idx - 1)] || 0) >= getTomeBossRequirement(idx - 1);
 }
 function normalizeBonusStats(raw) {
   const b = raw && typeof raw === 'object' ? raw : {};
-  return {
-    strength: Math.max(0, Number(b.strength) || 0),
-    dexterity: Math.max(0, Number(b.dexterity) || 0),
-    intelligence: Math.max(0, Number(b.intelligence) || 0),
-    vitality: Math.max(0, Number(b.vitality) || 0),
-    goldFind: Math.max(0, Number(b.goldFind) || 0),
-    magicFind: Math.max(0, Number(b.magicFind) || 0)
-  };
+  return { strength: Math.max(0, Number(b.strength) || 0), dexterity: Math.max(0, Number(b.dexterity) || 0), intelligence: Math.max(0, Number(b.intelligence) || 0), vitality: Math.max(0, Number(b.vitality) || 0), goldFind: Math.max(0, Number(b.goldFind) || 0), magicFind: Math.max(0, Number(b.magicFind) || 0) };
 }
 function computeCombatRating(char) {
   const lv = Number(char.level) || 1;
@@ -384,8 +291,9 @@ function computeCombatRating(char) {
   const paragon = Number(char.paragon_points) || 0;
   const gear = Object.values(char.appearance?.equipped_gear || {}).filter(Boolean);
   const gearCr = gear.reduce((s, it) => {
+    const upg = Number(it.upgradeLevel) || 0;
     const runeCr = (it.runes || []).reduce((rs, r) => rs + (Number(r.bonus?.crBonus) || 0), 0);
-    return s + (Number(it.stats?.crBonus) || 0) + runeCr;
+    return s + (Number(it.stats?.crBonus) || 0) + upg * 22 + runeCr;
   }, 0);
   return Math.round((lv * 22 + (b.strength + b.dexterity + b.intelligence + b.vitality) * 14 + paragon * 25 + gearCr) * (1 + resonance * 0.03));
 }
@@ -416,24 +324,16 @@ function normalizeInventory(raw) {
     const rarity = RARITY_ORDER.includes(item.rarity) ? item.rarity : 'comum';
     const rIdx = RARITY_ORDER.indexOf(rarity);
     return {
-      id: item.id || crypto.randomUUID(),
-      kind,
-      slot: item.slot || null,
-      classAffinity: item.classAffinity || null,
-      imageId: item.imageId || (isRune ? 'rune_drop' : 'item_drop'),
-      potionType: isHpPotion ? 'hp' : isMpPotion ? 'mp' : null,
-      healPct: Number(item.healPct) || 0,
-      manaPct: Number(item.manaPct) || 0,
+      id: item.id || crypto.randomUUID(), kind, slot: item.slot || null, classAffinity: item.classAffinity || null,
+      imageId: item.imageId || (isRune ? 'rune_drop' : 'item_drop'), potionType: isHpPotion ? 'hp' : isMpPotion ? 'mp' : null,
+      healPct: Number(item.healPct) || 0, manaPct: Number(item.manaPct) || 0,
       stats: item.stats && typeof item.stats === 'object' ? item.stats : null,
+      upgradeLevel: kind === 'equipment' ? Math.max(0, Math.min(12, Number(item.upgradeLevel) || 0)) : 0,
       runeBonus: isRune ? (item.runeBonus || { crBonus: (rIdx + 1) * 25, strength: rIdx >= 2 ? 2 : 1 }) : null,
       maxSockets: kind === 'equipment' ? (Number(item.maxSockets) || 2) : 0,
       runes: Array.isArray(item.runes) ? item.runes.slice(0, 3) : [],
-      desc: item.desc || null,
-      areaId: item.areaId || 'f1',
-      mob: item.mob || 'Desconhecido',
-      name: item.name || 'Item',
-      rarity,
-      difficulty: item.difficulty || 'normal',
+      desc: item.desc || null, areaId: item.areaId || 'f1', mob: item.mob || 'Desconhecido', name: item.name || 'Item',
+      rarity, difficulty: item.difficulty || 'normal',
       value: Number.isFinite(Number(item.value)) && Number(item.value) > 0 ? Number(item.value) : computeItemSellValue(rarity, item.areaId || 'f1', item.difficulty || 'normal'),
       obtainedAt: item.obtainedAt || null
     };
@@ -449,17 +349,11 @@ function normalizeCharacter(row) {
   const bossKillsByTome = normalizeBossKills(row.appearance?.boss_kills_by_tome);
   const equippedGear = row.appearance?.equipped_gear && typeof row.appearance.equipped_gear === 'object' ? row.appearance.equipped_gear : {};
   return {
-    ...row,
-    inventory,
-    equipped_gear: equippedGear,
+    ...row, inventory, equipped_gear: equippedGear,
     hp_potion_count: inventory.filter((i) => i.kind === 'potion_hp').length,
     mp_potion_count: inventory.filter((i) => i.kind === 'potion_mp').length,
     rune_count: inventory.filter((i) => i.kind === 'rune').length,
-    boss_kills_by_tome: bossKillsByTome,
-    bonus_stats: bonusStats,
-    resonance,
-    paragon_points: paragonPoints,
-    prestige_count: prestigeCount,
+    boss_kills_by_tome: bossKillsByTome, bonus_stats: bonusStats, resonance, paragon_points: paragonPoints, prestige_count: prestigeCount,
     combat_rating: computeCombatRating({ ...row, bonus_stats: bonusStats, resonance, paragon_points: paragonPoints }),
     gold_find_pct: Math.round(bonusStats.goldFind * 5 + resonance * 4),
     magic_find_pct: Math.round(bonusStats.magicFind * 5 + resonance * 3)
@@ -488,14 +382,7 @@ function rollMobDrops(areaId, diffKey, seconds, opts = {}) {
       const name = table.itemPool[randomInt(0, table.itemPool.length - 1)];
       const isRune = /runa/i.test(name);
       const rIdx = RARITY_ORDER.indexOf(rarity);
-      items.push({
-        id: crypto.randomUUID(),
-        kind: isRune ? 'rune' : 'item',
-        imageId: isRune ? 'rune_drop' : 'item_drop',
-        runeBonus: isRune ? { crBonus: (rIdx + 1) * 25, strength: rIdx >= 2 ? 2 : 1 } : null,
-        areaId, mob: table.mob, name, rarity, difficulty: diffKey,
-        value: computeItemSellValue(rarity, areaId, diffKey), obtainedAt: nowIso
-      });
+      items.push({ id: crypto.randomUUID(), kind: isRune ? 'rune' : 'item', imageId: isRune ? 'rune_drop' : 'item_drop', runeBonus: isRune ? { crBonus: (rIdx + 1) * 25, strength: rIdx >= 2 ? 2 : 1 } : null, areaId, mob: table.mob, name, rarity, difficulty: diffKey, value: computeItemSellValue(rarity, areaId, diffKey), obtainedAt: nowIso });
     }
   }
   return { rolls, gold, goldDrops, essences, items, cappedSeconds, crMult };
@@ -506,57 +393,29 @@ function buildItemSvg(imageId) {
   let shapeSvg = `<polygon points="32,8 54,24 46,56 18,56 10,24" fill="#94a3b8" stroke="#f8fafc" stroke-width="2"/>`;
   let fg = '#f0b429';
   let bg = '#1b2030';
-
   if (preset) {
     fg = preset.color;
-    if (preset.shape === 'potion') {
-      shapeSvg = `<rect x="26" y="10" width="12" height="10" rx="2" fill="#cbd5e1"/><circle cx="32" cy="39" r="17" fill="${fg}" stroke="${preset.accent}" stroke-width="3"/><path d="M23,35 Q32,45 41,35" fill="none" stroke="${preset.accent}" stroke-width="2.5"/>`;
-    } else if (preset.shape === 'gem') {
-      shapeSvg = `<polygon points="32,10 52,26 32,56 12,26" fill="${fg}" stroke="${preset.accent}" stroke-width="2.5"/>`;
-    } else if (preset.shape === 'ring') {
-      shapeSvg = `<circle cx="32" cy="36" r="16" fill="none" stroke="${fg}" stroke-width="6"/><polygon points="32,10 39,20 25,20" fill="${preset.accent}"/>`;
-    } else if (preset.shape === 'flask') {
-      shapeSvg = `<path d="M25,12 H39 V22 L50,48 Q52,56 42,56 H22 Q12,56 14,48 L25,22 Z" fill="${fg}" stroke="${preset.accent}" stroke-width="2.5"/>`;
-    }
-  } else if (safe.startsWith('rune_')) {
-    fg = '#38bdf8';
-    shapeSvg = `<polygon points="32,8 52,32 32,56 12,32" fill="#0f172a" stroke="${fg}" stroke-width="3"/><path d="M26,22 H38 L28,42 H38" fill="none" stroke="#fef08a" stroke-width="3"/>`;
-  } else if (safe.startsWith('wp_')) {
-    fg = '#f97316';
-    shapeSvg = `<path d="M14,50 L48,14 L52,18 L18,54 Z" fill="#e2e8f0" stroke="${fg}" stroke-width="2.5"/><path d="M22,36 L34,48" stroke="#f0b429" stroke-width="4"/>`;
-  } else if (safe.startsWith('eq_chest')) {
-    fg = '#60a5fa';
-    shapeSvg = `<path d="M18,16 L26,16 L32,22 L38,16 L46,16 L54,26 L46,32 L46,54 L18,54 L18,32 L10,26 Z" fill="${fg}" stroke="#dbeafe" stroke-width="2"/>`;
-  } else if (safe.startsWith('eq_helm')) {
-    fg = '#94a3b8';
-    shapeSvg = `<path d="M16,42 V28 A16,16 0 0,1 48,28 V42 L38,42 L35,32 H29 L26,42 Z" fill="#cbd5e1" stroke="${fg}" stroke-width="2"/>`;
-  } else if (safe.startsWith('jw_ring')) {
-    fg = '#f0b429';
-    shapeSvg = `<circle cx="32" cy="36" r="15" fill="none" stroke="${fg}" stroke-width="6"/><polygon points="32,12 38,21 26,21" fill="#38bdf8"/>`;
-  } else if (safe.startsWith('jw_amulet')) {
-    fg = '#c084fc';
-    shapeSvg = `<path d="M20,14 Q32,24 44,14" fill="none" stroke="#f0b429" stroke-width="3"/><polygon points="32,24 46,38 32,56 18,38" fill="${fg}" stroke="#fae8ff" stroke-width="2"/>`;
-  }
+    if (preset.shape === 'potion') shapeSvg = `<rect x="26" y="10" width="12" height="10" rx="2" fill="#cbd5e1"/><circle cx="32" cy="39" r="17" fill="${fg}" stroke="${preset.accent}" stroke-width="3"/><path d="M23,35 Q32,45 41,35" fill="none" stroke="${preset.accent}" stroke-width="2.5"/>`;
+    else if (preset.shape === 'gem') shapeSvg = `<polygon points="32,10 52,26 32,56 12,26" fill="${fg}" stroke="${preset.accent}" stroke-width="2.5"/>`;
+    else if (preset.shape === 'ring') shapeSvg = `<circle cx="32" cy="36" r="16" fill="none" stroke="${fg}" stroke-width="6"/><polygon points="32,10 39,20 25,20" fill="${preset.accent}"/>`;
+    else if (preset.shape === 'flask') shapeSvg = `<path d="M25,12 H39 V22 L50,48 Q52,56 42,56 H22 Q12,56 14,48 L25,22 Z" fill="${fg}" stroke="${preset.accent}" stroke-width="2.5"/>`;
+  } else if (safe.startsWith('rune_')) { fg = '#38bdf8'; shapeSvg = `<polygon points="32,8 52,32 32,56 12,32" fill="#0f172a" stroke="${fg}" stroke-width="3"/><path d="M26,22 H38 L28,42 H38" fill="none" stroke="#fef08a" stroke-width="3"/>`; }
+  else if (safe.startsWith('wp_')) { fg = '#f97316'; shapeSvg = `<path d="M14,50 L48,14 L52,18 L18,54 Z" fill="#e2e8f0" stroke="${fg}" stroke-width="2.5"/><path d="M22,36 L34,48" stroke="#f0b429" stroke-width="4"/>`; }
+  else if (safe.startsWith('eq_chest')) { fg = '#60a5fa'; shapeSvg = `<path d="M18,16 L26,16 L32,22 L38,16 L46,16 L54,26 L46,32 L46,54 L18,54 L18,32 L10,26 Z" fill="${fg}" stroke="#dbeafe" stroke-width="2"/>`; }
+  else if (safe.startsWith('eq_helm')) { fg = '#94a3b8'; shapeSvg = `<path d="M16,42 V28 A16,16 0 0,1 48,28 V42 L38,42 L35,32 H29 L26,42 Z" fill="#cbd5e1" stroke="${fg}" stroke-width="2"/>`; }
+  else if (safe.startsWith('jw_ring')) { fg = '#f0b429'; shapeSvg = `<circle cx="32" cy="36" r="15" fill="none" stroke="${fg}" stroke-width="6"/><polygon points="32,12 38,21 26,21" fill="#38bdf8"/>`; }
+  else if (safe.startsWith('jw_amulet')) { fg = '#c084fc'; shapeSvg = `<path d="M20,14 Q32,24 44,14" fill="none" stroke="#f0b429" stroke-width="3"/><polygon points="32,24 46,38 32,56 18,38" fill="${fg}" stroke="#fae8ff" stroke-width="2"/>`; }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><rect width="64" height="64" rx="12" fill="${bg}" stroke="#334155" stroke-width="2"/>${shapeSvg}</svg>`;
 }
 function getRecipeMaterialPlan(recipe, inventory) {
-  const pool = [...inventory];
-  const consumedIds = [];
-  const breakdown = [];
-  let canCraft = true;
+  const pool = [...inventory]; const consumedIds = []; const breakdown = []; let canCraft = true;
   for (const mat of recipe.materials || []) {
     if (mat.name) {
-      const need = Number(mat.qty) || 1;
-      const matched = [];
+      const need = Number(mat.qty) || 1; const matched = [];
       for (let i = 0; i < pool.length && matched.length < need; i++) {
-        if (pool[i] && pool[i].kind === 'item' && pool[i].name === mat.name) {
-          matched.push(pool[i].id);
-          pool[i] = null;
-        }
+        if (pool[i] && pool[i].kind === 'item' && pool[i].name === mat.name) { matched.push(pool[i].id); pool[i] = null; }
       }
-      const ok = matched.length >= need;
-      if (!ok) canCraft = false;
-      consumedIds.push(...matched);
+      const ok = matched.length >= need; if (!ok) canCraft = false; consumedIds.push(...matched);
       breakdown.push({ label: `${mat.name} (${matched.length}/${need})`, ok });
     }
     if (mat.essences) breakdown.push({ label: `${mat.essences} Essências`, ok: null, essences: mat.essences });
@@ -570,8 +429,7 @@ async function requireAuth(req, res, next) {
   if (!token) return res.status(401).json({ error: 'Token ausente.' });
   const { data, error } = await supabaseAdmin.auth.getUser(token);
   if (error || !data?.user) return res.status(401).json({ error: 'Sessão inválida ou expirada.' });
-  req.user = data.user;
-  next();
+  req.user = data.user; next();
 }
 
 app.get('/assets/items/:id.svg', (req, res) => {
@@ -585,6 +443,7 @@ app.get('/api/config', (_req, res) => {
     gameTitle: GAME_TITLE, supabaseUrl: SUPABASE_URL, supabaseAnonKey: SUPABASE_ANON_KEY,
     classes: CLASSES, classCatalog: CLASS_CATALOG, tomos: TOMOS, areas: AREAS, difficulties: DIFFICULTIES,
     cityHub: CITY_HUB, marketCatalog: MARKET_CATALOG, innTiers: INN_TIERS, forgeRecipes: FORGE_RECIPES,
+    upgradeRules: UPGRADE_RULES, runeSocketChance: RUNE_SOCKET_CHANCE,
     dropTables: AREA_DROP_TABLES, raritySellValues: RARITY_SELL_VALUES
   });
 });
@@ -594,7 +453,7 @@ app.get('/api/forge/recipes', requireAuth, async (req, res) => {
   if (error || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   const inv = normalizeInventory(char.inventory);
   const recipes = FORGE_RECIPES.map((r) => ({ ...r, plan: getRecipeMaterialPlan(r, inv) }));
-  res.json({ recipes, innTiers: INN_TIERS });
+  res.json({ recipes, innTiers: INN_TIERS, upgradeRules: UPGRADE_RULES });
 });
 
 app.post('/api/forge/craft', requireAuth, async (req, res) => {
@@ -603,90 +462,90 @@ app.post('/api/forge/craft', requireAuth, async (req, res) => {
   if (!recipe) return res.status(400).json({ error: 'Receita inválida.' });
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
-
   const inv = normalizeInventory(char.inventory);
   const plan = getRecipeMaterialPlan(recipe, inv);
   if (!plan.canCraft) return res.status(400).json({ error: 'Materiais insuficientes na bolsa para esta receita.' });
-
   const essCost = (recipe.materials || []).reduce((s, m) => s + (m.essences || 0), 0);
   const goldCost = (recipe.materials || []).reduce((s, m) => s + (m.gold || 0), 0);
   if ((Number(char.essences) || 0) < essCost) return res.status(400).json({ error: `Essências insuficientes (requer ${essCost}).` });
   if ((Number(char.gold) || 0) < goldCost) return res.status(400).json({ error: `Ouro insuficiente (requer ${goldCost}).` });
-
   const consumedSet = new Set(plan.consumedIds);
-  const craftedItem = {
-    id: crypto.randomUUID(), kind: 'equipment', slot: recipe.slot, classAffinity: recipe.classAffinity,
-    imageId: recipe.imageId, areaId: 'hesperia_city', mob: 'Forja do Ferreiro', name: recipe.name,
-    rarity: recipe.rarity, difficulty: char.difficulty || 'normal', stats: recipe.stats,
-    maxSockets: 2, runes: [], desc: recipe.desc,
-    value: computeItemSellValue(recipe.rarity, 'f1', char.difficulty || 'normal') + goldCost,
-    obtainedAt: new Date().toISOString()
-  };
-
+  const craftedItem = { id: crypto.randomUUID(), kind: 'equipment', slot: recipe.slot, classAffinity: recipe.classAffinity, imageId: recipe.imageId, areaId: 'hesperia_city', mob: 'Forja do Ferreiro', name: recipe.name, rarity: recipe.rarity, difficulty: char.difficulty || 'normal', stats: recipe.stats, upgradeLevel: 0, maxSockets: 2, runes: [], desc: recipe.desc, value: computeItemSellValue(recipe.rarity, 'f1', char.difficulty || 'normal') + goldCost, obtainedAt: new Date().toISOString() };
   const nextInventory = [...inv.filter((it) => !consumedSet.has(it.id)), craftedItem].slice(-250);
-  const { data, error } = await supabaseAdmin.from('characters').update({
-    gold: (Number(char.gold) || 0) - goldCost,
-    essences: (Number(char.essences) || 0) - essCost,
-    inventory: nextInventory
-  }).eq('id', char.id).select('*').single();
+  const { data, error } = await supabaseAdmin.from('characters').update({ gold: (Number(char.gold) || 0) - goldCost, essences: (Number(char.essences) || 0) - essCost, inventory: nextInventory }).eq('id', char.id).select('*').single();
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data), crafted: craftedItem });
 });
 
-app.post('/api/inn/rest', requireAuth, async (req, res) => {
-  const { tierId } = req.body || {};
-  const tier = INN_TIERS.find((t) => t.id === tierId) || INN_TIERS[0];
+app.post('/api/forge/upgrade', requireAuth, async (req, res) => {
+  const { itemId, equippedSlot } = req.body || {};
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
-  const curGold = Number(char.gold) || 0;
-  if (curGold < tier.costGold) return res.status(400).json({ error: `Ouro insuficiente para ${tier.name} (${tier.costGold} ouro).` });
+
+  const inv = normalizeInventory(char.inventory);
+  const appObj = char.appearance && typeof char.appearance === 'object' ? char.appearance : {};
+  const equipped = { ...(appObj.equipped_gear && typeof appObj.equipped_gear === 'object' ? appObj.equipped_gear : {}) };
+
+  let target = null;
+  let invIdx = -1;
+  if (equippedSlot) {
+    target = equipped[equippedSlot] || null;
+  } else {
+    invIdx = inv.findIndex((i) => i.id === itemId);
+    if (invIdx >= 0) target = inv[invIdx];
+  }
+  if (!target || (target.kind !== 'equipment' && !target.slot)) return res.status(404).json({ error: 'Arma, equipamento ou joia não encontrado.' });
+
+  const curLv = Number(target.upgradeLevel) || 0;
+  if (curLv >= 12) return res.status(400).json({ error: 'Item já está no nível máximo (+12).' });
+
+  const nextLv = curLv + 1;
+  const rule = UPGRADE_RULES.find((r) => r.level === nextLv) || UPGRADE_RULES[UPGRADE_RULES.length - 1];
+  const gold = Number(char.gold) || 0;
+  const essences = Number(char.essences) || 0;
+  if (gold < rule.gold) return res.status(400).json({ error: `Ouro insuficiente (requer ${rule.gold}).` });
+  if (essences < rule.essences) return res.status(400).json({ error: `Essências insuficientes (requer ${rule.essences}).` });
+
+  const roll = rollDice(100);
+  const success = roll <= rule.success;
+  let updatedLevel = curLv;
+  let downgradeRoll = null;
+  let downgraded = false;
+  let outcome = 'fail_safe';
+
+  if (success) {
+    updatedLevel = nextLv;
+    outcome = 'success';
+  } else if (curLv <= 7) {
+    updatedLevel = curLv;
+    outcome = 'fail_safe';
+  } else {
+    downgradeRoll = rollDice(100);
+    if (downgradeRoll <= rule.downgrade) {
+      updatedLevel = Math.max(7, curLv - 1);
+      downgraded = updatedLevel < curLv;
+      outcome = downgraded ? 'downgrade' : 'fail_floor';
+    } else {
+      outcome = 'fail_safe';
+    }
+  }
+
+  const nextItem = { ...target, upgradeLevel: updatedLevel };
+  if (equippedSlot) equipped[equippedSlot] = nextItem;
+  else inv[invIdx] = nextItem;
 
   const { data, error } = await supabaseAdmin.from('characters').update({
-    gold: curGold - tier.costGold,
-    current_area: 'hesperia_city',
-    is_farming: false,
-    last_claim_at: null
+    gold: gold - rule.gold,
+    essences: essences - rule.essences,
+    inventory: inv,
+    appearance: { ...appObj, equipped_gear: equipped }
   }).eq('id', char.id).select('*').single();
   if (error) return res.status(500).json({ error: error.message });
-  res.json({ character: normalizeCharacter(data), tier });
-});
 
-app.post('/api/market/buy', requireAuth, async (req, res) => {
-  const { itemId } = req.body || {};
-  const entry = MARKET_CATALOG.find((m) => m.id === itemId);
-  if (!entry) return res.status(400).json({ error: 'Item do mercado inválido.' });
-  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
-  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
-  const gold = Number(char.gold) || 0;
-  if (gold < entry.price) return res.status(400).json({ error: `Ouro insuficiente. Requer ${entry.price} ouro.` });
-  const bonus = normalizeBonusStats(char.bonus_stats);
-  if (entry.stat) bonus[entry.stat] = (Number(bonus[entry.stat]) || 0) + (entry.amount || 1);
-  const nextInventory = [...normalizeInventory(char.inventory), {
-    id: crypto.randomUUID(), kind: entry.kind, imageId: entry.imageId || entry.id,
-    potionType: entry.potionType || null, healPct: entry.healPct || 0, manaPct: entry.manaPct || 0,
-    areaId: 'hesperia_city', mob: 'Mercado do Ferreiro', name: entry.name, rarity: entry.rarity, difficulty: 'normal',
-    value: Math.max(10, Math.round(entry.price * 0.5)), obtainedAt: new Date().toISOString()
-  }].slice(-250);
-  const updatePayload = { gold: gold - entry.price, essences: (Number(char.essences) || 0) + (entry.essences || 0), bonus_stats: bonus, inventory: nextInventory };
-  let { data, error } = await supabaseAdmin.from('characters').update(updatePayload).eq('id', char.id).select('*').single();
-  if (error && isMissingOptionalColumnError(error)) ({ data, error } = await supabaseAdmin.from('characters').update({ gold: gold - entry.price, essences: (Number(char.essences) || 0) + (entry.essences || 0) }).eq('id', char.id).select('*').single());
-  if (error) return res.status(500).json({ error: error.message });
-  res.json({ character: normalizeCharacter(data), purchased: entry });
-});
-
-app.post('/api/potions/consume', requireAuth, async (req, res) => {
-  const { type } = req.body || {};
-  if (type !== 'hp' && type !== 'mp') return res.status(400).json({ error: 'Tipo de poção inválido. Use "hp" ou "mp".' });
-  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
-  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
-  const targetKind = type === 'hp' ? 'potion_hp' : 'potion_mp';
-  const inventory = normalizeInventory(char.inventory);
-  const candidates = inventory.map((item, idx) => ({ item, idx })).filter(({ item }) => item.kind === targetKind).sort((a, b) => (a.item.healPct + a.item.manaPct) - (b.item.healPct + b.item.manaPct));
-  if (!candidates.length) return res.status(400).json({ error: `Sem poções de ${type === 'hp' ? 'Vida (HP)' : 'Mana (MP)'} na bolsa.` });
-  const [usedPotion] = inventory.splice(candidates[0].idx, 1);
-  const { data, error } = await supabaseAdmin.from('characters').update({ inventory }).eq('id', char.id).select('*').single();
-  if (error) return res.status(500).json({ error: error.message });
-  res.json({ character: normalizeCharacter(data), potion: usedPotion });
+  res.json({
+    character: normalizeCharacter(data),
+    upgrade: { itemName: nextItem.name, fromLv: curLv, toLv: updatedLevel, targetLv: nextLv, chancePct: rule.success, downgradeChancePct: rule.downgrade, roll, downgradeRoll, success, downgraded, outcome }
+  });
 });
 
 app.post('/api/inventory/socket-rune', requireAuth, async (req, res) => {
@@ -709,25 +568,77 @@ app.post('/api/inventory/socket-rune', requireAuth, async (req, res) => {
   const maxSockets = Number(target.maxSockets) || 2;
   if (currentRunes.length >= maxSockets) return res.status(400).json({ error: `Limite de ${maxSockets} runa(s) atingido neste item.` });
 
-  const rIdx = RARITY_ORDER.indexOf(rune.rarity);
-  const runeBonus = rune.runeBonus || { crBonus: (rIdx + 1) * 25, strength: rIdx >= 2 ? 2 : 1 };
-  inventory[targetIdx] = { ...target, maxSockets, runes: [...currentRunes, { id: rune.id, name: rune.name, rarity: rune.rarity, bonus: runeBonus }] };
+  const chancePct = RUNE_SOCKET_CHANCE[rune.rarity] ?? 65;
+  const roll = rollDice(100);
+  const success = roll <= chancePct;
+
   inventory.splice(runeIdx, 1);
+  let socketedItem = target;
+  if (success) {
+    const rIdx = RARITY_ORDER.indexOf(rune.rarity);
+    const runeBonus = rune.runeBonus || { crBonus: (rIdx + 1) * 25, strength: rIdx >= 2 ? 2 : 1 };
+    const finalTargetIdx = inventory.findIndex((i) => i.id === targetItemId);
+    socketedItem = { ...target, maxSockets, runes: [...currentRunes, { id: rune.id, name: rune.name, rarity: rune.rarity, bonus: runeBonus }] };
+    if (finalTargetIdx >= 0) inventory[finalTargetIdx] = socketedItem;
+  }
 
   const { data, error } = await supabaseAdmin.from('characters').update({ inventory }).eq('id', char.id).select('*').single();
   if (error) return res.status(500).json({ error: error.message });
-  res.json({ character: normalizeCharacter(data), socketed: inventory[targetIdx] });
+  res.json({ character: normalizeCharacter(data), socketed: socketedItem, rollResult: { runeName: rune.name, targetName: target.name, chancePct, roll, success } });
+});
+
+app.post('/api/inn/rest', requireAuth, async (req, res) => {
+  const { tierId } = req.body || {};
+  const tier = INN_TIERS.find((t) => t.id === tierId) || INN_TIERS[0];
+  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
+  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
+  const curGold = Number(char.gold) || 0;
+  if (curGold < tier.costGold) return res.status(400).json({ error: `Ouro insuficiente para ${tier.name} (${tier.costGold} ouro).` });
+  const { data, error } = await supabaseAdmin.from('characters').update({ gold: curGold - tier.costGold, current_area: 'hesperia_city', is_farming: false, last_claim_at: null }).eq('id', char.id).select('*').single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ character: normalizeCharacter(data), tier });
+});
+
+app.post('/api/market/buy', requireAuth, async (req, res) => {
+  const { itemId } = req.body || {};
+  const entry = MARKET_CATALOG.find((m) => m.id === itemId);
+  if (!entry) return res.status(400).json({ error: 'Item do mercado inválido.' });
+  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
+  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
+  const gold = Number(char.gold) || 0;
+  if (gold < entry.price) return res.status(400).json({ error: `Ouro insuficiente. Requer ${entry.price} ouro.` });
+  const bonus = normalizeBonusStats(char.bonus_stats);
+  if (entry.stat) bonus[entry.stat] = (Number(bonus[entry.stat]) || 0) + (entry.amount || 1);
+  const nextInventory = [...normalizeInventory(char.inventory), { id: crypto.randomUUID(), kind: entry.kind, imageId: entry.imageId || entry.id, potionType: entry.potionType || null, healPct: entry.healPct || 0, manaPct: entry.manaPct || 0, areaId: 'hesperia_city', mob: 'Mercado do Ferreiro', name: entry.name, rarity: entry.rarity, difficulty: 'normal', value: Math.max(10, Math.round(entry.price * 0.5)), obtainedAt: new Date().toISOString() }].slice(-250);
+  const updatePayload = { gold: gold - entry.price, essences: (Number(char.essences) || 0) + (entry.essences || 0), bonus_stats: bonus, inventory: nextInventory };
+  let { data, error } = await supabaseAdmin.from('characters').update(updatePayload).eq('id', char.id).select('*').single();
+  if (error && isMissingOptionalColumnError(error)) ({ data, error } = await supabaseAdmin.from('characters').update({ gold: gold - entry.price, essences: (Number(char.essences) || 0) + (entry.essences || 0) }).eq('id', char.id).select('*').single());
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ character: normalizeCharacter(data), purchased: entry });
+});
+
+app.post('/api/potions/consume', requireAuth, async (req, res) => {
+  const { type } = req.body || {};
+  if (type !== 'hp' && type !== 'mp') return res.status(400).json({ error: 'Tipo de poção inválido.' });
+  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
+  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
+  const targetKind = type === 'hp' ? 'potion_hp' : 'potion_mp';
+  const inventory = normalizeInventory(char.inventory);
+  const candidates = inventory.map((item, idx) => ({ item, idx })).filter(({ item }) => item.kind === targetKind).sort((a, b) => (a.item.healPct + a.item.manaPct) - (b.item.healPct + b.item.manaPct));
+  if (!candidates.length) return res.status(400).json({ error: `Sem poções de ${type === 'hp' ? 'Vida (HP)' : 'Mana (MP)'} na bolsa.` });
+  const [usedPotion] = inventory.splice(candidates[0].idx, 1);
+  const { data, error } = await supabaseAdmin.from('characters').update({ inventory }).eq('id', char.id).select('*').single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ character: normalizeCharacter(data), potion: usedPotion });
 });
 
 app.post('/api/equipment/toggle', requireAuth, async (req, res) => {
   const { itemId, unequipSlot } = req.body || {};
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
-
   const inv = normalizeInventory(char.inventory);
   const appObj = char.appearance && typeof char.appearance === 'object' ? char.appearance : {};
   const equipped = { ...(appObj.equipped_gear && typeof appObj.equipped_gear === 'object' ? appObj.equipped_gear : {}) };
-
   if (unequipSlot) {
     const existing = equipped[unequipSlot];
     if (!existing) return res.status(400).json({ error: 'Slot já está vazio.' });
@@ -737,16 +648,12 @@ app.post('/api/equipment/toggle', requireAuth, async (req, res) => {
     if (error) return res.status(500).json({ error: error.message });
     return res.json({ character: normalizeCharacter(data) });
   }
-
   const idx = inv.findIndex((i) => i.id === itemId);
   if (idx < 0) return res.status(404).json({ error: 'Item não encontrado na bolsa.' });
   const item = inv[idx];
   const slot = item.slot || 'mainHand';
   const prev = equipped[slot] || null;
-  equipped[slot] = item;
-  inv.splice(idx, 1);
-  if (prev) inv.push(prev);
-
+  equipped[slot] = item; inv.splice(idx, 1); if (prev) inv.push(prev);
   const { data, error } = await supabaseAdmin.from('characters').update({ inventory: inv, appearance: { ...appObj, equipped_gear: equipped } }).eq('id', char.id).select('*').single();
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data) });
@@ -757,7 +664,6 @@ app.get('/api/character', requireAuth, async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data) });
 });
-
 app.get('/api/inventory', requireAuth, async (req, res) => {
   const { data, error } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).maybeSingle();
   if (error) return res.status(500).json({ error: error.message });
@@ -765,7 +671,6 @@ app.get('/api/inventory', requireAuth, async (req, res) => {
   const inventory = normalizeInventory(data.inventory);
   res.json({ inventory, totalValue: inventory.reduce((s, i) => s + i.value, 0), gold: Number(data.gold) || 0 });
 });
-
 app.post('/api/inventory/sell', requireAuth, async (req, res) => {
   const { itemIds } = req.body || {};
   if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: 'Selecione ao menos um item para vender.' });
@@ -781,7 +686,6 @@ app.post('/api/inventory/sell', requireAuth, async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data), soldCount: soldItems.length, soldIds: soldItems.map((i) => i.id), goldEarned });
 });
-
 app.post('/api/stats/upgrade', requireAuth, async (req, res) => {
   const { stat, useParagon } = req.body || {};
   const validStats = ['strength', 'dexterity', 'intelligence', 'vitality', 'goldFind', 'magicFind'];
@@ -796,19 +700,14 @@ app.post('/api/stats/upgrade', requireAuth, async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data) });
 });
-
 app.post('/api/prestige', requireAuth, async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   const gainedParagon = Math.max(2, Math.floor((Number(char.level) || 1) / 2));
-  const { data, error } = await supabaseAdmin.from('characters').update({
-    level: 1, xp: 0, current_area: 'hesperia_city', difficulty: 'normal', is_farming: false, last_claim_at: null,
-    paragon_points: (Number(char.paragon_points) || 0) + gainedParagon, resonance: (Number(char.resonance) || 0) + 1, prestige_count: (Number(char.prestige_count) || 0) + 1
-  }).eq('id', char.id).select('*').single();
+  const { data, error } = await supabaseAdmin.from('characters').update({ level: 1, xp: 0, current_area: 'hesperia_city', difficulty: 'normal', is_farming: false, last_claim_at: null, paragon_points: (Number(char.paragon_points) || 0) + gainedParagon, resonance: (Number(char.resonance) || 0) + 1, prestige_count: (Number(char.prestige_count) || 0) + 1 }).eq('id', char.id).select('*').single();
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data), gainedParagon, gainedResonance: 1 });
 });
-
 app.post('/api/character/create', requireAuth, async (req, res) => {
   const { className, name, gender, appearance } = req.body || {};
   if (!CLASSES.includes(className)) return res.status(400).json({ error: 'Classe inválida.' });
@@ -821,7 +720,6 @@ app.post('/api/character/create', requireAuth, async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data) });
 });
-
 app.post('/api/area/select', requireAuth, async (req, res) => {
   const { areaId, difficulty } = req.body || {};
   const area = areaId === 'hesperia_city' ? CITY_HUB : AREAS.find((a) => a.id === areaId);
@@ -829,21 +727,15 @@ app.post('/api/area/select', requireAuth, async (req, res) => {
   if (!area || !diff) return res.status(400).json({ error: 'Área ou dificuldade inválida.' });
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
-
   if (!area.isHub) {
     const killsByTome = normalizeBossKills(char.appearance?.boss_kills_by_tome);
-    if (!isTomeUnlockedForPlayer(area.tomoIndex, killsByTome)) {
-      const reqKills = getTomeBossRequirement(area.tomoIndex - 1);
-      return res.status(403).json({ error: `Tomo ${area.tomoIndex} bloqueado. Derrote o Boss do Tomo ${area.tomoIndex - 1} ${reqKills}x.` });
-    }
+    if (!isTomeUnlockedForPlayer(area.tomoIndex, killsByTome)) return res.status(403).json({ error: `Tomo ${area.tomoIndex} bloqueado.` });
   }
-
   const isHub = area.id === 'hesperia_city';
   const { data, error } = await supabaseAdmin.from('characters').update({ current_area: area.id, difficulty: diff.key, ...(isHub ? { is_farming: false, last_claim_at: null } : {}) }).eq('id', char.id).select('*').single();
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data) });
 });
-
 app.post('/api/farm/start', requireAuth, async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
@@ -852,14 +744,13 @@ app.post('/api/farm/start', requireAuth, async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data) });
 });
-
 app.post('/api/farm/claim', requireAuth, async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   if (!char.is_farming || !char.last_claim_at) return res.status(400).json({ error: 'Você não está caçando no momento.' });
   const now = new Date();
   const elapsedSeconds = Math.max(0, Math.floor((now.getTime() - new Date(char.last_claim_at).getTime()) / 1000));
-  if (elapsedSeconds < 10) return res.status(400).json({ error: 'Aguarde pelo menos 10 segundos de caçada para coletar drops.' });
+  if (elapsedSeconds < 10) return res.status(400).json({ error: 'Aguarde pelo menos 10 segundos.' });
   const area = AREAS.find((a) => a.id === char.current_area) || AREAS[0];
   const diff = DIFFICULTIES.find((d) => d.key === char.difficulty) || DIFFICULTIES[0];
   const normChar = normalizeCharacter(char);
@@ -876,10 +767,9 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data), rewards: { seconds: dropResult.cappedSeconds, rolls: dropResult.rolls, mob: area.mob, tomo: area.tomoTitle, biome: area.biome, difficulty: diff.key, crMult, recommendedCR, gold: dropResult.gold, goldDrops: dropResult.goldDrops, xp: xpGained, essences: dropResult.essences, items: dropResult.items } });
 });
-
 app.post('/api/tomo/encounter', requireAuth, async (req, res) => {
   const { stage } = req.body || {};
-  if (stage !== 'mini_boss' && stage !== 'boss') return res.status(400).json({ error: 'Estágio inválido. Use "mini_boss" ou "boss".' });
+  if (stage !== 'mini_boss' && stage !== 'boss') return res.status(400).json({ error: 'Estágio inválido.' });
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   const area = AREAS.find((a) => a.id === char.current_area) || AREAS[0];
@@ -894,12 +784,8 @@ app.post('/api/tomo/encounter', requireAuth, async (req, res) => {
   const xpGained = Math.max(25, Math.round((stage === 'boss' ? 180 : 90) * diff.rewardMult * crMult));
   let newLevel = char.level, newXp = char.xp + xpGained;
   while (newXp >= newLevel * 100) { newXp -= newLevel * 100; newLevel += 1; }
-
   const nextBossKills = normalizeBossKills(char.appearance?.boss_kills_by_tome);
-  if (stage === 'boss') {
-    const key = String(area.tomoIndex || 1);
-    nextBossKills[key] = Number(nextBossKills[key] || 0) + 1;
-  }
+  if (stage === 'boss') { const key = String(area.tomoIndex || 1); nextBossKills[key] = Number(nextBossKills[key] || 0) + 1; }
   const nextAppearance = { ...(char.appearance && typeof char.appearance === 'object' ? char.appearance : {}), boss_kills_by_tome: nextBossKills };
   const nextInventory = [...normChar.inventory, ...dropResult.items, trophyItem].slice(-250);
   const baseUpdate = { level: newLevel, xp: newXp, gold: Number(char.gold) + dropResult.gold + (stage === 'boss' ? 250 : 100), essences: Number(char.essences) + dropResult.essences + (stage === 'boss' ? 8 : 3), appearance: nextAppearance };
@@ -908,7 +794,6 @@ app.post('/api/tomo/encounter', requireAuth, async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data), encounter: { stage, enemy: target.name, tomo: area.tomoTitle, biome: area.biome, crMult, recommendedCR }, rewards: { gold: dropResult.gold + (stage === 'boss' ? 250 : 100), xp: xpGained, essences: dropResult.essences + (stage === 'boss' ? 8 : 3), items: [...dropResult.items, trophyItem] } });
 });
-
 app.post('/api/farm/stop', requireAuth, async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
@@ -916,7 +801,6 @@ app.post('/api/farm/stop', requireAuth, async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data) });
 });
-
 app.post('/api/character/combat-state', requireAuth, async (req, res) => {
   const { heroHp, heroMp, knockoutLocked } = req.body || {};
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
@@ -926,11 +810,7 @@ app.post('/api/character/combat-state', requireAuth, async (req, res) => {
   const maxMp = Math.round((50 + norm.level * 10 + norm.bonus_stats.intelligence * 12) * (1 + norm.resonance * 0.02));
   const clampedHp = Math.max(0, Math.min(maxHp, Number(heroHp) || 0));
   const clampedMp = Math.max(0, Math.min(maxMp, Number(heroMp) || 0));
-
-  const nextAppearance = {
-    ...(char.appearance && typeof char.appearance === 'object' ? char.appearance : {}),
-    combat_state: { heroHp: clampedHp, heroMp: clampedMp, knockoutLocked: Boolean(knockoutLocked), updatedAt: Date.now() }
-  };
+  const nextAppearance = { ...(char.appearance && typeof char.appearance === 'object' ? char.appearance : {}), combat_state: { heroHp: clampedHp, heroMp: clampedMp, knockoutLocked: Boolean(knockoutLocked), updatedAt: Date.now() } };
   let { data, error } = await supabaseAdmin.from('characters').update({ appearance: nextAppearance }).eq('id', char.id).select('*').single();
   if (error && isMissingOptionalColumnError(error)) return res.json({ character: normalizeCharacter(char) });
   if (error) return res.status(500).json({ error: error.message });
