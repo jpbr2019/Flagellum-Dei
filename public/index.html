@@ -643,7 +643,7 @@
       const cid = character?.id || character?.name || 'default';
       return `${LOCAL_CHAR_MIRROR_PREFIX}${uid}_${cid}`;
     }
-    function saveLocalCharacterMirror(character, deletedIds = []) {
+    function saveLocalCharacterMirror(character, deletedIds = [], opts = {}) {
       if (!character) return;
       try {
         const prev = loadLocalCharacterMirror(character);
@@ -651,8 +651,13 @@
         for (const it of (character.inventory || [])) {
           if (it?.id && (Number(it.quantity ?? 1) > 0)) mergedDeleted.delete(it.id);
         }
+        const now = Date.now();
+        const goldUpdatedAt = opts.goldUpdated ? now : (prev?.goldUpdatedAt || 0);
+        const goldSource = opts.goldSource || prev?.goldSource || 'server';
         localStorage.setItem(getCharMirrorKey(character), JSON.stringify({
-          savedAt: Date.now(),
+          savedAt: now,
+          goldUpdatedAt,
+          goldSource,
           deletedIds: [...mergedDeleted],
           character: { ...character, inventory: state.bagItems }
         }));
@@ -671,9 +676,15 @@
       if (!mirror?.character) return serverChar;
       const mChar = mirror.character;
       const deletedSet = new Set(mirror.deletedIds || []);
+      const serverGold = Number(serverChar.gold || 0);
+      const mirrorGold = Number(mChar.gold || 0);
+      const goldAgeMs = Date.now() - Number(mirror.goldUpdatedAt || 0);
+      const keepMirrorGold =
+        (mirror.goldSource === 'code' && mirrorGold > serverGold && goldAgeMs < 1000 * 60 * 60 * 24) ||
+        (mirrorGold > serverGold && goldAgeMs < 1000 * 60 * 10);
       const merged = {
         ...serverChar,
-        gold: Math.max(Number(serverChar.gold || 0), Number(mChar.gold || 0)),
+        gold: keepMirrorGold ? mirrorGold : serverGold,
         essences: Math.max(Number(serverChar.essences || 0), Number(mChar.essences || 0)),
         hp_potion_count: Math.max(Number(serverChar.hp_potion_count || 0), Number(mChar.hp_potion_count || 0)),
         mp_potion_count: Math.max(Number(serverChar.mp_potion_count || 0), Number(mChar.mp_potion_count || 0))
@@ -894,7 +905,7 @@
         c.inventory = state.bagItems;
       }
 
-      saveLocalCharacterMirror(state.character);
+      saveLocalCharacterMirror(state.character, [], { goldUpdated: true, goldSource: 'market' });
       updateHud(); syncCombat(false); renderStatusTab(); renderBag(); await loadForgeData();
       const msg = `Você comprou ${qty.toLocaleString('pt-BR')}x ${item.name} por ${total.toLocaleString('pt-BR')} ouro.`;
       $('city-msg').textContent = msg; $('city-msg').className = 'status-msg ok';
@@ -926,12 +937,15 @@
       let backendOk = false;
       try {
         const d = await api('/api/codes/redeem', { method: 'POST', body: JSON.stringify({ code }) });
-        if (d?.character) { state.character = d.character; state.bagItems = d.character.inventory || []; backendOk = true; }
+        if (d?.character) { state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; backendOk = true; }
       } catch {}
 
       let summary = '';
+      let goldUpdated = false;
       if (code === 'testemoedas') {
-        if (!backendOk) c.gold = (Number(c.gold) || 0) + 1000000;
+        const targetGold = (Number(c.gold) || 0) + 1000000;
+        if (!backendOk || Number(c.gold || 0) < targetGold) c.gold = targetGold;
+        goldUpdated = true;
         summary = 'Você recebeu 1.000.000 de ouro (código: testemoedas).';
       } else if (code === 'potvida' || code === 'hpsuprema') {
         if (!backendOk) {
@@ -969,7 +983,7 @@
         return;
       }
 
-      saveLocalCharacterMirror(state.character);
+      saveLocalCharacterMirror(state.character, [], { goldUpdated, goldSource: 'code' });
       updateHud(); renderBag(); renderUpgradeTargets(); await loadForgeData();
       $('code-msg').textContent = summary; $('code-msg').className = 'status-msg ok';
       showTopAnnounce('Código Resgatado', summary, false);
@@ -1013,7 +1027,7 @@
         btn.onclick = async () => {
           try {
             const d = await api('/api/inn/rest', { method: 'POST', body: JSON.stringify({ tierId: btn.dataset.inn }) });
-            state.character = d.character; const tier = d.tier; const cb = state.combat;
+            state.character = mergeCharacterWithMirror(d.character); const tier = d.tier; const cb = state.combat;
             cb.heroHp = Math.min(cb.heroMaxHp, Math.max(cb.heroHp, Math.round(cb.heroMaxHp * (tier.hpPct || 1))));
             cb.heroMp = Math.min(cb.heroMaxMp, Math.max(cb.heroMp, Math.round(cb.heroMaxMp * (tier.mpPct || 1))));
             if (tier.barrierPct) cb.barrier = Math.max(cb.barrier, Math.round(cb.heroMaxHp * tier.barrierPct));
@@ -1188,7 +1202,10 @@
     }
     async function persistCombatState() {
       const c = state.character; if (!c || !state.session) return;
-      try { const d = await api('/api/character/combat-state', { method: 'POST', body: JSON.stringify({ heroHp: Math.max(0, Math.round(state.combat.heroHp)), heroMp: Math.max(0, Math.round(state.combat.heroMp)), knockoutLocked: Boolean(state.knockoutLocked) }) }); if (d.character) state.character = d.character; } catch {}
+      try {
+        const d = await api('/api/character/combat-state', { method: 'POST', body: JSON.stringify({ heroHp: Math.max(0, Math.round(state.combat.heroHp)), heroMp: Math.max(0, Math.round(state.combat.heroMp)), knockoutLocked: Boolean(state.knockoutLocked) }) });
+        if (d.character) { state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character); }
+      } catch {}
     }
 
     async function consumeTypedPotion(type, sourceLabel = 'Auto Cura', preferredItemId = null) {
@@ -1240,7 +1257,7 @@
     async function evacuateToCityOnDeath() {
       if (state.deathLock) return; state.deathLock = true; state.knockoutLocked = true; state.hotelHealingActive = true; state.hotelClockSec = 0;
       destroyHuntAnimators();
-      try { const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: 'hesperia_city', difficulty: state.character?.difficulty || 'normal' }) }); state.character = mergeCharacterWithMirror(d.character); } catch {}
+      try { const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: 'hesperia_city', difficulty: state.character?.difficulty || 'normal' }) }); state.character = mergeCharacterWithMirror(d.character); saveLocalCharacterMirror(state.character); } catch {}
       state.combat.heroHp = 0; state.combat.barrier = 0; await persistCombatState();
       renderBars(); updateHud(); updateFarmStatus(); updateHotelRecoveryUI(); switchGameTab('city'); state.deathLock = false;
     }
@@ -1430,7 +1447,7 @@
     document.querySelectorAll('[data-stat]').forEach((b) => b.onclick = async () => {
       try {
         const d = await api('/api/stats/upgrade', { method: 'POST', body: JSON.stringify({ stat: b.dataset.stat, useParagon: b.dataset.p === '1' }) });
-        state.character = mergeCharacterWithMirror(d.character); saveLocalCharacterMirror(state.character);
+        state.character = mergeCharacterWithMirror(d.character); saveLocalCharacterMirror(state.character, [], { goldUpdated: b.dataset.p !== '1', goldSource: 'stat' });
         updateHud(); syncCombat(false); showTopAnnounce('Atributo', `Atributo ${b.dataset.stat} aprimorado.`, false);
       } catch (e) {
         $('status-msg').textContent = e.message; $('status-msg').className = 'status-msg err';
@@ -1475,12 +1492,12 @@
     };
     $('btn-return-farm-hotel').onclick = async () => { if (getHeroHpPct() < 20) return; state.knockoutLocked = false; state.hotelHealingActive = false; updateHotelRecoveryUI(); await persistCombatState(); switchGameTab('farm'); };
     $('area-select').onchange = () => renderTomoEncounterBox();
-    $('btn-select-area').onclick = async () => { const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: $('area-select').value, difficulty: $('difficulty-select').value }) }); state.character = mergeCharacterWithMirror(d.character); syncCombat(true); if (d.character.current_area === 'hesperia_city') switchGameTab('city'); };
-    $('btn-farm-start').onclick = async () => { if (state.knockoutLocked || state.combat.heroHp <= 0) return; const d = await api('/api/farm/start', { method: 'POST', body: '{}' }); state.character = mergeCharacterWithMirror(d.character); syncCombat(true); updateFarmStatus(); };
+    $('btn-select-area').onclick = async () => { const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: $('area-select').value, difficulty: $('difficulty-select').value }) }); state.character = mergeCharacterWithMirror(d.character); saveLocalCharacterMirror(state.character); syncCombat(true); if (d.character.current_area === 'hesperia_city') switchGameTab('city'); };
+    $('btn-farm-start').onclick = async () => { if (state.knockoutLocked || state.combat.heroHp <= 0) return; const d = await api('/api/farm/start', { method: 'POST', body: '{}' }); state.character = mergeCharacterWithMirror(d.character); saveLocalCharacterMirror(state.character); syncCombat(true); updateFarmStatus(); };
     $('btn-farm-claim').onclick = () => claimDrops(false);
     $('btn-fight-miniboss').onclick = () => fightEncounter('mini_boss');
     $('btn-fight-boss').onclick = () => fightEncounter('boss');
-    $('btn-farm-stop').onclick = async () => { const d = await api('/api/farm/stop', { method: 'POST', body: '{}' }); state.character = mergeCharacterWithMirror(d.character); state.autoClaimEnabled = false; updateFarmStatus(); await persistCombatState(); };
+    $('btn-farm-stop').onclick = async () => { const d = await api('/api/farm/stop', { method: 'POST', body: '{}' }); state.character = mergeCharacterWithMirror(d.character); saveLocalCharacterMirror(state.character); state.autoClaimEnabled = false; updateFarmStatus(); await persistCombatState(); };
     $('btn-auto-claim').onclick = () => { state.autoClaimEnabled = !state.autoClaimEnabled; state.autoClaimCountdown = Number($('auto-interval').value) || 30; $('btn-auto-claim').textContent = `Auto-Coletar: ${state.autoClaimEnabled ? 'ON' : 'OFF'}`; };
 
     const openBag = async () => {
@@ -1529,7 +1546,7 @@
         state.character.gold = (Number(state.character.gold) || 0) + totalValue;
         syncPotionCountersFromBag();
       }
-      saveLocalCharacterMirror(state.character, targetIds);
+      saveLocalCharacterMirror(state.character, targetIds, { goldUpdated: true, goldSource: 'sell' });
       state.selectedIds.clear();
       if (state.inspectedItemId && targetIds.includes(state.inspectedItemId)) state.inspectedItemId = state.bagItems[0]?.id || null;
       recordItemUsage('Vendeu', `${targetItems.length} item(ns)`, `${label} · +${totalValue.toLocaleString('pt-BR')} ouro`);
