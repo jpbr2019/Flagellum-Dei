@@ -433,7 +433,7 @@
           <button type="button" data-qty="1">1x</button><button type="button" data-qty="5">5x</button><button type="button" data-qty="10">10x</button><button type="button" data-qty="50">50x</button><button type="button" data-qty="100">100x</button><button type="button" data-qty="max">Máx.</button>
         </div>
         <label for="market-buy-qty">Quantidade desejada</label>
-        <input id="market-buy-qty" type="number" min="1" step="1" value="1" />
+        <input id="market-buy-qty" type="number" min="1" max="5000" step="1" value="1" />
         <div class="tomo-box" style="margin-top:4px;">
           <div class="stat-line"><span>Quantidade</span><strong id="market-buy-summary-qty">1</strong></div>
           <div class="stat-line"><span>Total em Ouro</span><strong class="rarity-raro" id="market-buy-total">0 ouro</strong></div>
@@ -724,7 +724,7 @@
           deletedIds: [...mergedDeleted],
           character: { ...character, inventory: state.bagItems }
         }));
-      } catch {}
+      } catch (e) { console.warn('Não foi possível salvar o espelho local do personagem.', e); }
     }
     function loadLocalCharacterMirror(character) {
       if (!character) return null;
@@ -734,38 +734,7 @@
       } catch { return null; }
     }
     function mergeCharacterWithMirror(serverChar) {
-      if (!serverChar) return null;
-      const mirror = loadLocalCharacterMirror(serverChar);
-      if (!mirror?.character) return serverChar;
-      const mChar = mirror.character;
-      const deletedSet = new Set(mirror.deletedIds || []);
-      const serverGold = Number(serverChar.gold || 0);
-      const mirrorGold = Number(mChar.gold || 0);
-      const goldAgeMs = Date.now() - Number(mirror.goldUpdatedAt || 0);
-      const keepMirrorGold =
-        (mirror.goldSource === 'code' && mirrorGold > serverGold && goldAgeMs < 1000 * 60 * 60 * 24) ||
-        (mirrorGold > serverGold && goldAgeMs < 1000 * 60 * 10);
-      const merged = {
-        ...serverChar,
-        gold: keepMirrorGold ? mirrorGold : serverGold,
-        essences: Math.max(Number(serverChar.essences || 0), Number(mChar.essences || 0)),
-        hp_potion_count: Math.max(Number(serverChar.hp_potion_count || 0), Number(mChar.hp_potion_count || 0)),
-        mp_potion_count: Math.max(Number(serverChar.mp_potion_count || 0), Number(mChar.mp_potion_count || 0))
-      };
-      const map = new Map();
-      for (const item of (serverChar.inventory || [])) {
-        if (!item?.id || deletedSet.has(item.id)) continue;
-        map.set(item.id, { ...item, baseValue: getBagDisplayValue(item) });
-      }
-      for (const item of (mChar.inventory || [])) {
-        if (!item?.id || deletedSet.has(item.id)) continue;
-        const prev = map.get(item.id);
-        const baseVal = Math.max(getBagDisplayValue(item), prev ? getBagDisplayValue(prev) : 0);
-        if (!prev) map.set(item.id, { ...item, baseValue: baseVal });
-        else map.set(item.id, { ...prev, quantity: Math.max(Number(prev.quantity || 1), Number(item.quantity || 1)), baseValue: baseVal });
-      }
-      merged.inventory = [...map.values()];
-      return merged;
+      return serverChar || null;
     }
     function upsertBagItem(newItem, addQty = 1) {
       const qty = Math.max(1, Number(addQty || 1));
@@ -921,16 +890,17 @@
       if (!item) return;
       const unitPrice = Math.max(1, Number(item.price || 0));
       const gold = Math.max(0, Number(state.character?.gold || 0));
-      const maxAffordable = Math.max(1, Math.floor(gold / unitPrice));
-      let qty = Math.floor(Number($('market-buy-qty').value) || 1);
-      if (qty < 1) qty = 1;
+      const maxAffordable = Math.min(5000, Math.max(1, Math.floor(gold / unitPrice)));
+      const qty = Number($('market-buy-qty').value);
       const total = qty * unitPrice;
       $('market-buy-meta').textContent = `Preço unitário: ${unitPrice.toLocaleString('pt-BR')} ouro · Seu ouro: ${gold.toLocaleString('pt-BR')} · Máx. comprável: ${gold >= unitPrice ? maxAffordable.toLocaleString('pt-BR') : 0}`;
-      $('market-buy-summary-qty').textContent = qty.toLocaleString('pt-BR');
-      $('market-buy-total').textContent = `${total.toLocaleString('pt-BR')} ouro`;
-      const canAfford = gold >= total;
+      $('market-buy-summary-qty').textContent = Number.isFinite(qty) ? qty.toLocaleString('pt-BR') : '-';
+      $('market-buy-total').textContent = `${Number.isFinite(total) ? total.toLocaleString('pt-BR') : '-'} ouro`;
+      const validQty = Number.isSafeInteger(qty) && qty >= 1 && qty <= 5000;
+      const canAfford = validQty && gold >= total;
       $('market-buy-confirm').disabled = !canAfford;
-      if (!canAfford) { $('market-buy-msg').textContent = 'Ouro insuficiente para essa quantidade.'; $('market-buy-msg').className = 'status-msg err'; }
+      if (!validQty) { $('market-buy-msg').textContent = 'A quantidade máxima por compra é 5.000.'; $('market-buy-msg').className = 'status-msg err'; }
+      else if (!canAfford) { $('market-buy-msg').textContent = 'Ouro insuficiente para essa quantidade.'; $('market-buy-msg').className = 'status-msg err'; }
       else { $('market-buy-msg').textContent = ''; $('market-buy-msg').className = 'status-msg'; }
     }
     function openMarketBuyModal(item) {
@@ -949,26 +919,25 @@
     async function confirmMarketBuy() {
       const item = state.pendingMarketItem; const c = state.character; if (!item || !c) return;
       const unitPrice = Math.max(1, Number(item.price || 0));
-      const qty = Math.max(1, Math.floor(Number($('market-buy-qty').value) || 1));
+      const qty = Number($('market-buy-qty').value);
+      if (!Number.isSafeInteger(qty) || qty < 1 || qty > 5000) {
+        $('market-buy-msg').textContent = 'Escolha uma quantidade inteira entre 1 e 5.000.';
+        $('market-buy-msg').className = 'status-msg err';
+        return;
+      }
       const total = qty * unitPrice;
       if ((Number(c.gold) || 0) < total) { $('market-buy-msg').textContent = 'Ouro insuficiente.'; $('market-buy-msg').className = 'status-msg err'; return; }
 
-      let serverApplied = false;
       try {
         const d = await api('/api/market/buy', { method: 'POST', body: JSON.stringify({ itemId: item.id, quantity: qty }) });
-        if (d?.character) { state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; serverApplied = true; }
-      } catch {}
-
-      if (!serverApplied) {
-        c.gold = (Number(c.gold) || 0) - total;
-        if (item.kind === 'potion_hp') c.hp_potion_count = (Number(c.hp_potion_count) || 0) + qty;
-        if (item.kind === 'potion_mp') c.mp_potion_count = (Number(c.mp_potion_count) || 0) + qty;
-        const baseVal = Math.max(1, Number(item.price || 0));
-        upsertBagItem({ id: item.id, name: item.name, kind: item.kind, rarity: item.rarity || 'comum', baseValue: baseVal, value: baseVal, healPct: item.healPct, manaPct: item.manaPct, imageId: item.imageId || item.id }, qty);
-        c.inventory = state.bagItems;
+        state.character = d.character; state.bagItems = d.character.inventory || [];
+      } catch (e) {
+        $('market-buy-msg').textContent = e.message; $('market-buy-msg').className = 'status-msg err';
+        showTopAnnounce('Compra não realizada', e.message, true);
+        return;
       }
 
-      saveLocalCharacterMirror(state.character, [], { goldUpdated: true, goldSource: 'market' });
+      saveLocalCharacterMirror(state.character);
       updateHud(); syncCombat(false); renderStatusTab(); renderBag(); await loadForgeData();
       const msg = `Você comprou ${qty.toLocaleString('pt-BR')}x ${item.name} por ${total.toLocaleString('pt-BR')} ouro.`;
       $('city-msg').textContent = msg; $('city-msg').className = 'status-msg ok';
@@ -977,79 +946,22 @@
       state.pendingMarketItem = null;
     }
 
-    function buildForgeMaterialsReward(qty = 500) {
-      const forgeItems = new Map();
-      for (const r of state.forgeRecipes || []) {
-        for (const m of r.materials || []) {
-          const itemId = m?.itemId || m?.id; if (!itemId) continue;
-          const val = Number(m?.value || 25);
-          forgeItems.set(itemId, { id: itemId, name: m?.name || itemId.replace(/_/g, ' '), kind: 'relic', rarity: m?.rarity || 'raro', baseValue: val, value: val, imageId: m?.imageId || itemId });
-        }
-      }
-      for (const fallbackId of ['relic_shard', 'forge_relic', 'ancient_relic']) {
-        if (!forgeItems.has(fallbackId)) forgeItems.set(fallbackId, { id: fallbackId, name: fallbackId.replace(/_/g, ' '), kind: 'relic', rarity: 'raro', baseValue: 25, value: 25, imageId: fallbackId });
-      }
-      for (const meta of forgeItems.values()) upsertBagItem(meta, qty);
-    }
-
     async function redeemCode(rawCode) {
       const code = String(rawCode || '').trim().toLowerCase();
       if (!code) { $('code-msg').textContent = 'Digite um código válido.'; $('code-msg').className = 'status-msg err'; return; }
-      const c = state.character; if (!c) return;
-
-      let backendOk = false;
+      if (!state.character) return;
       try {
         const d = await api('/api/codes/redeem', { method: 'POST', body: JSON.stringify({ code }) });
-        if (d?.character) { state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; backendOk = true; }
-      } catch {}
-
-      let summary = '';
-      let goldUpdated = false;
-      if (code === 'testemoedas') {
-        const targetGold = (Number(c.gold) || 0) + 1000000;
-        if (!backendOk || Number(c.gold || 0) < targetGold) c.gold = targetGold;
-        goldUpdated = true;
-        summary = 'Você recebeu 1.000.000 de ouro (código: testemoedas).';
-      } else if (code === 'potvida' || code === 'hpsuprema') {
-        if (!backendOk) {
-          c.hp_potion_count = (Number(c.hp_potion_count) || 0) + 5000;
-          upsertBagItem({ id: 'potion_hp_supreme', name: 'Poção de Vida Suprema (100% HP)', kind: 'potion_hp', rarity: 'lendario', baseValue: 50, value: 50, healPct: 1.0, imageId: 'potion_hp' }, 5000);
-          c.inventory = state.bagItems;
-        }
-        summary = 'Você recebeu 5.000 Poções de Vida Suprema (100% HP).';
-      } else if (code === 'potmana' || code === 'mpsuprema') {
-        if (!backendOk) {
-          c.mp_potion_count = (Number(c.mp_potion_count) || 0) + 5000;
-          upsertBagItem({ id: 'potion_mp_supreme', name: 'Poção de Mana Suprema (100% MP)', kind: 'potion_mp', rarity: 'lendario', baseValue: 50, value: 50, manaPct: 1.0, imageId: 'potion_mp' }, 5000);
-          c.inventory = state.bagItems;
-        }
-        summary = 'Você recebeu 5.000 Poções de Mana Suprema (100% MP).';
-      } else if (code === 'testepotions') {
-        if (!backendOk) {
-          c.hp_potion_count = (Number(c.hp_potion_count) || 0) + 5000;
-          c.mp_potion_count = (Number(c.mp_potion_count) || 0) + 5000;
-          upsertBagItem({ id: 'potion_hp_supreme', name: 'Poção de Vida Suprema (100% HP)', kind: 'potion_hp', rarity: 'lendario', baseValue: 50, value: 50, healPct: 1.0, imageId: 'potion_hp' }, 5000);
-          upsertBagItem({ id: 'potion_mp_supreme', name: 'Poção de Mana Suprema (100% MP)', kind: 'potion_mp', rarity: 'lendario', baseValue: 50, value: 50, manaPct: 1.0, imageId: 'potion_mp' }, 5000);
-          c.inventory = state.bagItems;
-        }
-        summary = 'Você recebeu 5.000 Poções de Vida Suprema (100% HP) e 5.000 Poções de Mana Suprema (100% MP).';
-      } else if (code === 'testeforja') {
-        if (!backendOk) {
-          c.essences = (Number(c.essences) || 0) + 500;
-          buildForgeMaterialsReward(500);
-          c.inventory = state.bagItems;
-        }
-        summary = 'Você recebeu 500 relíquias/materiais de fabricação de cada item necessário na forja + 500 essências (código: testeforja).';
-      } else {
-        $('code-msg').textContent = `Código "${code}" não reconhecido.`; $('code-msg').className = 'status-msg err';
-        showTopAnnounce('Código Inválido', `O código "${code}" não existe.`, true);
+        state.character = d.character; state.bagItems = d.character.inventory || [];
+        saveLocalCharacterMirror(state.character);
+        updateHud(); renderBag(); renderUpgradeTargets(); await loadForgeData();
+        $('code-msg').textContent = d.message; $('code-msg').className = 'status-msg ok';
+        showTopAnnounce('Código Resgatado', d.message, false);
+      } catch (e) {
+        $('code-msg').textContent = e.message; $('code-msg').className = 'status-msg err';
+        showTopAnnounce('Resgate não realizado', e.message, true);
         return;
       }
-
-      saveLocalCharacterMirror(state.character, [], { goldUpdated, goldSource: 'code' });
-      updateHud(); renderBag(); renderUpgradeTargets(); await loadForgeData();
-      $('code-msg').textContent = summary; $('code-msg').className = 'status-msg ok';
-      showTopAnnounce('Código Resgatado', summary, false);
     }
 
     function renderUpgradeTargets() {
@@ -1081,7 +993,10 @@
         if (d.upgradeRules) state.upgradeRules = d.upgradeRules;
         renderInnTiers(d.innTiers || state.config?.innTiers || []);
         renderForgeRecipes(); renderUpgradeTargets();
-      } catch {}
+      } catch (e) {
+        $('city-msg').textContent = `Não foi possível carregar a forja: ${e.message}`;
+        $('city-msg').className = 'status-msg err';
+      }
     }
     function renderInnTiers(tiers) {
       const grid = $('inn-tiers-grid'); if (!grid) return;
@@ -1268,50 +1183,45 @@
       try {
         const d = await api('/api/character/combat-state', { method: 'POST', body: JSON.stringify({ heroHp: Math.max(0, Math.round(state.combat.heroHp)), heroMp: Math.max(0, Math.round(state.combat.heroMp)), knockoutLocked: Boolean(state.knockoutLocked) }) });
         if (d.character) { state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character); }
-      } catch {}
+      } catch (e) {
+        $('farm-status').textContent = `Estado de combate não salvo: ${e.message}`;
+        $('farm-status').className = 'status-msg err';
+      }
     }
 
     async function consumeTypedPotion(type, sourceLabel = 'Auto Cura', preferredItemId = null) {
       if (state.potionLock[type]) return;
       if (state.knockoutLocked && getHeroHpPct() < 20) return;
       const targetKind = type === 'hp' ? 'potion_hp' : 'potion_mp';
-      const usedPotion = (preferredItemId && state.bagItems.find((i) => i.id === preferredItemId && i.kind === targetKind))
-        || state.bagItems.find((i) => i.kind === targetKind && (Number(i.quantity ?? 1) > 0));
+      const candidates = state.bagItems.filter((i) => i.kind === targetKind && Number(i.quantity ?? 1) > 0);
+      const usedPotion = preferredItemId
+        ? candidates.find((i) => i.id === preferredItemId)
+        : candidates.sort((a, b) => (a.healPct + a.manaPct) - (b.healPct + b.manaPct))[0];
       if (!usedPotion) return;
 
       state.potionLock[type] = true;
       const cb = state.combat;
-      const deletedIds = [];
       try {
-        let pct = Number(type === 'hp' ? (usedPotion.healPct || 0.3) : (usedPotion.manaPct || 0.3));
+        const fallbackPct = Number(type === 'hp' ? (usedPotion.healPct || 0.3) : (usedPotion.manaPct || 0.3));
+        let d;
         try {
-          const d = await api('/api/potions/consume', { method: 'POST', body: JSON.stringify({ type, itemId: usedPotion.id }) });
-          if (d?.character) {
-            state.character = mergeCharacterWithMirror(d.character);
-            state.bagItems = state.character.inventory || [];
-          }
-          pct = Number(type === 'hp' ? (d?.potion?.healPct ?? pct) : (d?.potion?.manaPct ?? pct));
+          d = await api('/api/potions/consume', { method: 'POST', body: JSON.stringify({ type, itemId: usedPotion.id }) });
         } catch (err) {
-          const curQty = Math.max(1, Number(usedPotion.quantity || 1));
-          if (curQty > 1) {
-            usedPotion.quantity = curQty - 1;
-          } else {
-            state.bagItems = state.bagItems.filter((i) => i.id !== usedPotion.id);
-            deletedIds.push(usedPotion.id);
-          }
-          if (state.character) state.character.inventory = state.bagItems;
-          syncPotionCountersFromBag();
           if ($('bag-warning')) {
-            $('bag-warning').textContent = `Aviso do servidor (${err.message}) — aplicado localmente.`;
-            $('bag-warning').className = 'status-msg';
+            $('bag-warning').textContent = err.message;
+            $('bag-warning').className = 'status-msg err';
           }
+          showTopAnnounce('Poção não consumida', err.message, true);
+          return;
         }
+        state.character = d.character; state.bagItems = d.character.inventory || [];
+        const pct = Number(type === 'hp' ? (d.potion?.healPct ?? fallbackPct) : (d.potion?.manaPct ?? fallbackPct));
 
         if (type === 'hp') cb.heroHp = Math.min(cb.heroMaxHp, cb.heroHp + Math.round(cb.heroMaxHp * pct));
         else cb.heroMp = Math.min(cb.heroMaxMp, cb.heroMp + Math.round(cb.heroMaxMp * pct));
 
         if (getHeroHpPct() >= 20) state.knockoutLocked = false;
-        saveLocalCharacterMirror(state.character, deletedIds);
+        saveLocalCharacterMirror(state.character);
         recordItemUsage(`Usou Poção (${sourceLabel})`, usedPotion.name || (type === 'hp' ? 'Poção de HP' : 'Poção de MP'), type === 'hp' ? `+${Math.round(pct * 100)}% HP` : `+${Math.round(pct * 100)}% MP`);
         updateHud(); renderBars(); updateHotelRecoveryUI(); await persistCombatState();
       } finally { state.potionLock[type] = false; }
@@ -1320,7 +1230,7 @@
     async function evacuateToCityOnDeath() {
       if (state.deathLock) return; state.deathLock = true; state.knockoutLocked = true; state.hotelHealingActive = true; state.hotelClockSec = 0;
       destroyHuntAnimators();
-      try { const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: 'hesperia_city', difficulty: state.character?.difficulty || 'normal' }) }); state.character = mergeCharacterWithMirror(d.character); saveLocalCharacterMirror(state.character); } catch {}
+      try { const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: 'hesperia_city', difficulty: state.character?.difficulty || 'normal' }) }); state.character = d.character; state.bagItems = d.character.inventory || []; saveLocalCharacterMirror(state.character); } catch (e) { showTopAnnounce('Retorno à cidade não salvo', e.message, true); }
       state.combat.heroHp = 0; state.combat.barrier = 0; await persistCombatState();
       renderBars(); updateHud(); updateFarmStatus(); updateHotelRecoveryUI(); switchGameTab('city'); state.deathLock = false;
     }
@@ -1384,11 +1294,25 @@
     }
     async function api(url, options = {}) {
       const headers = { ...(options.headers || {}) }; if (state.session?.access_token) headers.Authorization = `Bearer ${state.session.access_token}`; if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-      const res = await fetch(url, { ...options, headers }); const data = await res.json().catch(() => ({})); if (!res.ok) throw new Error(data.error || `Erro HTTP ${res.status}`); return data;
+      const res = await fetch(url, { ...options, headers }); const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const error = new Error(data.error || `Erro HTTP ${res.status}`);
+        error.status = res.status;
+        if (res.status === 409 && state.session?.access_token) {
+          const fresh = await fetch('/api/character', { headers: { Authorization: `Bearer ${state.session.access_token}` } });
+          const latest = await fresh.json().catch(() => ({}));
+          if (!fresh.ok || !latest.character) throw new Error('Houve conflito ao salvar e não foi possível atualizar o personagem. Recarregue o jogo.');
+          state.character = latest.character;
+          state.bagItems = latest.character.inventory || [];
+          updateHud(); renderBag();
+        }
+        throw error;
+      }
+      return data;
     }
     function updateHud() {
       const c = state.character; if (!c) { $('hud').style.display = 'none'; return; } const meta = resolveClassMeta(c.class_name, c.gender || state.creator.gender);
-      $('hud').style.display = 'flex'; $('hud-name').textContent = c.name || 'Herói'; $('hud-class').textContent = `Classe: ${meta.displayName}`; $('hud-level').textContent = `Nv. ${c.level} (${c.xp} XP)`; $('hud-cr').textContent = `CR ${c.combat_rating || 0}`; $('hud-gold').textContent = `${Number(c.gold || 0).toLocaleString('pt-BR')} Ouro`; $('hud-potions').textContent = `${Number(c.hp_potion_count || 0)} HP | ${Number(c.mp_potion_count || 0)} MP`; $('hud-essences').textContent = `${Number(c.essences || 0).toLocaleString('pt-BR')} Essências`; $('bag-count').textContent = state.bagItems.length;
+      $('hud').style.display = 'flex'; $('hud-name').textContent = c.name || 'Herói'; $('hud-class').textContent = `Classe: ${meta.displayName}`; $('hud-level').textContent = `Nv. ${c.level} (${c.xp} XP)`; $('hud-cr').textContent = `CR ${c.combat_rating || 0}`; $('hud-gold').textContent = `${Number(c.gold || 0).toLocaleString('pt-BR')} Ouro`; $('hud-potions').textContent = `${Number(c.hp_potion_count || 0)} HP | ${Number(c.mp_potion_count || 0)} MP`; $('hud-essences').textContent = `${Number(c.essences || 0).toLocaleString('pt-BR')} Essências`; $('bag-count').textContent = state.bagItems.reduce((n, item) => n + Math.max(1, Number(item.quantity || 1)), 0);
     }
     function appendLog(html) { const div = document.createElement('div'); div.className = 'log-entry'; div.innerHTML = html; $('drop-log').prepend(div); }
     async function claimDrops(silent = false) {
@@ -1399,7 +1323,7 @@
         recordXpGained(xp);
         updateHud(); syncCombat(false);
         appendLog(`${silent ? '[AUTO] ' : ''}+${data.rewards.gold} ouro, +${data.rewards.essences} essências, <strong class="metric-value xp">+${xp} XP</strong>`);
-      } catch (err) { if (!silent) $('farm-status').textContent = err.message; }
+      } catch (err) { $('farm-status').textContent = err.message; }
     }
     async function fightEncounter(stage) {
       try {
@@ -1428,7 +1352,7 @@
       renderStaticPortrait($('char-svg-preview'), { gender: cr.gender, class_name: meta.base });
     }
     function renderBag() {
-      const list = $('bag-list'); list.innerHTML = ''; $('bag-subtitle').textContent = `${state.bagItems.length} itens`;
+      const list = $('bag-list'); list.innerHTML = ''; $('bag-subtitle').textContent = `${state.bagItems.reduce((n, item) => n + Math.max(1, Number(item.quantity || 1)), 0)} itens`;
       for (const item of state.bagItems) {
         const li = document.createElement('li'); li.className = `bag-item ${item.id === state.inspectedItemId ? 'inspected' : ''}`;
         const checked = state.selectedIds.has(item.id);
@@ -1498,7 +1422,7 @@
         const item = state.pendingMarketItem; if (!item) return;
         const unitPrice = Math.max(1, Number(item.price || 0));
         const gold = Math.max(0, Number(state.character?.gold || 0));
-        const qty = btn.dataset.qty === 'max' ? Math.max(1, Math.floor(gold / unitPrice)) : Math.max(1, Number(btn.dataset.qty) || 1);
+        const qty = btn.dataset.qty === 'max' ? Math.min(5000, Math.max(1, Math.floor(gold / unitPrice))) : Math.max(1, Number(btn.dataset.qty) || 1);
         $('market-buy-qty').value = String(qty);
         document.querySelectorAll('#market-batch-presets button').forEach((b) => b.classList.toggle('active', b === btn));
         updateMarketBuySummary();
@@ -1518,7 +1442,7 @@
       const [kind, id] = val.split(':');
       try {
         const d = await api('/api/forge/upgrade', { method: 'POST', body: JSON.stringify(kind === 'eq' ? { equippedSlot: id } : { itemId: id }) });
-        state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character);
+        state.character = d.character; state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character);
         const u = d.upgrade;
         recordItemUsage(u.success ? 'Upgrade +1' : 'Upgrade Falhou', u.itemName, `+${u.fromLv} → +${u.toLv}`);
         const msg = u.success ? `🎲 Dado ${u.roll}/100 (≤${u.chancePct}%): SUCESSO! ${u.itemName} → +${u.toLv}.` : u.downgraded ? `🎲 Dado ${u.roll}/100: DOWNGRADE! ${u.itemName} caiu de +${u.fromLv} para +${u.toLv}.` : `🎲 Dado ${u.roll}/100: FALHOU! ${u.itemName} permaneceu em +${u.toLv}.`;
@@ -1580,23 +1504,42 @@
     };
     $('btn-return-farm-hotel').onclick = async () => { if (getHeroHpPct() < 20) return; state.knockoutLocked = false; state.hotelHealingActive = false; updateHotelRecoveryUI(); await persistCombatState(); switchGameTab('farm'); };
     $('area-select').onchange = () => renderTomoEncounterBox();
-    $('btn-select-area').onclick = async () => { const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: $('area-select').value, difficulty: $('difficulty-select').value }) }); state.character = mergeCharacterWithMirror(d.character); saveLocalCharacterMirror(state.character); syncCombat(true); if (d.character.current_area === 'hesperia_city') switchGameTab('city'); };
-    $('btn-farm-start').onclick = async () => { if (state.knockoutLocked || state.combat.heroHp <= 0) return; const d = await api('/api/farm/start', { method: 'POST', body: '{}' }); state.character = mergeCharacterWithMirror(d.character); saveLocalCharacterMirror(state.character); syncCombat(true); updateFarmStatus(); };
+    $('btn-select-area').onclick = async () => {
+      try {
+        const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: $('area-select').value, difficulty: $('difficulty-select').value }) });
+        state.character = d.character; state.bagItems = d.character.inventory || []; saveLocalCharacterMirror(state.character); syncCombat(true);
+        if (d.character.current_area === 'hesperia_city') switchGameTab('city');
+      } catch (e) { $('farm-status').textContent = e.message; showTopAnnounce('Área não alterada', e.message, true); }
+    };
+    $('btn-farm-start').onclick = async () => {
+      if (state.knockoutLocked || state.combat.heroHp <= 0) return;
+      try {
+        const d = await api('/api/farm/start', { method: 'POST', body: '{}' });
+        state.character = d.character; state.bagItems = d.character.inventory || []; saveLocalCharacterMirror(state.character); syncCombat(true); updateFarmStatus();
+      } catch (e) { $('farm-status').textContent = e.message; showTopAnnounce('Caça não iniciada', e.message, true); }
+    };
     $('btn-farm-claim').onclick = () => claimDrops(false);
     $('btn-fight-miniboss').onclick = () => fightEncounter('mini_boss');
     $('btn-fight-boss').onclick = () => fightEncounter('boss');
-    $('btn-farm-stop').onclick = async () => { const d = await api('/api/farm/stop', { method: 'POST', body: '{}' }); state.character = mergeCharacterWithMirror(d.character); saveLocalCharacterMirror(state.character); state.autoClaimEnabled = false; updateFarmStatus(); await persistCombatState(); };
+    $('btn-farm-stop').onclick = async () => {
+      try {
+        const d = await api('/api/farm/stop', { method: 'POST', body: '{}' });
+        state.character = d.character; state.bagItems = d.character.inventory || []; saveLocalCharacterMirror(state.character); state.autoClaimEnabled = false; updateFarmStatus(); await persistCombatState();
+      } catch (e) { $('farm-status').textContent = e.message; showTopAnnounce('Caça não interrompida', e.message, true); }
+    };
     $('btn-auto-claim').onclick = () => { state.autoClaimEnabled = !state.autoClaimEnabled; state.autoClaimCountdown = Number($('auto-interval').value) || 30; $('btn-auto-claim').textContent = `Auto-Coletar: ${state.autoClaimEnabled ? 'ON' : 'OFF'}`; };
 
     const openBag = async () => {
       try {
         const d = await api('/api/inventory');
-        const serverInv = d.inventory || [];
-        if (serverInv.length) {
-          const merged = mergeCharacterWithMirror({ ...(state.character || {}), inventory: serverInv });
-          state.bagItems = merged.inventory;
-        }
-      } catch {}
+        state.bagItems = d.inventory || [];
+        if (state.character) state.character.inventory = state.bagItems;
+      } catch (e) {
+        $('bag-warning').textContent = e.message;
+        $('bag-warning').className = 'status-msg err';
+        showTopAnnounce('Bolsa não atualizada', e.message, true);
+        return;
+      }
       if (!state.inspectedItemId && state.bagItems[0]) state.inspectedItemId = state.bagItems[0].id;
       $('bag-warning').textContent = '';
       renderBag(); $('bag-modal').classList.add('open');
@@ -1614,30 +1557,22 @@
         $('bag-warning').className = 'status-msg err';
         return;
       }
-      const totalValue = targetItems.reduce((sum, i) => sum + getBagDisplayValue(i) * Math.max(1, Number(i.quantity || 1)), 0);
       const targetIds = targetItems.map((i) => i.id);
-      let serverSold = false;
+      let d;
       try {
-        const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: targetIds }) });
-        if (d?.character) {
-          state.character = mergeCharacterWithMirror(d.character);
-          state.bagItems = state.character.inventory || [];
-          serverSold = true;
-        }
+        d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: targetIds }) });
       } catch (err) {
-        $('bag-warning').textContent = `Aviso do servidor (${err.message}) — venda aplicada localmente.`;
-        $('bag-warning').className = 'status-msg';
+        $('bag-warning').textContent = err.message;
+        $('bag-warning').className = 'status-msg err';
+        showTopAnnounce('Venda não realizada', err.message, true);
+        return;
       }
-      if (!serverSold && state.character) {
-        state.bagItems = state.bagItems.filter((i) => !targetIds.includes(i.id));
-        state.character.inventory = state.bagItems;
-        state.character.gold = (Number(state.character.gold) || 0) + totalValue;
-        syncPotionCountersFromBag();
-      }
-      saveLocalCharacterMirror(state.character, targetIds, { goldUpdated: true, goldSource: 'sell' });
+      state.character = d.character; state.bagItems = d.character.inventory || [];
+      const totalValue = d.goldEarned;
+      saveLocalCharacterMirror(state.character);
       state.selectedIds.clear();
       if (state.inspectedItemId && targetIds.includes(state.inspectedItemId)) state.inspectedItemId = state.bagItems[0]?.id || null;
-      recordItemUsage('Vendeu', `${targetItems.length} item(ns)`, `${label} · +${totalValue.toLocaleString('pt-BR')} ouro`);
+      recordItemUsage('Vendeu', `${d.soldCount} item(ns)`, `${label} · +${totalValue.toLocaleString('pt-BR')} ouro`);
       updateHud(); renderBag(); renderUpgradeTargets();
       showTopAnnounce('Venda', `${label} (+${totalValue.toLocaleString('pt-BR')} ouro).`, false);
     }

@@ -4,7 +4,8 @@
   "description": "Idle RPG estilo Diablo com farm server-side anti-trapaca",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
