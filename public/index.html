@@ -10,7 +10,7 @@
     body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: linear-gradient(180deg, #0b0c10 0%, #10131a 55%, #090a0d 100%); color: var(--text); min-height: 100vh; overflow-x: hidden; }
 
     /* === SPLASH / TELA DE ABERTURA === */
-       #splash-screen {
+    #splash-screen {
       position: fixed;
       inset: 0;
       z-index: 9999;
@@ -20,21 +20,54 @@
       align-items: center;
       padding: 28px 20px 38px;
       background-color: #07080c;
-      background-image:
-        linear-gradient(180deg, rgba(7, 8, 12, 0.25) 0%, rgba(7, 8, 12, 0.15) 45%, rgba(7, 8, 12, 0.92) 100%),
-        url('/assets/splash-bg.jpg');
-      background-size: auto 100%, cover;
-      background-position: center center, center center;
-      background-repeat: no-repeat, no-repeat;
+      overflow: hidden;
       opacity: 1;
       transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #splash-screen::before {
+      content: "";
+      position: absolute;
+      inset: -24px;
+      z-index: 0;
+      background: url('/assets/splash-bg.jpg') center / cover no-repeat;
+      filter: blur(18px) brightness(0.35);
+    }
+    #splash-screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(
+        180deg,
+        rgba(7, 8, 12, 0.25) 0%,
+        rgba(7, 8, 12, 0.08) 55%,
+        rgba(7, 8, 12, 0.94) 100%
+      );
     }
     #splash-screen.hidden {
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
     }
+    .splash-bg-img {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center center;
+      pointer-events: none;
+    }
+    @media (min-width: 900px) {
+      .splash-bg-img {
+        object-fit: cover;
+        object-position: center top;
+      }
+    }
     .splash-loader {
+      position: relative;
+      z-index: 2;
       width: min(440px, 90vw);
       text-align: center;
     }
@@ -209,6 +242,7 @@
 </head>
 <body class="screen-auth">
   <div id="splash-screen" aria-label="Carregando Flagellum Dei">
+    <img class="splash-bg-img" src="/assets/splash-bg.jpg" alt="" aria-hidden="true" />
     <div class="splash-loader">
       <div class="splash-label">
         <span id="splash-status">Invocando Vespera Sanctum...</span>
@@ -1555,7 +1589,7 @@
       const [kind, id] = val.split(':');
       try {
         const d = await api('/api/forge/upgrade', { method: 'POST', body: JSON.stringify(kind === 'eq' ? { equippedSlot: id } : { itemId: id }) });
-        state.character = d.character; state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character);
+        state.character = d.character; state.bagItems = d.character.inventory || []; saveLocalCharacterMirror(state.character);
         const u = d.upgrade;
         recordItemUsage(u.success ? 'Upgrade +1' : 'Upgrade Falhou', u.itemName, `+${u.fromLv} → +${u.toLv}`);
         const msg = u.success ? `🎲 Dado ${u.roll}/100 (≤${u.chancePct}%): SUCESSO! ${u.itemName} → +${u.toLv}.` : u.downgraded ? `🎲 Dado ${u.roll}/100: DOWNGRADE! ${u.itemName} caiu de +${u.fromLv} para +${u.toLv}.` : `🎲 Dado ${u.roll}/100: FALHOU! ${u.itemName} permaneceu em +${u.toLv}.`;
