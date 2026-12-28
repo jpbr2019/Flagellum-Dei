@@ -366,7 +366,7 @@
           <div class="facility-header">
             <div>
               <h3 style="margin:0; color:var(--gold);">🛒 Mercado do Ferreiro — Compra &amp; Venda</h3>
-              <div class="bag-meta">Compre poções, materiais e relíquias ou venda itens da bolsa.</div>
+              <div class="bag-meta">Compre poções ou venda itens da bolsa. Relíquias e materiais de forja são obtidos via drop.</div>
             </div>
             <div class="actions" style="margin:0;">
               <button type="button" class="gold-btn" id="btn-market-open-bag">Vender Itens da Bolsa</button>
@@ -446,7 +446,7 @@
         <div class="tomo-box">
           <div class="bag-meta"><strong>testemoedas:</strong> 1.000.000 de ouro</div>
           <div class="bag-meta"><strong>testepotions:</strong> 5.000 poções de HP (100%) e MP (100%)</div>
-          <div class="bag-meta"><strong>testeforja:</strong> 500 materiais de cada item necessário para forja + 500 essências</div>
+          <div class="bag-meta"><strong>testeforja:</strong> 500 relíquias/materiais de fabricação de cada item necessário na forja + 500 essências</div>
         </div>
       </div>
     </div>
@@ -650,7 +650,7 @@
       if (item.kind === 'potion_mp') return `Consumível de mana. Restaura ${Math.round((item.manaPct || 0.3) * 100)}% de MP.`;
       if (item.kind === 'rune') { const ch = state.runeSocketChance?.[item.rarity] ?? 65; return `Runa (${ch}% de chance no dado). Em falha, é consumida.`; }
       if (item.kind === 'equipment') return `${item.desc || 'Equipamento.'} Upgrade: +${Number(item.upgradeLevel) || 0}.`;
-      return `Material ou relíquia.`;
+      return `Relíquia / material de fabricação da forja.`;
     }
     function getDerivedStats() {
       const c = state.character || {}; const lv = Number(c.level || 1); const b = c.bonus_stats || {}; const res = Number(c.resonance || 0);
@@ -683,29 +683,47 @@
 
     /* Resgate local / híbrido dos códigos solicitados */
     function buildForgeMaterialsReward(qty = 500) {
-      const materialIds = new Set(['essence_ash', 'iron_ore', 'relic_shard']);
+      const forgeItems = new Map();
+
       for (const r of state.forgeRecipes || []) {
         for (const m of r.materials || []) {
-          if (m?.itemId) materialIds.add(m.itemId);
+          const itemId = m?.itemId || m?.id;
+          if (!itemId) continue;
+          forgeItems.set(itemId, {
+            id: itemId,
+            name: m?.name || itemId.replace(/_/g, ' '),
+            kind: 'relic',
+            rarity: m?.rarity || 'raro',
+            value: Number(m?.value || 25),
+            imageId: m?.imageId || itemId
+          });
         }
       }
-      const catalog = state.config?.marketCatalog || [];
-      const added = [];
-      for (const itemId of materialIds) {
-        const cat = catalog.find((x) => x.id === itemId);
-        const name = cat?.name || itemId.replace(/_/g, ' ');
-        const rarity = cat?.rarity || 'comum';
-        const value = Number(cat?.price || 15);
-        const imageId = cat?.imageId || itemId;
-        const existing = state.bagItems.find((i) => i.id === itemId && i.kind === 'material');
+
+      for (const fallbackId of ['relic_shard', 'forge_relic', 'ancient_relic']) {
+        if (!forgeItems.has(fallbackId)) {
+          forgeItems.set(fallbackId, {
+            id: fallbackId,
+            name: fallbackId.replace(/_/g, ' '),
+            kind: 'relic',
+            rarity: 'raro',
+            value: 25,
+            imageId: fallbackId
+          });
+        }
+      }
+
+      for (const [itemId, meta] of forgeItems.entries()) {
+        const existing = state.bagItems.find(
+          (i) => i.id === itemId && (i.kind === 'relic' || i.kind === 'material')
+        );
         if (existing) {
           existing.quantity = (Number(existing.quantity) || 1) + qty;
+          existing.kind = existing.kind || 'relic';
         } else {
-          state.bagItems.push({ id: itemId, name, kind: 'material', rarity, value, imageId, quantity: qty });
+          state.bagItems.push({ ...meta, quantity: qty });
         }
-        added.push(`${qty}x ${name}`);
       }
-      return added;
     }
 
     async function redeemCode(rawCode) {
@@ -718,7 +736,6 @@
       const c = state.character;
       if (!c) return;
 
-      // Tenta backend primeiro se existir; se não existir, aplica localmente e sincroniza
       let backendOk = false;
       try {
         const d = await api('/api/codes/redeem', { method: 'POST', body: JSON.stringify({ code }) });
@@ -750,7 +767,7 @@
           buildForgeMaterialsReward(500);
           c.inventory = state.bagItems;
         }
-        summary = 'Você recebeu 500 materiais de cada item necessário para forja + 500 essências (código: testeforja).';
+        summary = 'Você recebeu 500 relíquias/materiais de fabricação de cada item necessário na forja + 500 essências (código: testeforja).';
       } else {
         $('code-msg').textContent = `Código "${code}" não reconhecido.`;
         $('code-msg').className = 'status-msg err';
@@ -890,7 +907,11 @@
     }
 
     function renderHesperiaCity() {
-      const hub = state.config?.cityHub; const catalog = state.config?.marketCatalog || []; const cityName = getCityName();
+      const hub = state.config?.cityHub;
+      const catalog = (state.config?.marketCatalog || []).filter(
+        (item) => item.kind === 'potion_hp' || item.kind === 'potion_mp'
+      );
+      const cityName = getCityName();
       $('city-title').textContent = cityName; $('tab-city-btn').textContent = cityName;
       const c = state.character;
       if ($('reliquary-summary') && c) {
@@ -915,10 +936,12 @@
       }
       const catWrap = $('market-catalog');
       if (catWrap) {
-        catWrap.innerHTML = catalog.map((item) => {
-          const typeLabel = item.kind === 'potion_hp' ? `Poção HP (+${Math.round((item.healPct || 0) * 100)}%)` : item.kind === 'potion_mp' ? `Poção MP (+${Math.round((item.manaPct || 0) * 100)}%)` : 'Material / Relíquia';
-          return `<div class="stat-box"><div><div class="item-row-head"><img class="item-icon" src="${itemIconUrl(item)}" alt=""/><h3 class="rarity-${escapeHtml(item.rarity)}" style="margin:0;border:none;padding:0;">${escapeHtml(item.name)}</h3></div><div class="stat-line"><span>Categoria</span><strong>${escapeHtml(typeLabel)}</strong></div><div class="stat-line"><span>Preço</span><strong class="rarity-raro">${item.price} ouro</strong></div></div><div class="actions"><button type="button" class="primary" data-buy="${escapeHtml(item.id)}">Comprar</button></div></div>`;
-        }).join('');
+        catWrap.innerHTML = catalog.length
+          ? catalog.map((item) => {
+              const typeLabel = item.kind === 'potion_hp' ? `Poção HP (+${Math.round((item.healPct || 0) * 100)}%)` : `Poção MP (+${Math.round((item.manaPct || 0) * 100)}%)`;
+              return `<div class="stat-box"><div><div class="item-row-head"><img class="item-icon" src="${itemIconUrl(item)}" alt=""/><h3 class="rarity-${escapeHtml(item.rarity)}" style="margin:0;border:none;padding:0;">${escapeHtml(item.name)}</h3></div><div class="stat-line"><span>Categoria</span><strong>${escapeHtml(typeLabel)}</strong></div><div class="stat-line"><span>Preço</span><strong class="rarity-raro">${item.price} ouro</strong></div></div><div class="actions"><button type="button" class="primary" data-buy="${escapeHtml(item.id)}">Comprar</button></div></div>`;
+            }).join('')
+          : `<div class="bag-meta">Nenhuma poção disponível no momento. Relíquias e materiais de forja são obtidos via drop.</div>`;
         catWrap.querySelectorAll('[data-buy]').forEach((btn) => {
           btn.onclick = async () => {
             try {
