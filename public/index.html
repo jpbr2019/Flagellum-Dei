@@ -384,7 +384,7 @@
   </div>
 
   <div class="crawl-bg-popover" id="crawl-bg-popover">
-    <label for="crawl-bg-input">Imagem de fundo (URL ou caminho)</label>
+    <label for="crawl-bg-input">Imagem ou GIF de fundo (URL ou caminho)</label>
     <input id="crawl-bg-input" type="text" placeholder="/assets/prologue-bg.jpg" />
     <div class="actions" style="margin-top:0;">
       <button id="crawl-bg-apply" class="gold-btn" type="button">Aplicar Fundo</button>
@@ -397,6 +397,7 @@
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
     const DEFAULT_PROLOGUE_BG_URL = '/assets/prologue-bg.jpg';
+    const DEFAULT_BAPTISM_BG_URL = '/assets/baptism-bg.gif';
     const CRAWL_BG_STORAGE_KEY = 'flagellum_crawl_bg_url_v2';
 
     const BASE_NAME_POOLS = {
@@ -537,13 +538,13 @@
         const probe = new Image();
         probe.onload = () => {
           if (statusEl) {
-            statusEl.textContent = 'Imagem de fundo carregada.';
+            statusEl.textContent = 'Fundo carregado.';
             statusEl.className = 'status-msg ok';
           }
         };
         probe.onerror = () => {
           if (statusEl) {
-            statusEl.textContent = 'Falha ao carregar imagem. Confira se /assets/prologue-bg.jpg está publicado.';
+            statusEl.textContent = 'Falha ao carregar imagem ou GIF. Confira se o arquivo existe em /assets/.';
             statusEl.className = 'status-msg err';
           }
         };
@@ -663,6 +664,7 @@
         caption: `${meta.displayName} · ${gender}`,
         finishLabel: 'Entrar em Vespera Sanctum',
         baseDurationSec: 32,
+        bgUrl: DEFAULT_BAPTISM_BG_URL,
         paragraphs: [
           { heading: 'I · A Queda do Véu' },
           { text: 'A tinta dos Tomos secou sobre a pedra. O que era mito agora caminha entre as ruínas e mede o passo de cada sobrevivente.' },
