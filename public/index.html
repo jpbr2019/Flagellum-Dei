@@ -66,9 +66,6 @@
     .bar-fill.mp { background: linear-gradient(90deg, #1b4b9e, var(--mp)); }
     .bar-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.69rem; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.9); }
     .vs-badge { align-self: center; font-weight: 800; color: var(--gold); font-size: 0.9rem; padding: 4px 8px; border-radius: 999px; background: rgba(0,0,0,0.55); border: 1px solid rgba(240,180,41,0.35); }
-    .floating-dmg { position: absolute; top: 6px; font-weight: 800; font-size: 0.95rem; pointer-events: none; animation: floatUp 0.75s ease-out forwards; text-shadow: 0 2px 6px rgba(0,0,0,0.95); z-index: 5; }
-    .floating-dmg.crit { color: var(--gold); font-size: 1.12rem; } .floating-dmg.hit-hero { color: #ff6b6b; } .floating-dmg.heal { color: var(--ok); } .floating-dmg.mana { color: #5aa9ff; }
-    @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-34px); } }
     .tomo-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 10px; }
     .tomo-meta { font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; }
     .hotel-clock-box { background: #161b26; border: 1px solid var(--gold); border-radius: 10px; padding: 12px; margin-top: 10px; display: none; }
@@ -83,6 +80,7 @@
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
     .modal-backdrop.open { display: flex; }
     .modal { width: 100%; max-width: 820px; max-height: 88vh; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; }
+    .modal.small-modal { max-width: 480px; }
     .modal-header, .modal-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; background: var(--panel-2); border-bottom: 1px solid var(--border); }
     .modal-footer { border-bottom: none; border-top: 1px solid var(--border); }
     .bag-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
@@ -101,6 +99,38 @@
     .status-msg.err { color: #ff6b6b; } .status-msg.ok { color: var(--ok); }
     .mat-ok { color: var(--ok); font-weight: 600; } .mat-miss { color: #ff6b6b; }
     .dice-banner { background: #101420; border: 1px solid var(--gold); border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; }
+
+    /* Pequena página de anúncio na arena superior da tela */
+    .top-announce-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(143, 99, 8, 0.25), rgba(27, 31, 41, 0.96));
+      border: 1px solid var(--gold);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      font-size: 0.9rem;
+    }
+    .top-announce-banner.open { display: flex; }
+    .top-announce-banner.err {
+      background: linear-gradient(90deg, rgba(158, 27, 29, 0.30), rgba(27, 31, 41, 0.96));
+      border-color: #ff6b6b;
+    }
+    .top-announce-close { padding: 4px 8px; font-size: 0.78rem; }
+
+    /* Rodapé interno de Status & Atributos com botão Códigos */
+    .status-footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
 
     /* Subtelas dedicadas de cada local de Vespera Sanctum */
     .facility-screen { display: none; margin-top: 14px; }
@@ -204,6 +234,15 @@
   </header>
 
   <main>
+    <!-- Pequena página de anúncio na arena superior da tela -->
+    <div class="top-announce-banner" id="top-announce-banner" role="status" aria-live="polite">
+      <div>
+        <strong style="color:var(--gold);" id="top-announce-title">Aviso</strong>
+        <span id="top-announce-text" style="margin-left:6px;"></span>
+      </div>
+      <button type="button" class="top-announce-close" id="top-announce-close">Fechar</button>
+    </div>
+
     <section class="card" id="auth-section" style="max-width:440px; margin:24px auto; width:100%;">
       <h2 style="margin-top:0;">Entrar / Criar Conta</h2>
       <label for="auth-email">E-mail</label><input id="auth-email" type="email" placeholder="seu@email.com" autocomplete="email" />
@@ -264,12 +303,10 @@
           <div class="actions"><button type="button" class="gold-btn" id="btn-return-farm-hotel" disabled>Voltar para o Farm (requer 20% HP)</button></div>
         </div>
 
-        <!-- Tela principal da cidade: apenas os cards dos locais -->
         <div id="city-hub-view">
           <div class="status-grid" id="hesperia-facilities"></div>
         </div>
 
-        <!-- Subtela: Estalagem & Hotel -->
         <div class="facility-screen" id="facility-inn">
           <div class="facility-header">
             <div>
@@ -281,7 +318,6 @@
           <div class="status-grid" id="inn-tiers-grid"></div>
         </div>
 
-        <!-- Subtela: Forja do Ferreiro -->
         <div class="facility-screen" id="facility-forge">
           <div class="facility-header">
             <div>
@@ -308,7 +344,6 @@
           </div>
         </div>
 
-        <!-- Subtela: Relicário Profano -->
         <div class="facility-screen" id="facility-reliquary">
           <div class="facility-header">
             <div>
@@ -327,7 +362,6 @@
           </div>
         </div>
 
-        <!-- Subtela: Mercado do Ferreiro -->
         <div class="facility-screen" id="facility-market">
           <div class="facility-header">
             <div>
@@ -363,6 +397,10 @@
           <div class="stat-box"><div><h3>Breakpoints, CR &amp; Loot</h3><div class="stat-line"><span>Taxa de Combate (CR)</span><strong id="st-cr">0 / 0</strong></div><div class="stat-line"><span>Mult. de CR</span><strong id="st-cr-mult">1.00x</strong></div><div class="stat-line"><span>Ressonância</span><strong id="st-res-mult">0 (+0%)</strong></div><div class="stat-line"><span>Breakpoint (IAS Tier)</span><strong id="st-bp">1.00x</strong></div><div class="stat-line"><span>Gold Find (GF)</span><strong id="st-gf">+0%</strong></div><div class="stat-line"><span>Magic Find (MF)</span><strong id="st-mf">+0%</strong></div></div></div>
           <div class="stat-box"><div><h3>Atributos Base</h3><div class="upgrade-row"><span>Força (<strong id="b-str">0</strong>)</span><span><button data-stat="strength" data-p="0">+Ouro</button> <button data-stat="strength" data-p="1">+P</button></span></div><div class="upgrade-row"><span>Destreza (<strong id="b-dex">0</strong>)</span><span><button data-stat="dexterity" data-p="0">+Ouro</button> <button data-stat="dexterity" data-p="1">+P</button></span></div><div class="upgrade-row"><span>Inteligência (<strong id="b-int">0</strong>)</span><span><button data-stat="intelligence" data-p="0">+Ouro</button> <button data-stat="intelligence" data-p="1">+P</button></span></div><div class="upgrade-row"><span>Vitalidade (<strong id="b-vit">0</strong>)</span><span><button data-stat="vitality" data-p="0">+Ouro</button> <button data-stat="vitality" data-p="1">+P</button></span></div><div class="upgrade-row"><span>Gold Find (<strong id="b-gf">0</strong>)</span><span><button data-stat="goldFind" data-p="0">+Ouro</button> <button data-stat="goldFind" data-p="1">+P</button></span></div><div class="upgrade-row"><span>Magic Find (<strong id="b-mf">0</strong>)</span><span><button data-stat="magicFind" data-p="0">+Ouro</button> <button data-stat="magicFind" data-p="1">+P</button></span></div></div></div>
         </div>
+        <div class="status-footer-bar">
+          <span class="bag-meta">Resgate de recompensas promocionais e de teste.</span>
+          <button type="button" class="gold-btn" id="btn-open-codes">Códigos</button>
+        </div>
       </section>
 
       <section id="gtab-farm" style="display:none;" class="grid-2">
@@ -390,6 +428,29 @@
       </section>
     </section>
   </main>
+
+  <!-- Modal pequeno de Códigos -->
+  <div class="modal-backdrop" id="codes-modal">
+    <div class="modal small-modal">
+      <div class="modal-header">
+        <strong>Códigos de Recompensa</strong>
+        <button id="codes-close" type="button">Fechar</button>
+      </div>
+      <div style="padding:16px;">
+        <label for="code-input">Digite o código</label>
+        <input id="code-input" type="text" placeholder="Ex.: testemoedas" autocomplete="off" />
+        <div class="actions" style="margin-top:0;">
+          <button id="btn-redeem-code" class="gold-btn" type="button">Resgatar Código</button>
+        </div>
+        <p class="status-msg" id="code-msg" style="margin-top:10px;"></p>
+        <div class="tomo-box">
+          <div class="bag-meta"><strong>testemoedas:</strong> 1.000.000 de ouro</div>
+          <div class="bag-meta"><strong>testepotions:</strong> 5.000 poções de HP (100%) e MP (100%)</div>
+          <div class="bag-meta"><strong>testeforja:</strong> 500 materiais de cada item necessário para forja + 500 essências</div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="modal-backdrop" id="bag-modal">
     <div class="modal">
@@ -460,90 +521,23 @@
         roca: ['Chiquinha', 'Nhá', 'Zefa', 'Terezinha', 'Mariquinha', 'Doralice', 'Sinhá', 'Filó', 'Benta', 'Quitéria', 'Jurema', 'Cidinha', 'Nenê', 'Ritinha', 'Aninha', 'Lurdinha', 'Pretinha', 'Zilma', 'Mocinha', 'Generosa']
       }
     };
-
-    const NAME_SUFFIXES = {
-      male: [' Filho', ' Neto', ' do Vale', ' das Pedras', ' Velho', ' Branco', ' Negro', ' Jr.', ' III'],
-      female: [' do Campo', ' da Mata', ' Flor', ' Bela', ' do Riacho', ' das Flores', ' Clara', ' Nova', ' II']
-    };
-
+    const NAME_SUFFIXES = { male: [' Filho', ' Neto', ' do Vale', ' das Pedras', ' Velho', ' Branco', ' Negro', ' Jr.', ' III'], female: [' do Campo', ' da Mata', ' Flor', ' Bela', ' do Riacho', ' das Flores', ' Clara', ' Nova', ' II'] };
     function buildNamePool(gender, minCount = 550) {
-      const pool = BASE_NAME_POOLS[gender];
-      const groups = Object.values(pool).map((arr) => arr.map((s) => s.trim()));
-      const out = new Set();
+      const pool = BASE_NAME_POOLS[gender]; const groups = Object.values(pool).map((arr) => arr.map((s) => s.trim())); const out = new Set();
       for (const g of groups) g.forEach((n) => out.add(n));
-      for (let i = 0; i < groups.length && out.size < minCount; i++) {
-        for (let j = 0; j < groups.length && out.size < minCount; j++) {
-          if (i === j) continue;
-          for (const a of groups[i]) {
-            for (const b of groups[j]) {
-              out.add(`${a} ${b}`);
-              if (out.size >= minCount) break;
-            }
-            if (out.size >= minCount) break;
-          }
-        }
-      }
-      for (const sfx of NAME_SUFFIXES[gender]) {
-        for (const base of [...out]) {
-          out.add(`${base}${sfx}`.trim());
-          if (out.size >= minCount + 150) break;
-        }
-      }
+      for (let i = 0; i < groups.length && out.size < minCount; i++) for (let j = 0; j < groups.length && out.size < minCount; j++) if (i !== j) for (const a of groups[i]) for (const b of groups[j]) { out.add(`${a} ${b}`); if (out.size >= minCount) break; }
+      for (const sfx of NAME_SUFFIXES[gender]) for (const base of [...out]) { out.add(`${base}${sfx}`.trim()); if (out.size >= minCount + 150) break; }
       return [...out];
     }
-
     const RANDOM_NAMES_MALE = buildNamePool('male', 550);
     const RANDOM_NAMES_FEMALE = buildNamePool('female', 550);
 
     const RARITY_RANK = { comum: 0, magico: 1, raro: 2, epico: 3, lendario: 4, ancestral: 5 };
     const IAS_BREAKPOINTS = [{ pct: 0, mult: 1.0 }, { pct: 15, mult: 1.15 }, { pct: 35, mult: 1.35 }, { pct: 60, mult: 1.6 }, { pct: 95, mult: 1.95 }];
     const SLOT_LABELS = { head: 'Cabeça', chest: 'Torso', mainHand: 'Mão Principal', neck: 'Amuleto', ring1: 'Anel 1' };
-
-    const CLASS_SPRITE_ID_MAP = {
-      valkyrie: 'valkyrie', valquirio: 'valkyrie', valquiria: 'valkyrie',
-      rune_architect: 'rune_architect', 'arquiteto de runas': 'rune_architect', 'arquiteta de runas': 'rune_architect',
-      hidden_blades: 'hidden_blades', hidden_blade: 'hidden_blades', 'laminas ocultas': 'hidden_blades', 'lamina oculta': 'hidden_blades', shinobi: 'hidden_blades', kunoichi: 'hidden_blades',
-      blood_raider: 'blood_raider', 'saqueador de sangue': 'blood_raider', 'saqueadora de sangue': 'blood_raider',
-      tracker: 'tracker', rastreador: 'tracker', rastreadora: 'tracker',
-      nightstalker: 'nightstalker', noctivago: 'nightstalker', noctivaga: 'nightstalker',
-      inquisitor: 'inquisitor', inquisidora: 'inquisitor',
-      grove_warden: 'grove_warden', 'guardiao da mata': 'grove_warden', 'guardia da mata': 'grove_warden',
-      ether_mage: 'ether_mage', aether_mage: 'ether_mage', 'mago do eter': 'ether_mage', 'maga do eter': 'ether_mage',
-      ash_knight: 'ash_knight', 'cavaleiro de cinzas': 'ash_knight', 'cavaleira de cinzas': 'ash_knight',
-      shadow_hunter: 'shadow_hunter', 'cacador das sombras': 'shadow_hunter', 'cacadora das sombras': 'shadow_hunter',
-      basalt_pilgrim: 'basalt_pilgrim', 'peregrino de basalto': 'basalt_pilgrim', 'peregrina de basalto': 'basalt_pilgrim',
-      totem_warden: 'totem_warden', 'guardiao do totem': 'totem_warden', 'guardiao totemico': 'totem_warden', 'guardia totemica': 'totem_warden',
-      ossuary: 'ossuary', ossario: 'ossuary', ossaria: 'ossuary',
-      sacred_warden: 'sacred_warden', 'guardiao sagrado': 'sacred_warden', 'guardia sagrada': 'sacred_warden',
-      lightning_reaper: 'lightning_reaper', 'ceifador de raios': 'lightning_reaper', 'ceifadora de raios': 'lightning_reaper',
-      vodouist: 'vodouist', voduista: 'vodouist', hougan: 'vodouist', houngan: 'vodouist', mambo: 'vodouist'
-    };
-
-    const CLASS_HOOKS = {
-      valkyrie: 'Os céus aguardam o peso da sua lança. Honre a queda antes que ela alcance os vivos.',
-      rune_architect: 'Onde a fé falha, a geometria proibida segura o céu.',
-      hidden_blades: 'Nas sombras de Vespera Sanctum, o silêncio é a única moeda que os chefes não conseguem comprar.',
-      blood_raider: 'A fúria não pede permissão — ela só cobra o preço em sangue.',
-      tracker: 'Nenhuma criatura dos Tomos se esconde para sempre. Toda fera deixa rastro.',
-      nightstalker: 'Quando as tochas apagam, é você quem decide quem continua respirando.',
-      inquisitor: 'Heresia se responde com aço frio e sentença curta.',
-      grove_warden: 'Mesmo entre cinzas e ruínas, a raiz mais antiga ainda reclama seu território.',
-      ether_mage: 'O véu rasgou, mas a corrente do éter ainda obedece a quem ousa dobrá-la.',
-      ash_knight: 'Se o mundo vai quebrar, que quebre contra o seu escudo.',
-      shadow_hunter: 'Mire no vazio entre as batidas do coração. A presa cai antes de ouvir o disparo.',
-      basalt_pilgrim: 'Passo firme sobre a pedra queimada. Quem suporta o peso do caminho não cai.',
-      totem_warden: 'Os espíritos antigos não esqueceram esta terra — e agora falam através de você.',
-      ossuary: 'Até os mortos guardam dívidas. E você sabe como cobrá-las.',
-      sacred_warden: 'Enquanto houver uma chama acesa no santuário, a noite não vence.',
-      lightning_reaper: 'A tempestade não pede permissão — ela só escolhe o próximo alvo.',
-      vodouist: 'Os sussurros do outro lado já sabem o nome dos seus inimigos.'
-    };
-
-    const HUNT_ANIMS = {
-      idle:   { frames: 4, fps: 6,  loop: true },
-      attack: { frames: 4, fps: 12, loop: false },
-      hurt:   { frames: 2, fps: 10, loop: false }
-    };
+    const CLASS_SPRITE_ID_MAP = { valkyrie: 'valkyrie', rune_architect: 'rune_architect', hidden_blades: 'hidden_blades', blood_raider: 'blood_raider', tracker: 'tracker', nightstalker: 'nightstalker', inquisitor: 'inquisitor', grove_warden: 'grove_warden', ether_mage: 'ether_mage', ash_knight: 'ash_knight', shadow_hunter: 'shadow_hunter', basalt_pilgrim: 'basalt_pilgrim', totem_warden: 'totem_warden', ossuary: 'ossuary', sacred_warden: 'sacred_warden', lightning_reaper: 'lightning_reaper', vodouist: 'vodouist' };
+    const CLASS_HOOKS = { valkyrie: 'Os céus aguardam o peso da sua lança.', rune_architect: 'Onde a fé falha, a geometria proibida segura o céu.', hidden_blades: 'Nas sombras de Vespera Sanctum, o silêncio é a única moeda.', blood_raider: 'A fúria não pede permissão — ela só cobra o preço em sangue.', tracker: 'Nenhuma criatura dos Tomos se esconde para sempre.', nightstalker: 'Quando as tochas apagam, é você quem decide quem respira.', inquisitor: 'Heresia se responde com aço frio e sentença curta.', grove_warden: 'Mesmo entre cinzas, a raiz mais antiga reclama seu território.', ether_mage: 'A corrente do éter ainda obedece a quem ousa dobrá-la.', ash_knight: 'Se o mundo vai quebrar, que quebre contra o seu escudo.', shadow_hunter: 'Mire no vazio entre as batidas do coração.', basalt_pilgrim: 'Passo firme sobre a pedra queimada.', totem_warden: 'Os espíritos antigos falam através de você.', ossuary: 'Até os mortos guardam dívidas.', sacred_warden: 'Enquanto houver uma chama acesa, a noite não vence.', lightning_reaper: 'A tempestade escolhe o próximo alvo.', vodouist: 'Os sussurros do outro lado já sabem o nome dos seus inimigos.' };
+    const HUNT_ANIMS = { idle: { frames: 4, fps: 6, loop: true }, attack: { frames: 4, fps: 12, loop: false }, hurt: { frames: 2, fps: 10, loop: false } };
 
     const state = {
       config: null, supabase: null, session: null, character: null,
@@ -551,10 +545,9 @@
       forgeRecipes: [], upgradeRules: [], runeSocketChance: {}, selectedRecipeId: null,
       activeFacility: null,
       autoClaimEnabled: false, autoClaimCountdown: 30,
-      potionLock: { hp: false, mp: false }, lastMissingNotice: { hp: 0, mp: 0 },
+      potionLock: { hp: false, mp: false },
       deathLock: false, knockoutLocked: false, hotelHealingActive: false, hotelClockSec: 0,
-      combatInitialized: false,
-      huntHeroAnim: null, huntMobAnim: null, huntHeroKey: '', huntMobKey: '',
+      combatInitialized: false, huntHeroAnim: null, huntMobAnim: null, huntHeroKey: '', huntMobKey: '',
       combat: { heroHp: 120, heroMaxHp: 120, heroMp: 60, heroMaxMp: 60, barrier: 0, fortify: 0, mobHp: 100, mobMaxHp: 100, kills: 0, turn: 0 },
       creator: { gender: 'Masculino' }
     };
@@ -562,209 +555,102 @@
     const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     const itemIconUrl = (item) => `/assets/items/${encodeURIComponent(item?.imageId || item?.id || 'item_drop')}.svg`;
 
-    const CRAWL_SPEEDS = [
-      { label: '0.7x', mult: 1.4 },
-      { label: '1x', mult: 1 },
-      { label: '1.6x', mult: 0.62 }
-    ];
-    let crawlSpeedIdx = 1;
-    let crawlResolve = null;
+    let announceTimer = null;
+    function showTopAnnounce(title, message, isError = false) {
+      const banner = $('top-announce-banner');
+      if (!banner) return;
+      $('top-announce-title').textContent = title || 'Aviso';
+      $('top-announce-text').textContent = message || '';
+      banner.classList.toggle('err', Boolean(isError));
+      banner.classList.add('open');
+      clearTimeout(announceTimer);
+      announceTimer = setTimeout(() => banner.classList.remove('open'), 6500);
+    }
+    $('top-announce-close')?.addEventListener('click', () => $('top-announce-banner')?.classList.remove('open'));
 
+    const CRAWL_SPEEDS = [{ label: '0.7x', mult: 1.4 }, { label: '1x', mult: 1 }, { label: '1.6x', mult: 0.62 }];
+    let crawlSpeedIdx = 1, crawlResolve = null;
     function applyCrawlBackground(url, persist = true) {
-      const overlay = $('crawl-overlay');
-      const statusEl = $('crawl-bg-status');
-      const clean = String(url || '').trim();
-      if (clean) {
-        if (persist) localStorage.setItem(CRAWL_BG_STORAGE_KEY, clean);
-        const safeUrl = clean.replace(/"/g, '%22');
-        overlay.style.setProperty('--crawl-bg-image', `url("${safeUrl}")`);
-        const probe = new Image();
-        probe.onload = () => {
-          if (statusEl) { statusEl.textContent = 'Fundo carregado.'; statusEl.className = 'status-msg ok'; }
-        };
-        probe.onerror = () => {
-          if (statusEl) { statusEl.textContent = 'Falha ao carregar imagem ou GIF. Confira se o arquivo existe em /assets/.'; statusEl.className = 'status-msg err'; }
-        };
-        probe.src = clean;
-      } else {
-        if (persist) localStorage.removeItem(CRAWL_BG_STORAGE_KEY);
-        overlay.style.setProperty('--crawl-bg-image', 'none');
-        if (statusEl) { statusEl.textContent = 'Fundo em imagem removido.'; statusEl.className = 'status-msg'; }
-      }
+      const overlay = $('crawl-overlay'); const clean = String(url || '').trim();
+      if (clean) { if (persist) localStorage.setItem(CRAWL_BG_STORAGE_KEY, clean); overlay.style.setProperty('--crawl-bg-image', `url("${clean.replace(/"/g, '%22')}")`); }
+      else { if (persist) localStorage.removeItem(CRAWL_BG_STORAGE_KEY); overlay.style.setProperty('--crawl-bg-image', 'none'); }
       if ($('crawl-bg-input')) $('crawl-bg-input').value = clean;
     }
-
     function playCrawlSequence({ title, caption, finishLabel, paragraphs, baseDurationSec = 34, bgUrl = '' }) {
-      const overlay = $('crawl-overlay');
-      const track = $('crawl-track');
-      if (!overlay || !track) return Promise.resolve();
+      const overlay = $('crawl-overlay'); const track = $('crawl-track'); if (!overlay || !track) return Promise.resolve();
       if (crawlResolve) { crawlResolve(); crawlResolve = null; }
-      const activeBg = bgUrl || localStorage.getItem(CRAWL_BG_STORAGE_KEY) || '';
-      applyCrawlBackground(activeBg, !bgUrl);
-      $('crawl-title').textContent = title;
-      $('crawl-caption').textContent = caption || '';
-      $('crawl-finish').textContent = finishLabel || 'Continuar';
-      $('crawl-pause').textContent = 'Pausar';
+      applyCrawlBackground(bgUrl || localStorage.getItem(CRAWL_BG_STORAGE_KEY) || '', !bgUrl);
+      $('crawl-title').textContent = title; $('crawl-caption').textContent = caption || ''; $('crawl-finish').textContent = finishLabel || 'Continuar'; $('crawl-pause').textContent = 'Pausar';
       track.classList.remove('paused');
       track.innerHTML = paragraphs.map((p) => p.heading ? `<h3>${escapeHtml(p.heading)}</h3>` : p.callout ? `<p class="crawl-callout">${escapeHtml(p.callout)}</p>` : `<p>${escapeHtml(p.text)}</p>`).join('');
-      const applyDuration = () => {
-        const dur = Math.max(12, Math.round(baseDurationSec * CRAWL_SPEEDS[crawlSpeedIdx].mult));
-        track.style.setProperty('--crawl-duration', `${dur}s`);
-        $('crawl-speed').textContent = CRAWL_SPEEDS[crawlSpeedIdx].label;
-      };
-      applyDuration();
-      track.style.animation = 'none'; void track.offsetWidth; track.style.animation = '';
-      overlay.classList.add('open');
+      const applyDuration = () => { track.style.setProperty('--crawl-duration', `${Math.max(12, Math.round(baseDurationSec * CRAWL_SPEEDS[crawlSpeedIdx].mult))}s`); $('crawl-speed').textContent = CRAWL_SPEEDS[crawlSpeedIdx].label; };
+      applyDuration(); track.style.animation = 'none'; void track.offsetWidth; track.style.animation = ''; overlay.classList.add('open');
       return new Promise((resolve) => {
         crawlResolve = resolve;
-        const finish = () => {
-          $('crawl-bg-popover')?.classList.remove('open');
-          overlay.classList.remove('open');
-          const done = crawlResolve; crawlResolve = null; done?.();
-        };
+        const finish = () => { $('crawl-bg-popover')?.classList.remove('open'); overlay.classList.remove('open'); const done = crawlResolve; crawlResolve = null; done?.(); };
         $('crawl-pause').onclick = () => { $('crawl-pause').textContent = track.classList.toggle('paused') ? 'Retomar' : 'Pausar'; };
         $('crawl-speed').onclick = () => { crawlSpeedIdx = (crawlSpeedIdx + 1) % CRAWL_SPEEDS.length; applyDuration(); };
         $('crawl-bg-btn').onclick = () => $('crawl-bg-popover').classList.toggle('open');
         $('crawl-bg-apply').onclick = () => { applyCrawlBackground($('crawl-bg-input').value, true); $('crawl-bg-popover').classList.remove('open'); };
         $('crawl-bg-clear').onclick = () => { applyCrawlBackground('', true); $('crawl-bg-popover').classList.remove('open'); };
-        $('crawl-skip').onclick = finish;
-        $('crawl-finish').onclick = finish;
-        track.onanimationend = finish;
+        $('crawl-skip').onclick = finish; $('crawl-finish').onclick = finish; track.onanimationend = finish;
       });
     }
-
     function showPrologueBeforeCreate() {
-      return playCrawlSequence({
-        title: 'Prólogo — O Juramento sob as Cinzas',
-        caption: 'Antes da Criação · clique em "Fundo" para alterar a imagem',
-        finishLabel: 'Forjar meu Herói',
-        baseDurationSec: 36,
-        bgUrl: DEFAULT_PROLOGUE_BG_URL,
-        paragraphs: [
-          { heading: 'Vespera Sanctum' },
-          { text: 'Quando o céu rachou sobre Vespera Sanctum, os sinos não tocaram para salvar ninguém — apenas para contar os que ainda respiravam.' },
-          { text: 'Por séculos, a cidade foi o último dique entre o mundo dos vivos e as páginas rasgadas dos Tomos, grimórios antigos que não guardam sabedoria, mas fome.' },
-          { text: 'Cada tomo aberto deixou uma cicatriz no mapa: estradas que mudam de nome à noite, relíquias que cobram sangue e criaturas que aprendem o som do seu passo.' },
-          { callout: 'Você não foi convocado por glória. Foi marcado por necessidade. Flagellum Dei é uma sentença.' }
-        ]
-      });
+      return playCrawlSequence({ title: 'Prólogo — O Juramento sob as Cinzas', caption: 'Antes da Criação', finishLabel: 'Forjar meu Herói', baseDurationSec: 36, bgUrl: DEFAULT_PROLOGUE_BG_URL, paragraphs: [{ heading: 'Vespera Sanctum' }, { text: 'Quando o céu rachou sobre Vespera Sanctum, os sinos não tocaram para salvar ninguém.' }, { callout: 'Flagellum Dei é uma sentença.' }] });
     }
-
     function playBaptismAfterCreate(character) {
       if (!character) return Promise.resolve();
-      const storageKey = `flagellum_baptism_seen_${character.id || character.name}`;
-      if (localStorage.getItem(storageKey)) return Promise.resolve();
-      const name = character.name || 'Viajante';
-      const gender = character.gender || 'Masculino';
-      const meta = resolveClassMeta(character.class_name, gender);
-      const spriteId = resolveClassSpriteId(character.class_name);
-      const classHook = CLASS_HOOKS[spriteId] || 'Pegue sua arma, acenda o altar e prove que o flagelo tem dono.';
-      localStorage.setItem(storageKey, '1');
-      return playCrawlSequence({
-        title: `Batismo de Entrada — ${name}`,
-        caption: `${meta.displayName} · ${gender}`,
-        finishLabel: 'Entrar em Vespera Sanctum',
-        baseDurationSec: 32,
-        bgUrl: DEFAULT_BAPTISM_BG_URL,
-        paragraphs: [
-          { heading: 'I · A Queda do Véu' },
-          { text: 'A tinta dos Tomos secou sobre a pedra. O que era mito agora caminha entre as ruínas e mede o passo de cada sobrevivente.' },
-          { heading: 'II · O Chamado de Vespera Sanctum' },
-          { text: 'As muralhas ainda resistem. O Mercado do Ferreiro martela aço, a Estalagem oferece descanso curto e o Relicário Profano aguarda runas arrancadas do abismo.' },
-          { heading: `III · ${meta.displayName}` },
-          { callout: `"${classHook}"` }
-        ]
-      });
+      const key = `flagellum_baptism_seen_${character.id || character.name}`;
+      if (localStorage.getItem(key)) return Promise.resolve();
+      const gender = character.gender || 'Masculino'; const meta = resolveClassMeta(character.class_name, gender);
+      localStorage.setItem(key, '1');
+      return playCrawlSequence({ title: `Batismo de Entrada — ${character.name || 'Viajante'}`, caption: `${meta.displayName} · ${gender}`, finishLabel: 'Entrar em Vespera Sanctum', baseDurationSec: 32, bgUrl: DEFAULT_BAPTISM_BG_URL, paragraphs: [{ heading: 'I · O Chamado' }, { text: 'As muralhas de Vespera Sanctum aguardam o seu passo.' }, { callout: `"${CLASS_HOOKS[resolveClassSpriteId(character.class_name)] || 'Prove que o flagelo tem dono.'}"` }] });
     }
 
-    function normalizeKey(value = '') { return String(value || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
-    function toSlug(value = '') { return normalizeKey(value).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
-    function getGenderFolder(gender) { return gender === 'Feminino' ? 'female' : 'male'; }
-    function resolveClassSpriteId(className = '') {
-      const raw = String(className || '').trim();
-      const norm = normalizeKey(raw);
-      const catalog = state.config?.classCatalog || [];
-      const found = catalog.find((c) => c.id === raw || normalizeKey(c.base) === norm || normalizeKey(c.m) === norm || normalizeKey(c.f) === norm);
-      if (found?.id) return CLASS_SPRITE_ID_MAP[found.id] || found.id;
-      return CLASS_SPRITE_ID_MAP[raw] || CLASS_SPRITE_ID_MAP[norm] || norm.replace(/[^a-z0-9]+/g, '_') || 'valkyrie';
+    function normalizeKey(v = '') { return String(v || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    function toSlug(v = '') { return normalizeKey(v).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+    function getGenderFolder(g) { return g === 'Feminino' ? 'female' : 'male'; }
+    function resolveClassSpriteId(cn = '') {
+      const raw = String(cn || '').trim(); const norm = normalizeKey(raw);
+      const found = (state.config?.classCatalog || []).find((c) => c.id === raw || normalizeKey(c.base) === norm || normalizeKey(c.m) === norm || normalizeKey(c.f) === norm);
+      return found?.id ? (CLASS_SPRITE_ID_MAP[found.id] || found.id) : (CLASS_SPRITE_ID_MAP[raw] || CLASS_SPRITE_ID_MAP[norm] || norm.replace(/[^a-z0-9]+/g, '_') || 'valkyrie');
     }
-    function getStaticClassPortraitUrl(className, gender) { return `/sprites/classes/${getGenderFolder(gender)}/portraits/${resolveClassSpriteId(className)}.png`; }
+    function getStaticClassPortraitUrl(cn, g) { return `/sprites/classes/${getGenderFolder(g)}/portraits/${resolveClassSpriteId(cn)}.png`; }
     function renderStaticPortrait(container, charOrCreator) {
       if (!container) return;
-      const gender = charOrCreator?.gender || state.creator.gender || 'Masculino';
-      const className = charOrCreator?.class_name || charOrCreator?.className || '';
-      const fallbackSvg = buildHeroSvg();
-      container.innerHTML = '';
-      const img = document.createElement('img');
-      img.alt = className || 'Personagem';
-      img.onerror = () => { container.innerHTML = fallbackSvg; };
-      img.src = getStaticClassPortraitUrl(className, gender);
-      container.appendChild(img);
+      const g = charOrCreator?.gender || state.creator.gender || 'Masculino'; const cn = charOrCreator?.class_name || charOrCreator?.className || '';
+      container.innerHTML = ''; const img = document.createElement('img'); img.alt = cn || 'Personagem'; img.onerror = () => { container.innerHTML = buildHeroSvg(); }; img.src = getStaticClassPortraitUrl(cn, g); container.appendChild(img);
     }
-
     function createHuntAnimator(container, baseUrl, fallbackImgUrl, fallbackSvg) {
-      if (!container) return null;
-      container.innerHTML = '';
-      const canvas = document.createElement('canvas');
-      canvas.width = 128; canvas.height = 128;
-      canvas.style.cssText = 'width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block;';
-      const ctx = canvas.getContext('2d');
-      container.appendChild(canvas);
+      if (!container) return null; container.innerHTML = ''; const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128; canvas.style.cssText = 'width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block;';
+      const ctx = canvas.getContext('2d'); container.appendChild(canvas);
       let action = 'idle', frame = 0, sheet = null, usingStaticFallback = false, destroyed = false, rafId = null, lastTick = 0;
-      function drawStatic(src) {
-        if (!src) { if (!destroyed) container.innerHTML = fallbackSvg; return; }
-        const img = new Image();
-        img.onload = () => { if (destroyed) return; usingStaticFallback = true; canvas.width = img.naturalWidth || 128; canvas.height = img.naturalHeight || 128; ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0); };
-        img.onerror = () => { if (!destroyed) container.innerHTML = fallbackSvg; };
-        img.src = src;
-      }
-      function loadAction(nextAction) {
-        if (destroyed) return;
-        action = HUNT_ANIMS[nextAction] ? nextAction : 'idle'; frame = 0;
-        const img = new Image();
-        img.onload = () => { if (destroyed) return; usingStaticFallback = false; sheet = img; };
-        img.onerror = () => { if (destroyed) return; if (action !== 'idle') loadAction('idle'); else { sheet = null; drawStatic(fallbackImgUrl); } };
-        img.src = `${baseUrl}_${action}.png`;
-      }
-      function loop(now) {
-        if (destroyed) return;
-        const cfg = HUNT_ANIMS[action] || HUNT_ANIMS.idle;
-        if (sheet && !usingStaticFallback && now - lastTick >= 1000 / cfg.fps) {
-          lastTick = now;
-          const frameW = Math.max(1, Math.floor(sheet.naturalWidth / cfg.frames));
-          const frameH = sheet.naturalHeight || 128;
-          if (canvas.width !== frameW || canvas.height !== frameH) { canvas.width = frameW; canvas.height = frameH; }
-          ctx.clearRect(0, 0, frameW, frameH);
-          ctx.drawImage(sheet, frame * frameW, 0, frameW, frameH, 0, 0, frameW, frameH);
-          frame += 1;
-          if (frame >= cfg.frames) { if (cfg.loop) frame = 0; else { loadAction('idle'); rafId = requestAnimationFrame(loop); return; } }
-        }
-        rafId = requestAnimationFrame(loop);
-      }
+      const drawStatic = (src) => { if (!src) { if (!destroyed) container.innerHTML = fallbackSvg; return; } const img = new Image(); img.onload = () => { if (destroyed) return; usingStaticFallback = true; canvas.width = img.naturalWidth || 128; canvas.height = img.naturalHeight || 128; ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0); }; img.onerror = () => { if (!destroyed) container.innerHTML = fallbackSvg; }; img.src = src; };
+      const loadAction = (nextAction) => { if (destroyed) return; action = HUNT_ANIMS[nextAction] ? nextAction : 'idle'; frame = 0; const img = new Image(); img.onload = () => { if (destroyed) return; usingStaticFallback = false; sheet = img; }; img.onerror = () => { if (destroyed) return; if (action !== 'idle') loadAction('idle'); else { sheet = null; drawStatic(fallbackImgUrl); } }; img.src = `${baseUrl}_${action}.png`; };
+      const loop = (now) => { if (destroyed) return; const cfg = HUNT_ANIMS[action] || HUNT_ANIMS.idle; if (sheet && !usingStaticFallback && now - lastTick >= 1000 / cfg.fps) { lastTick = now; const frameW = Math.max(1, Math.floor(sheet.naturalWidth / cfg.frames)); const frameH = sheet.naturalHeight || 128; if (canvas.width !== frameW || canvas.height !== frameH) { canvas.width = frameW; canvas.height = frameH; } ctx.clearRect(0, 0, frameW, frameH); ctx.drawImage(sheet, frame * frameW, 0, frameW, frameH, 0, 0, frameW, frameH); frame += 1; if (frame >= cfg.frames) { if (cfg.loop) frame = 0; else { loadAction('idle'); rafId = requestAnimationFrame(loop); return; } } } rafId = requestAnimationFrame(loop); };
       loadAction('idle'); rafId = requestAnimationFrame(loop);
-      return { play(nextAction) { loadAction(nextAction); }, destroy() { destroyed = true; if (rafId) cancelAnimationFrame(rafId); } };
+      return { play(a) { loadAction(a); }, destroy() { destroyed = true; if (rafId) cancelAnimationFrame(rafId); } };
     }
     function destroyHuntAnimators() { state.huntHeroAnim?.destroy(); state.huntMobAnim?.destroy(); state.huntHeroAnim = null; state.huntMobAnim = null; state.huntHeroKey = ''; state.huntMobKey = ''; }
     function showDiceBanner(text, isOk = true) { const el = $('dice-result-banner'); if (!el) return; el.style.display = 'block'; el.style.borderColor = isOk ? 'var(--ok)' : '#ff6b6b'; el.innerHTML = text; }
     function getCityName() { return state.config?.cityHub?.name || 'Vespera Sanctum'; }
-    function formatWeaponsDisplay(weapons = []) { return (weapons || []).map((w) => String(w).replace(/\s*\([^)]*\)/g, '').trim()).filter(Boolean).join(', '); }
-    function resolveClassMeta(className, gender = 'Masculino') {
-      const list = state.config?.classCatalog || [];
-      const norm = normalizeKey(className);
-      const found = list.find((c) => c.id === className || normalizeKey(c.base) === norm || normalizeKey(c.m) === norm || normalizeKey(c.f) === norm);
-      if (!found) return { base: className || 'Classe', displayName: className || 'Classe', mainWeapons: [], offhand: [], skills: [], desc: '', lore: '' };
-      return { ...found, displayName: gender === 'Feminino' ? found.f : found.m };
+    function formatWeaponsDisplay(w = []) { return (w || []).map((x) => String(x).replace(/\s*\([^)]*\)/g, '').trim()).filter(Boolean).join(', '); }
+    function resolveClassMeta(cn, g = 'Masculino') {
+      const norm = normalizeKey(cn);
+      const found = (state.config?.classCatalog || []).find((c) => c.id === cn || normalizeKey(c.base) === norm || normalizeKey(c.m) === norm || normalizeKey(c.f) === norm);
+      return found ? { ...found, displayName: g === 'Feminino' ? found.f : found.m } : { base: cn || 'Classe', displayName: cn || 'Classe', mainWeapons: [], offhand: [], skills: [], desc: '', lore: '' };
     }
     function getHeroHpPct() { return (state.combat.heroHp / Math.max(1, state.combat.heroMaxHp || 1)) * 100; }
-    function getTomeReqKills(tomeIndex) { return Math.max(1, Number(tomeIndex || 1)) * 5; }
-    function isTomeUnlocked(tomeIndex) { const idx = Number(tomeIndex || 1); if (idx <= 1) return true; return Number(state.character?.boss_kills_by_tome?.[String(idx - 1)] || 0) >= getTomeReqKills(idx - 1); }
+    function getTomeReqKills(i) { return Math.max(1, Number(i || 1)) * 5; }
+    function isTomeUnlocked(i) { const idx = Number(i || 1); return idx <= 1 ? true : Number(state.character?.boss_kills_by_tome?.[String(idx - 1)] || 0) >= getTomeReqKills(idx - 1); }
     function describeItem(item) {
       if (!item) return '';
       if (item.kind === 'potion_hp') return `Consumível de vida. Restaura ${Math.round((item.healPct || 0.3) * 100)}% de HP.`;
       if (item.kind === 'potion_mp') return `Consumível de mana. Restaura ${Math.round((item.manaPct || 0.3) * 100)}% de MP.`;
-      if (item.kind === 'rune') { const ch = state.runeSocketChance?.[item.rarity] ?? 65; const b = item.runeBonus || {}; return `Runa (${ch}% de chance no dado). Em caso de falha, a runa é consumida. Bônus: +${b.crBonus || 25} CR, +${b.strength || 1} Força.`; }
-      if (item.kind === 'equipment') { const upg = Number(item.upgradeLevel) || 0; return `${item.desc || 'Equipamento.'} Upgrade: +${upg}. Encaixes: ${(item.runes || []).length}/${item.maxSockets || 2}.`; }
-      return `Material ou relíquia. Pode ser usado na Forja ou vendido no Mercado.`;
+      if (item.kind === 'rune') { const ch = state.runeSocketChance?.[item.rarity] ?? 65; return `Runa (${ch}% de chance no dado). Em falha, é consumida.`; }
+      if (item.kind === 'equipment') return `${item.desc || 'Equipamento.'} Upgrade: +${Number(item.upgradeLevel) || 0}.`;
+      return `Material ou relíquia.`;
     }
     function getDerivedStats() {
       const c = state.character || {}; const lv = Number(c.level || 1); const b = c.bonus_stats || {}; const res = Number(c.resonance || 0);
@@ -776,8 +662,7 @@
       const crMult = !recCR || cr >= recCR ? 1 : Math.max(0.25, Number((cr / recCR).toFixed(3)));
       const armor = Math.round((lv * 18 + (b.strength || 0) * 12) * (1 + res * 0.03));
       const physMit = Math.min(85, Math.round((armor / (armor + lv * 95 + 180)) * 100));
-      const rawRes = 18 + (b.intelligence || 0) * 2.5 + res * 2 - (diff.resistPenalty || 0);
-      const elemRes = Math.max(-60, Math.min(75, Math.round(rawRes)));
+      const elemRes = Math.max(-60, Math.min(75, Math.round(18 + (b.intelligence || 0) * 2.5 + res * 2 - (diff.resistPenalty || 0))));
       const dodge = Math.min(65, Math.round((b.dexterity || 0) * 1.8));
       const block = Math.min(75, 15 + Math.round((b.strength || 0) * 1.1));
       const potency = Math.round(lv * 4 + (b.intelligence || 0) * 9 + res * 12);
@@ -794,6 +679,92 @@
       $('city-subtitle').textContent = screenId ? 'Tela do local aberta · use "← Voltar" para retornar ao hub.' : 'Escolha um local para abrir a tela correspondente.';
       if (screenId === 'facility-forge') loadForgeData();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* Resgate local / híbrido dos códigos solicitados */
+    function buildForgeMaterialsReward(qty = 500) {
+      const materialIds = new Set(['essence_ash', 'iron_ore', 'relic_shard']);
+      for (const r of state.forgeRecipes || []) {
+        for (const m of r.materials || []) {
+          if (m?.itemId) materialIds.add(m.itemId);
+        }
+      }
+      const catalog = state.config?.marketCatalog || [];
+      const added = [];
+      for (const itemId of materialIds) {
+        const cat = catalog.find((x) => x.id === itemId);
+        const name = cat?.name || itemId.replace(/_/g, ' ');
+        const rarity = cat?.rarity || 'comum';
+        const value = Number(cat?.price || 15);
+        const imageId = cat?.imageId || itemId;
+        const existing = state.bagItems.find((i) => i.id === itemId && i.kind === 'material');
+        if (existing) {
+          existing.quantity = (Number(existing.quantity) || 1) + qty;
+        } else {
+          state.bagItems.push({ id: itemId, name, kind: 'material', rarity, value, imageId, quantity: qty });
+        }
+        added.push(`${qty}x ${name}`);
+      }
+      return added;
+    }
+
+    async function redeemCode(rawCode) {
+      const code = String(rawCode || '').trim().toLowerCase();
+      if (!code) {
+        $('code-msg').textContent = 'Digite um código válido.';
+        $('code-msg').className = 'status-msg err';
+        return;
+      }
+      const c = state.character;
+      if (!c) return;
+
+      // Tenta backend primeiro se existir; se não existir, aplica localmente e sincroniza
+      let backendOk = false;
+      try {
+        const d = await api('/api/codes/redeem', { method: 'POST', body: JSON.stringify({ code }) });
+        if (d?.character) {
+          state.character = d.character;
+          state.bagItems = d.character.inventory || [];
+          backendOk = true;
+        }
+      } catch {}
+
+      let summary = '';
+      if (code === 'testemoedas') {
+        if (!backendOk) c.gold = (Number(c.gold) || 0) + 1000000;
+        summary = 'Você recebeu 1.000.000 de ouro (código: testemoedas).';
+      } else if (code === 'testepotions') {
+        if (!backendOk) {
+          c.hp_potion_count = (Number(c.hp_potion_count) || 0) + 5000;
+          c.mp_potion_count = (Number(c.mp_potion_count) || 0) + 5000;
+          state.bagItems.push(
+            { id: `code_hp_${Date.now()}`, name: 'Poção de HP Suprema (100%)', kind: 'potion_hp', rarity: 'lendario', value: 50, healPct: 1.0, quantity: 5000 },
+            { id: `code_mp_${Date.now() + 1}`, name: 'Poção de MP Suprema (100%)', kind: 'potion_mp', rarity: 'lendario', value: 50, manaPct: 1.0, quantity: 5000 }
+          );
+          c.inventory = state.bagItems;
+        }
+        summary = 'Você recebeu 5.000 poções de HP (100%) e 5.000 poções de MP (100%) (código: testepotions).';
+      } else if (code === 'testeforja') {
+        if (!backendOk) {
+          c.essences = (Number(c.essences) || 0) + 500;
+          buildForgeMaterialsReward(500);
+          c.inventory = state.bagItems;
+        }
+        summary = 'Você recebeu 500 materiais de cada item necessário para forja + 500 essências (código: testeforja).';
+      } else {
+        $('code-msg').textContent = `Código "${code}" não reconhecido.`;
+        $('code-msg').className = 'status-msg err';
+        showTopAnnounce('Código Inválido', `O código "${code}" não existe.`, true);
+        return;
+      }
+
+      updateHud();
+      renderBag();
+      renderUpgradeTargets();
+      await loadForgeData();
+      $('code-msg').textContent = summary;
+      $('code-msg').className = 'status-msg ok';
+      showTopAnnounce('Código Resgatado', summary, false);
     }
 
     function renderUpgradeTargets() {
@@ -840,8 +811,10 @@
             if (tier.barrierPct) cb.barrier = Math.max(cb.barrier, Math.round(cb.heroMaxHp * tier.barrierPct));
             if (tier.clearsKnockout) { state.knockoutLocked = false; state.hotelHealingActive = false; }
             await persistCombatState(); updateHud(); renderBars(); updateHotelRecoveryUI();
-            $('city-msg').textContent = `Descansou em ${tier.name} (-${tier.costGold} ouro).`; $('city-msg').className = 'status-msg ok';
-          } catch (e) { $('city-msg').textContent = e.message; $('city-msg').className = 'status-msg err'; }
+            const msg = `Descansou em ${tier.name} (-${tier.costGold} ouro).`;
+            $('city-msg').textContent = msg; $('city-msg').className = 'status-msg ok';
+            showTopAnnounce('Estalagem', msg, false);
+          } catch (e) { $('city-msg').textContent = e.message; $('city-msg').className = 'status-msg err'; showTopAnnounce('Erro', e.message, true); }
         };
       });
     }
@@ -864,8 +837,10 @@
           const d = await api('/api/forge/craft', { method: 'POST', body: JSON.stringify({ recipeId: r.id }) });
           state.character = d.character; state.bagItems = d.character.inventory || [];
           updateHud(); syncCombat(false); renderHeroTab(); await loadForgeData();
-          $('city-msg').textContent = `Forjou ${d.crafted.name}!`; $('city-msg').className = 'status-msg ok';
-        } catch (e) { $('city-msg').textContent = e.message; $('city-msg').className = 'status-msg err'; }
+          const msg = `Você forjou ${d.crafted.name}!`;
+          $('city-msg').textContent = msg; $('city-msg').className = 'status-msg ok';
+          showTopAnnounce('Forja Concluída', msg, false);
+        } catch (e) { $('city-msg').textContent = e.message; $('city-msg').className = 'status-msg err'; showTopAnnounce('Erro na Forja', e.message, true); }
       });
     }
     function renderBagInspector() {
@@ -887,11 +862,16 @@
           ? `<div class="dice-banner">🎲 Dado 1d100: <strong>${ch}% de sucesso</strong> · Falha consome a runa.</div><label for="insp-target-gear">Encaixar em Equipamento / Arma / Joia</label><select id="insp-target-gear">${opts}</select><button type="button" class="gold-btn" id="insp-socket-rune">Rolar Encaixe (${ch}%)</button>`
           : `<div class="bag-meta">Forje ou obtenha um equipamento/arma/joia para encaixar esta runa.</div>`;
       }
-      box.innerHTML = `<div class="item-row-head"><img class="item-icon" src="${itemIconUrl(item)}" alt="" style="width:56px;height:56px;"/><div><strong class="rarity-${escapeHtml(item.rarity)}">${escapeHtml(item.name)}</strong><div class="bag-meta">Raridade: ${escapeHtml(item.rarity)} · Valor: ${item.value} ouro</div></div></div><div><strong>Descrição &amp; Utilidade</strong><div class="bag-meta" style="margin-top:4px;">${escapeHtml(describeItem(item))}</div></div>${runesList ? `<div><strong>Runas Encaixadas</strong>${runesList}</div>` : ''}<div class="actions">${actionHtml}</div>`;
+      const qtd = item.quantity && item.quantity > 1 ? ` · Qtd: ${item.quantity}` : '';
+      box.innerHTML = `<div class="item-row-head"><img class="item-icon" src="${itemIconUrl(item)}" alt="" style="width:56px;height:56px;"/><div><strong class="rarity-${escapeHtml(item.rarity)}">${escapeHtml(item.name)}</strong><div class="bag-meta">Raridade: ${escapeHtml(item.rarity)} · Valor: ${item.value} ouro${qtd}</div></div></div><div><strong>Descrição &amp; Utilidade</strong><div class="bag-meta" style="margin-top:4px;">${escapeHtml(describeItem(item))}</div></div>${runesList ? `<div><strong>Runas Encaixadas</strong>${runesList}</div>` : ''}<div class="actions">${actionHtml}</div>`;
       $('insp-use-potion')?.addEventListener('click', async () => { await consumeTypedPotion(item.kind === 'potion_hp' ? 'hp' : 'mp'); renderBag(); });
       $('insp-equip')?.addEventListener('click', async () => {
-        try { const d = await api('/api/equipment/toggle', { method: 'POST', body: JSON.stringify({ itemId: item.id }) }); state.character = d.character; state.bagItems = d.character.inventory || []; updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets(); renderBag(); }
-        catch (e) { $('bag-warning').textContent = e.message; }
+        try {
+          const d = await api('/api/equipment/toggle', { method: 'POST', body: JSON.stringify({ itemId: item.id }) });
+          state.character = d.character; state.bagItems = d.character.inventory || [];
+          updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets(); renderBag();
+          showTopAnnounce('Equipamento', `Você equipou ${item.name}.`, false);
+        } catch (e) { $('bag-warning').textContent = e.message; }
       });
       $('insp-socket-rune')?.addEventListener('click', async () => {
         try {
@@ -900,10 +880,10 @@
           state.character = d.character; state.bagItems = d.character.inventory || []; state.inspectedItemId = targetItemId;
           const r = d.rollResult;
           const msg = r.success
-            ? `🎲 Dado ${r.roll}/100 (≤${r.chancePct}%): <strong>SUCESSO!</strong> ${escapeHtml(r.runeName)} encaixada em ${escapeHtml(r.targetName)}.`
-            : `🎲 Dado ${r.roll}/100 (>${r.chancePct}%): <strong>FALHOU!</strong> ${escapeHtml(r.runeName)} foi consumida.`;
-          $('bag-warning').innerHTML = msg; $('bag-warning').className = `status-msg ${r.success ? 'ok' : 'err'}`;
-          showDiceBanner(msg, r.success); appendLog(msg);
+            ? `🎲 Dado ${r.roll}/100 (≤${r.chancePct}%): SUCESSO! ${r.runeName} encaixada em ${r.targetName}.`
+            : `🎲 Dado ${r.roll}/100 (>${r.chancePct}%): FALHOU! ${r.runeName} foi consumida.`;
+          $('bag-warning').textContent = msg; $('bag-warning').className = `status-msg ${r.success ? 'ok' : 'err'}`;
+          showDiceBanner(msg, r.success); showTopAnnounce('Relicário', msg, !r.success);
           updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets(); renderBag();
         } catch (e) { $('bag-warning').textContent = e.message; $('bag-warning').className = 'status-msg err'; }
       });
@@ -941,8 +921,14 @@
         }).join('');
         catWrap.querySelectorAll('[data-buy]').forEach((btn) => {
           btn.onclick = async () => {
-            try { const d = await api('/api/market/buy', { method: 'POST', body: JSON.stringify({ itemId: btn.dataset.buy }) }); state.character = d.character; state.bagItems = d.character.inventory || []; updateHud(); syncCombat(false); renderStatusTab(); await loadForgeData(); $('city-msg').textContent = `Comprou ${d.purchased.name}!`; $('city-msg').className = 'status-msg ok'; }
-            catch (e) { $('city-msg').textContent = e.message; $('city-msg').className = 'status-msg err'; }
+            try {
+              const d = await api('/api/market/buy', { method: 'POST', body: JSON.stringify({ itemId: btn.dataset.buy }) });
+              state.character = d.character; state.bagItems = d.character.inventory || [];
+              updateHud(); syncCombat(false); renderStatusTab(); await loadForgeData();
+              const msg = `Você comprou ${d.purchased.name} por ${d.purchased.price} ouro.`;
+              $('city-msg').textContent = msg; $('city-msg').className = 'status-msg ok';
+              showTopAnnounce('Compra Realizada', msg, false);
+            } catch (e) { $('city-msg').textContent = e.message; $('city-msg').className = 'status-msg err'; showTopAnnounce('Erro na Compra', e.message, true); }
           };
         });
       }
@@ -1066,7 +1052,14 @@
       try { const data = await api('/api/farm/claim', { method: 'POST', body: '{}' }); state.character = data.character; state.bagItems = data.character.inventory || []; updateHud(); syncCombat(false); appendLog(`${silent ? '[AUTO] ' : ''}+${data.rewards.gold} ouro, +${data.rewards.essences} essências, +${data.rewards.xp} XP`); } catch (err) { if (!silent) $('farm-status').textContent = err.message; }
     }
     async function fightEncounter(stage) {
-      try { const data = await api('/api/tomo/encounter', { method: 'POST', body: JSON.stringify({ stage }) }); state.character = data.character; state.bagItems = data.character.inventory || []; renderAreaSelect(); updateHud(); syncCombat(false); appendLog(`[${stage.toUpperCase()}] ${escapeHtml(data.encounter.enemy)} (+${data.rewards.gold} ouro)`); } catch (err) { $('farm-status').textContent = err.message; }
+      try {
+        const data = await api('/api/tomo/encounter', { method: 'POST', body: JSON.stringify({ stage }) });
+        state.character = data.character; state.bagItems = data.character.inventory || [];
+        renderAreaSelect(); updateHud(); syncCombat(false);
+        const msg = `${data.encounter.enemy} derrotado (+${data.rewards.gold} ouro, +${data.rewards.essences} essências).`;
+        appendLog(`[${stage.toUpperCase()}] ${escapeHtml(msg)}`);
+        showTopAnnounce('Recompensa de Chefe', msg, false);
+      } catch (err) { $('farm-status').textContent = err.message; }
     }
     function updateFarmStatus() {
       const c = state.character; if (!c) return;
@@ -1087,7 +1080,8 @@
       for (const item of state.bagItems) {
         const li = document.createElement('li'); li.className = `bag-item ${item.id === state.inspectedItemId ? 'inspected' : ''}`;
         const checked = state.selectedIds.has(item.id);
-        li.innerHTML = `<label><input type="checkbox" data-id="${escapeHtml(item.id)}" ${checked ? 'checked' : ''}/><img class="item-icon" src="${itemIconUrl(item)}" alt=""/><div><span class="rarity-${escapeHtml(item.rarity)}"><strong>${escapeHtml(item.name)}</strong></span><div class="bag-meta">[${escapeHtml(item.kind)}] · ${escapeHtml(item.rarity)}</div></div></label><span class="bag-price">+${item.value}g</span>`;
+        const qtd = item.quantity && item.quantity > 1 ? ` x${item.quantity}` : '';
+        li.innerHTML = `<label><input type="checkbox" data-id="${escapeHtml(item.id)}" ${checked ? 'checked' : ''}/><img class="item-icon" src="${itemIconUrl(item)}" alt=""/><div><span class="rarity-${escapeHtml(item.rarity)}"><strong>${escapeHtml(item.name)}${escapeHtml(qtd)}</strong></span><div class="bag-meta">[${escapeHtml(item.kind)}] · ${escapeHtml(item.rarity)}</div></div></label><span class="bag-price">+${item.value}g</span>`;
         li.addEventListener('click', (e) => { if (e.target.tagName === 'INPUT') return; state.inspectedItemId = item.id; renderBag(); });
         list.appendChild(li);
       }
@@ -1108,10 +1102,7 @@
       $('create-section').style.display = 'none'; $('game-shell').style.display = 'grid';
       renderAreaSelect(); $('area-select').value = justCreated ? 'hesperia_city' : (character.current_area || 'hesperia_city'); $('difficulty-select').value = character.difficulty || 'normal';
       updateHud(); openFacilityScreen(null); renderHesperiaCity(); renderHeroTab(); syncCombat(true, { initialFull: true }); updateFarmStatus(); await loadForgeData();
-      if (justCreated) {
-        switchGameTab('city');
-        await playBaptismAfterCreate(character);
-      }
+      if (justCreated) { switchGameTab('city'); await playBaptismAfterCreate(character); }
     }
     async function init() {
       state.config = await api('/api/config'); state.upgradeRules = state.config.upgradeRules || []; state.runeSocketChance = state.config.runeSocketChance || {};
@@ -1128,6 +1119,11 @@
     }
 
     document.querySelectorAll('.btn-back-city').forEach((btn) => btn.onclick = () => openFacilityScreen(null));
+    $('btn-open-codes').onclick = () => { $('code-msg').textContent = ''; $('codes-modal').classList.add('open'); $('code-input').focus(); };
+    $('codes-close').onclick = () => $('codes-modal').classList.remove('open');
+    $('btn-redeem-code').onclick = () => redeemCode($('code-input').value);
+    $('code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') redeemCode($('code-input').value); });
+
     $('upgrade-target-select').onchange = renderUpgradePreview;
     $('btn-roll-upgrade').onclick = async () => {
       const val = $('upgrade-target-select').value; if (!val) return;
@@ -1136,18 +1132,18 @@
         const d = await api('/api/forge/upgrade', { method: 'POST', body: JSON.stringify(kind === 'eq' ? { equippedSlot: id } : { itemId: id }) });
         state.character = d.character; state.bagItems = d.character.inventory || [];
         const u = d.upgrade;
-        const msg = u.success ? `🎲 Dado ${u.roll}/100 (≤${u.chancePct}%): <strong>SUCESSO!</strong> ${escapeHtml(u.itemName)} → +${u.toLv}.` : u.downgraded ? `🎲 Dado ${u.roll}/100 (>${u.chancePct}%) · Queda ${u.downgradeRoll}/100: <strong>DOWNGRADE!</strong> ${escapeHtml(u.itemName)} caiu de +${u.fromLv} para +${u.toLv}.` : `🎲 Dado ${u.roll}/100 (>${u.chancePct}%): <strong>FALHOU!</strong> ${escapeHtml(u.itemName)} permaneceu em +${u.toLv} (sem queda).`;
-        showDiceBanner(msg, u.success); appendLog(msg);
+        const msg = u.success ? `🎲 Dado ${u.roll}/100 (≤${u.chancePct}%): SUCESSO! ${u.itemName} → +${u.toLv}.` : u.downgraded ? `🎲 Dado ${u.roll}/100: DOWNGRADE! ${u.itemName} caiu de +${u.fromLv} para +${u.toLv}.` : `🎲 Dado ${u.roll}/100: FALHOU! ${u.itemName} permaneceu em +${u.toLv}.`;
+        showDiceBanner(msg, u.success); showTopAnnounce('Upgrade', msg, !u.success);
         updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets();
-      } catch (e) { $('city-msg').textContent = e.message; $('city-msg').className = 'status-msg err'; }
+      } catch (e) { $('city-msg').textContent = e.message; $('city-msg').className = 'status-msg err'; showTopAnnounce('Erro', e.message, true); }
     };
     document.querySelectorAll('.game-tab-btn').forEach((b) => b.onclick = () => switchGameTab(b.dataset.gtab));
     $('forge-class-filter').onchange = () => { state.selectedRecipeId = null; renderForgeRecipes(); };
     $('btn-reliquary-open-bag')?.addEventListener('click', () => $('btn-bag').click());
     $('btn-reliquary-to-status')?.addEventListener('click', () => switchGameTab('status'));
     $('btn-reliquary-to-altar')?.addEventListener('click', () => switchGameTab('status'));
-    document.querySelectorAll('[data-stat]').forEach((b) => b.onclick = async () => { const d = await api('/api/stats/upgrade', { method: 'POST', body: JSON.stringify({ stat: b.dataset.stat, useParagon: b.dataset.p === '1' }) }); state.character = d.character; updateHud(); syncCombat(false); });
-    $('btn-prestige').onclick = async () => { const d = await api('/api/prestige', { method: 'POST', body: '{}' }); state.character = d.character; updateHud(); syncCombat(true, { initialFull: true }); };
+    document.querySelectorAll('[data-stat]').forEach((b) => b.onclick = async () => { const d = await api('/api/stats/upgrade', { method: 'POST', body: JSON.stringify({ stat: b.dataset.stat, useParagon: b.dataset.p === '1' }) }); state.character = d.character; updateHud(); syncCombat(false); showTopAnnounce('Atributo', `Atributo ${b.dataset.stat} aprimorado.`, false); });
+    $('btn-prestige').onclick = async () => { const d = await api('/api/prestige', { method: 'POST', body: '{}' }); state.character = d.character; updateHud(); syncCombat(true, { initialFull: true }); showTopAnnounce('Prestígio', 'Você realizou Prestígio!', false); };
     $('btn-login').onclick = async () => { const { error } = await state.supabase.auth.signInWithPassword({ email: $('auth-email').value.trim(), password: $('auth-password').value }); if (error) $('auth-msg').textContent = error.message; };
     $('btn-signup').onclick = async () => { const { error } = await state.supabase.auth.signUp({ email: $('auth-email').value.trim(), password: $('auth-password').value }); if (error) $('auth-msg').textContent = error.message; };
     $('btn-logout').onclick = () => state.supabase.auth.signOut();
@@ -1157,32 +1153,21 @@
     $('btn-randomize').onclick = () => {
       const pick = (a) => a[Math.floor(Math.random() * a.length)];
       const nextGender = pick(['Masculino', 'Feminino']);
-      const namePool = nextGender === 'Feminino' ? RANDOM_NAMES_FEMALE : RANDOM_NAMES_MALE;
       state.creator.gender = nextGender;
       document.querySelectorAll('.gender-btn').forEach((x) => x.classList.toggle('active', x.dataset.gender === nextGender));
-      $('char-name').value = pick(namePool);
-      const options = [...$('class-select').options];
-      if (options.length) $('class-select').value = pick(options).value;
+      $('char-name').value = pick(nextGender === 'Feminino' ? RANDOM_NAMES_FEMALE : RANDOM_NAMES_MALE);
+      const options = [...$('class-select').options]; if (options.length) $('class-select').value = pick(options).value;
       renderCreatorPreview();
     };
     $('btn-create-char').onclick = async () => {
-      const btn = $('btn-create-char');
-      btn.disabled = true;
+      const btn = $('btn-create-char'); btn.disabled = true;
       try {
         const meta = resolveClassMeta($('class-select').value, state.creator.gender);
-        const charName = $('char-name').value.trim() || 'Herói';
-        const d = await api('/api/character/create', { method: 'POST', body: JSON.stringify({ name: charName, gender: state.creator.gender, className: meta.base, appearance: { gender: state.creator.gender } }) });
-        state.character = d.character;
-        $('create-section').style.display = 'none';
-        await playBaptismAfterCreate(d.character);
-        await loadCharacter(false);
-        switchGameTab('city');
-      } catch (e) {
-        $('create-msg').textContent = e.message;
-        $('create-msg').className = 'status-msg err';
-      } finally {
-        btn.disabled = false;
-      }
+        const d = await api('/api/character/create', { method: 'POST', body: JSON.stringify({ name: $('char-name').value.trim() || 'Herói', gender: state.creator.gender, className: meta.base, appearance: { gender: state.creator.gender } }) });
+        state.character = d.character; $('create-section').style.display = 'none';
+        await playBaptismAfterCreate(d.character); await loadCharacter(false); switchGameTab('city');
+        showTopAnnounce('Herói Criado', `Bem-vindo a Vespera Sanctum, ${d.character.name}!`, false);
+      } catch (e) { $('create-msg').textContent = e.message; $('create-msg').className = 'status-msg err'; } finally { btn.disabled = false; }
     };
     $('btn-return-farm-hotel').onclick = async () => { if (getHeroHpPct() < 20) return; state.knockoutLocked = false; state.hotelHealingActive = false; updateHotelRecoveryUI(); await persistCombatState(); switchGameTab('farm'); };
     $('area-select').onchange = () => renderTomoEncounterBox();
@@ -1199,8 +1184,8 @@
     $('bag-select-all').onclick = () => { state.selectedIds = new Set(state.bagItems.map((i) => i.id)); renderBag(); };
     $('bag-clear-sel').onclick = () => { state.selectedIds.clear(); renderBag(); };
     $('bag-list').onchange = (e) => { const id = e.target?.dataset?.id; if (!id) return; e.target.checked ? state.selectedIds.add(id) : state.selectedIds.delete(id); renderBag(); };
-    $('bag-sell-trash').onclick = async () => { const maxR = RARITY_RANK[$('bag-trash-rarity').value] ?? 1; const ids = state.bagItems.filter((i) => i.kind === 'item' && (RARITY_RANK[i.rarity] ?? 0) <= maxR).map((i) => i.id); if (!ids.length) return; const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: ids }) }); state.character = d.character; state.bagItems = d.character.inventory || []; state.selectedIds.clear(); updateHud(); renderBag(); renderUpgradeTargets(); };
-    $('bag-sell').onclick = async () => { const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: [...state.selectedIds] }) }); state.character = d.character; state.bagItems = d.character.inventory || []; state.selectedIds.clear(); updateHud(); renderBag(); renderUpgradeTargets(); };
+    $('bag-sell-trash').onclick = async () => { const maxR = RARITY_RANK[$('bag-trash-rarity').value] ?? 1; const ids = state.bagItems.filter((i) => i.kind === 'item' && (RARITY_RANK[i.rarity] ?? 0) <= maxR).map((i) => i.id); if (!ids.length) return; const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: ids }) }); state.character = d.character; state.bagItems = d.character.inventory || []; state.selectedIds.clear(); updateHud(); renderBag(); renderUpgradeTargets(); showTopAnnounce('Venda', 'Itens de lixo vendidos.', false); };
+    $('bag-sell').onclick = async () => { const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: [...state.selectedIds] }) }); state.character = d.character; state.bagItems = d.character.inventory || []; state.selectedIds.clear(); updateHud(); renderBag(); renderUpgradeTargets(); showTopAnnounce('Venda', 'Itens selecionados vendidos.', false); };
 
     init();
   </script>
