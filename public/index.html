@@ -102,6 +102,11 @@
     .mat-ok { color: var(--ok); font-weight: 600; } .mat-miss { color: #ff6b6b; }
     .dice-banner { background: #101420; border: 1px solid var(--gold); border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; }
 
+    /* Subtelas dedicadas de cada local de Vespera Sanctum */
+    .facility-screen { display: none; margin-top: 14px; }
+    .facility-screen.open { display: block; }
+    .facility-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+
     /* Crawl cinematográfico de baixo para cima com fundo configurável */
     .crawl-backdrop {
       --crawl-bg-image: none;
@@ -244,7 +249,10 @@
 
       <section class="card" id="gtab-city">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
-          <div><h2 style="margin:0;" id="city-title">Vespera Sanctum</h2><div class="bag-meta">Mercado do Ferreiro, Estalagem/Hotel, Forja (+1 a +12 com rolagem) e Relicário Profano.</div></div>
+          <div>
+            <h2 style="margin:0;" id="city-title">Vespera Sanctum</h2>
+            <div class="bag-meta" id="city-subtitle">Escolha um local para abrir a tela correspondente.</div>
+          </div>
           <span class="pill gold">Acesso Total Liberado</span>
         </div>
         <p class="status-msg" id="city-msg"></p>
@@ -256,17 +264,35 @@
           <div class="actions"><button type="button" class="gold-btn" id="btn-return-farm-hotel" disabled>Voltar para o Farm (requer 20% HP)</button></div>
         </div>
 
-        <div class="status-grid" id="hesperia-facilities"></div>
+        <!-- Tela principal da cidade: apenas os cards dos locais -->
+        <div id="city-hub-view">
+          <div class="status-grid" id="hesperia-facilities"></div>
+        </div>
 
-        <div class="tomo-box" id="inn-panel" style="margin-top:18px;">
-          <h3 style="margin:0 0 8px 0; color:var(--gold);">🛏️ Estalagem &amp; Hotel de Vespera Sanctum</h3>
+        <!-- Subtela: Estalagem & Hotel -->
+        <div class="facility-screen" id="facility-inn">
+          <div class="facility-header">
+            <div>
+              <h3 style="margin:0; color:var(--gold);">🛏️ Estalagem &amp; Hotel de Vespera Sanctum</h3>
+              <div class="bag-meta">Descanso pago para recuperar HP/MP, remover nocaute e ganhar barreira.</div>
+            </div>
+            <button type="button" class="btn-back-city">← Voltar</button>
+          </div>
           <div class="status-grid" id="inn-tiers-grid"></div>
         </div>
 
-        <div class="tomo-box" id="forge-panel" style="margin-top:18px;">
-          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
-            <h3 style="margin:0; color:var(--gold);">⚒️ Forja do Ferreiro — Fabricação &amp; Upgrade (+1 a +12)</h3>
-            <div style="min-width:240px;"><label for="forge-class-filter">Selecionar Classe para Forjar</label><select id="forge-class-filter"></select></div>
+        <!-- Subtela: Forja do Ferreiro -->
+        <div class="facility-screen" id="facility-forge">
+          <div class="facility-header">
+            <div>
+              <h3 style="margin:0; color:var(--gold);">⚒️ Forja do Ferreiro — Fabricação &amp; Upgrade (+1 a +12)</h3>
+              <div class="bag-meta">Forje equipamentos por classe e role upgrades com dados.</div>
+            </div>
+            <button type="button" class="btn-back-city">← Voltar</button>
+          </div>
+          <div style="min-width:240px; max-width:360px;">
+            <label for="forge-class-filter">Selecionar Classe para Forjar</label>
+            <select id="forge-class-filter"></select>
           </div>
           <div class="bag-body" style="padding:10px 0 0 0;">
             <div class="status-grid" id="forge-recipes-grid" style="margin-top:0;"></div>
@@ -282,23 +308,39 @@
           </div>
         </div>
 
-        <div class="tomo-box" id="reliquary-panel" style="margin-top:18px;">
-          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
-            <h3 style="margin:0; color:var(--gold);">🕯️ Relicário Profano — CR, Ressonância &amp; Runas</h3>
-            <button type="button" class="gold-btn" id="btn-reliquary-open-bag">Abrir Bolsa para Encaixar Runas</button>
+        <!-- Subtela: Relicário Profano -->
+        <div class="facility-screen" id="facility-reliquary">
+          <div class="facility-header">
+            <div>
+              <h3 style="margin:0; color:var(--gold);">🕯️ Relicário Profano — CR, Ressonância &amp; Runas</h3>
+              <div class="bag-meta">Inspeção de CR, ressonância e encaixe de runas com chance de falha.</div>
+            </div>
+            <button type="button" class="btn-back-city">← Voltar</button>
           </div>
-          <div class="bag-meta" id="reliquary-summary" style="margin-top:6px;">Carregando...</div>
-          <div class="actions">
-            <button type="button" id="btn-reliquary-to-status">Ver Status Completo</button>
-            <button type="button" class="gold-btn" id="btn-reliquary-to-altar">Ir ao Altar de Prestígio</button>
+          <div class="tomo-box" style="margin-top:0;">
+            <div class="bag-meta" id="reliquary-summary">Carregando...</div>
+            <div class="actions">
+              <button type="button" class="gold-btn" id="btn-reliquary-open-bag">Abrir Bolsa para Encaixar Runas</button>
+              <button type="button" id="btn-reliquary-to-status">Ver Status Completo</button>
+              <button type="button" class="gold-btn" id="btn-reliquary-to-altar">Ir ao Altar de Prestígio</button>
+            </div>
           </div>
         </div>
 
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-top:18px;">
-          <h3 style="margin:0; color:var(--gold);">🛒 Mercado do Ferreiro — Compra &amp; Venda</h3>
-          <div class="actions" style="margin:0;"><button type="button" class="gold-btn" id="btn-market-open-bag">Vender Itens da Bolsa</button></div>
+        <!-- Subtela: Mercado do Ferreiro -->
+        <div class="facility-screen" id="facility-market">
+          <div class="facility-header">
+            <div>
+              <h3 style="margin:0; color:var(--gold);">🛒 Mercado do Ferreiro — Compra &amp; Venda</h3>
+              <div class="bag-meta">Compre poções, materiais e relíquias ou venda itens da bolsa.</div>
+            </div>
+            <div class="actions" style="margin:0;">
+              <button type="button" class="gold-btn" id="btn-market-open-bag">Vender Itens da Bolsa</button>
+              <button type="button" class="btn-back-city">← Voltar</button>
+            </div>
+          </div>
+          <div class="status-grid" id="market-catalog"></div>
         </div>
-        <div class="status-grid" id="market-catalog"></div>
       </section>
 
       <section class="card" id="gtab-hero" style="display:none;">
@@ -507,6 +549,7 @@
       config: null, supabase: null, session: null, character: null,
       bagItems: [], selectedIds: new Set(), inspectedItemId: null,
       forgeRecipes: [], upgradeRules: [], runeSocketChance: {}, selectedRecipeId: null,
+      activeFacility: null,
       autoClaimEnabled: false, autoClaimCountdown: 30,
       potionLock: { hp: false, mp: false }, lastMissingNotice: { hp: 0, mp: 0 },
       deathLock: false, knockoutLocked: false, hotelHealingActive: false, hotelClockSec: 0,
@@ -537,25 +580,16 @@
         overlay.style.setProperty('--crawl-bg-image', `url("${safeUrl}")`);
         const probe = new Image();
         probe.onload = () => {
-          if (statusEl) {
-            statusEl.textContent = 'Fundo carregado.';
-            statusEl.className = 'status-msg ok';
-          }
+          if (statusEl) { statusEl.textContent = 'Fundo carregado.'; statusEl.className = 'status-msg ok'; }
         };
         probe.onerror = () => {
-          if (statusEl) {
-            statusEl.textContent = 'Falha ao carregar imagem ou GIF. Confira se o arquivo existe em /assets/.';
-            statusEl.className = 'status-msg err';
-          }
+          if (statusEl) { statusEl.textContent = 'Falha ao carregar imagem ou GIF. Confira se o arquivo existe em /assets/.'; statusEl.className = 'status-msg err'; }
         };
         probe.src = clean;
       } else {
         if (persist) localStorage.removeItem(CRAWL_BG_STORAGE_KEY);
         overlay.style.setProperty('--crawl-bg-image', 'none');
-        if (statusEl) {
-          statusEl.textContent = 'Fundo em imagem removido.';
-          statusEl.className = 'status-msg';
-        }
+        if (statusEl) { statusEl.textContent = 'Fundo em imagem removido.'; statusEl.className = 'status-msg'; }
       }
       if ($('crawl-bg-input')) $('crawl-bg-input').value = clean;
     }
@@ -564,66 +598,35 @@
       const overlay = $('crawl-overlay');
       const track = $('crawl-track');
       if (!overlay || !track) return Promise.resolve();
-
       if (crawlResolve) { crawlResolve(); crawlResolve = null; }
-
       const activeBg = bgUrl || localStorage.getItem(CRAWL_BG_STORAGE_KEY) || '';
       applyCrawlBackground(activeBg, !bgUrl);
-
       $('crawl-title').textContent = title;
       $('crawl-caption').textContent = caption || '';
       $('crawl-finish').textContent = finishLabel || 'Continuar';
       $('crawl-pause').textContent = 'Pausar';
       track.classList.remove('paused');
-
-      track.innerHTML = paragraphs
-        .map((p) => {
-          if (p.heading) return `<h3>${escapeHtml(p.heading)}</h3>`;
-          if (p.callout) return `<p class="crawl-callout">${escapeHtml(p.callout)}</p>`;
-          return `<p>${escapeHtml(p.text)}</p>`;
-        })
-        .join('');
-
+      track.innerHTML = paragraphs.map((p) => p.heading ? `<h3>${escapeHtml(p.heading)}</h3>` : p.callout ? `<p class="crawl-callout">${escapeHtml(p.callout)}</p>` : `<p>${escapeHtml(p.text)}</p>`).join('');
       const applyDuration = () => {
         const dur = Math.max(12, Math.round(baseDurationSec * CRAWL_SPEEDS[crawlSpeedIdx].mult));
         track.style.setProperty('--crawl-duration', `${dur}s`);
         $('crawl-speed').textContent = CRAWL_SPEEDS[crawlSpeedIdx].label;
       };
       applyDuration();
-
-      track.style.animation = 'none';
-      void track.offsetWidth;
-      track.style.animation = '';
-
+      track.style.animation = 'none'; void track.offsetWidth; track.style.animation = '';
       overlay.classList.add('open');
-
       return new Promise((resolve) => {
         crawlResolve = resolve;
         const finish = () => {
           $('crawl-bg-popover')?.classList.remove('open');
           overlay.classList.remove('open');
-          const done = crawlResolve;
-          crawlResolve = null;
-          done?.();
+          const done = crawlResolve; crawlResolve = null; done?.();
         };
-
-        $('crawl-pause').onclick = () => {
-          const paused = track.classList.toggle('paused');
-          $('crawl-pause').textContent = paused ? 'Retomar' : 'Pausar';
-        };
-        $('crawl-speed').onclick = () => {
-          crawlSpeedIdx = (crawlSpeedIdx + 1) % CRAWL_SPEEDS.length;
-          applyDuration();
-        };
+        $('crawl-pause').onclick = () => { $('crawl-pause').textContent = track.classList.toggle('paused') ? 'Retomar' : 'Pausar'; };
+        $('crawl-speed').onclick = () => { crawlSpeedIdx = (crawlSpeedIdx + 1) % CRAWL_SPEEDS.length; applyDuration(); };
         $('crawl-bg-btn').onclick = () => $('crawl-bg-popover').classList.toggle('open');
-        $('crawl-bg-apply').onclick = () => {
-          applyCrawlBackground($('crawl-bg-input').value, true);
-          $('crawl-bg-popover').classList.remove('open');
-        };
-        $('crawl-bg-clear').onclick = () => {
-          applyCrawlBackground('', true);
-          $('crawl-bg-popover').classList.remove('open');
-        };
+        $('crawl-bg-apply').onclick = () => { applyCrawlBackground($('crawl-bg-input').value, true); $('crawl-bg-popover').classList.remove('open'); };
+        $('crawl-bg-clear').onclick = () => { applyCrawlBackground('', true); $('crawl-bg-popover').classList.remove('open'); };
         $('crawl-skip').onclick = finish;
         $('crawl-finish').onclick = finish;
         track.onanimationend = finish;
@@ -631,7 +634,7 @@
     }
 
     function showPrologueBeforeCreate() {
-      playCrawlSequence({
+      return playCrawlSequence({
         title: 'Prólogo — O Juramento sob as Cinzas',
         caption: 'Antes da Criação · clique em "Fundo" para alterar a imagem',
         finishLabel: 'Forjar meu Herói',
@@ -648,18 +651,16 @@
     }
 
     function playBaptismAfterCreate(character) {
-      if (!character) return;
+      if (!character) return Promise.resolve();
       const storageKey = `flagellum_baptism_seen_${character.id || character.name}`;
-      if (localStorage.getItem(storageKey)) return;
-
+      if (localStorage.getItem(storageKey)) return Promise.resolve();
       const name = character.name || 'Viajante';
       const gender = character.gender || 'Masculino';
       const meta = resolveClassMeta(character.class_name, gender);
       const spriteId = resolveClassSpriteId(character.class_name);
       const classHook = CLASS_HOOKS[spriteId] || 'Pegue sua arma, acenda o altar e prove que o flagelo tem dono.';
-
       localStorage.setItem(storageKey, '1');
-      playCrawlSequence({
+      return playCrawlSequence({
         title: `Batismo de Entrada — ${name}`,
         caption: `${meta.displayName} · ${gender}`,
         finishLabel: 'Entrar em Vespera Sanctum',
@@ -676,39 +677,18 @@
       });
     }
 
-    function normalizeKey(value = '') {
-      return String(value || '')
-        .trim()
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
-    }
-
-    function toSlug(value = '') {
-      return normalizeKey(value).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-    }
-
-    function getGenderFolder(gender) {
-      return gender === 'Feminino' ? 'female' : 'male';
-    }
-
+    function normalizeKey(value = '') { return String(value || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    function toSlug(value = '') { return normalizeKey(value).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+    function getGenderFolder(gender) { return gender === 'Feminino' ? 'female' : 'male'; }
     function resolveClassSpriteId(className = '') {
       const raw = String(className || '').trim();
       const norm = normalizeKey(raw);
       const catalog = state.config?.classCatalog || [];
-      const found = catalog.find(
-        (c) => c.id === raw || normalizeKey(c.base) === norm || normalizeKey(c.m) === norm || normalizeKey(c.f) === norm
-      );
+      const found = catalog.find((c) => c.id === raw || normalizeKey(c.base) === norm || normalizeKey(c.m) === norm || normalizeKey(c.f) === norm);
       if (found?.id) return CLASS_SPRITE_ID_MAP[found.id] || found.id;
-      if (CLASS_SPRITE_ID_MAP[raw]) return CLASS_SPRITE_ID_MAP[raw];
-      if (CLASS_SPRITE_ID_MAP[norm]) return CLASS_SPRITE_ID_MAP[norm];
-      return norm.replace(/[^a-z0-9]+/g, '_') || 'valkyrie';
+      return CLASS_SPRITE_ID_MAP[raw] || CLASS_SPRITE_ID_MAP[norm] || norm.replace(/[^a-z0-9]+/g, '_') || 'valkyrie';
     }
-
-    function getStaticClassPortraitUrl(className, gender) {
-      return `/sprites/classes/${getGenderFolder(gender)}/portraits/${resolveClassSpriteId(className)}.png`;
-    }
-
+    function getStaticClassPortraitUrl(className, gender) { return `/sprites/classes/${getGenderFolder(gender)}/portraits/${resolveClassSpriteId(className)}.png`; }
     function renderStaticPortrait(container, charOrCreator) {
       if (!container) return;
       const gender = charOrCreator?.gender || state.creator.gender || 'Masculino';
@@ -726,117 +706,46 @@
       if (!container) return null;
       container.innerHTML = '';
       const canvas = document.createElement('canvas');
-      canvas.width = 128;
-      canvas.height = 128;
+      canvas.width = 128; canvas.height = 128;
       canvas.style.cssText = 'width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block;';
       const ctx = canvas.getContext('2d');
       container.appendChild(canvas);
-
-      let action = 'idle';
-      let frame = 0;
-      let sheet = null;
-      let usingStaticFallback = false;
-      let destroyed = false;
-      let rafId = null;
-      let lastTick = 0;
-
+      let action = 'idle', frame = 0, sheet = null, usingStaticFallback = false, destroyed = false, rafId = null, lastTick = 0;
       function drawStatic(src) {
-        if (!src) {
-          if (!destroyed) container.innerHTML = fallbackSvg;
-          return;
-        }
+        if (!src) { if (!destroyed) container.innerHTML = fallbackSvg; return; }
         const img = new Image();
-        img.onload = () => {
-          if (destroyed) return;
-          usingStaticFallback = true;
-          canvas.width = img.naturalWidth || 128;
-          canvas.height = img.naturalHeight || 128;
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0);
-        };
-        img.onerror = () => {
-          if (!destroyed) container.innerHTML = fallbackSvg;
-        };
+        img.onload = () => { if (destroyed) return; usingStaticFallback = true; canvas.width = img.naturalWidth || 128; canvas.height = img.naturalHeight || 128; ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0); };
+        img.onerror = () => { if (!destroyed) container.innerHTML = fallbackSvg; };
         img.src = src;
       }
-
       function loadAction(nextAction) {
         if (destroyed) return;
-        action = HUNT_ANIMS[nextAction] ? nextAction : 'idle';
-        frame = 0;
-        const url = `${baseUrl}_${action}.png`;
+        action = HUNT_ANIMS[nextAction] ? nextAction : 'idle'; frame = 0;
         const img = new Image();
-        img.onload = () => {
-          if (destroyed) return;
-          usingStaticFallback = false;
-          sheet = img;
-        };
-        img.onerror = () => {
-          if (destroyed) return;
-          if (action !== 'idle') {
-            loadAction('idle');
-          } else {
-            sheet = null;
-            drawStatic(fallbackImgUrl);
-          }
-        };
-        img.src = url;
+        img.onload = () => { if (destroyed) return; usingStaticFallback = false; sheet = img; };
+        img.onerror = () => { if (destroyed) return; if (action !== 'idle') loadAction('idle'); else { sheet = null; drawStatic(fallbackImgUrl); } };
+        img.src = `${baseUrl}_${action}.png`;
       }
-
       function loop(now) {
         if (destroyed) return;
         const cfg = HUNT_ANIMS[action] || HUNT_ANIMS.idle;
-        const interval = 1000 / cfg.fps;
-        if (sheet && !usingStaticFallback && now - lastTick >= interval) {
+        if (sheet && !usingStaticFallback && now - lastTick >= 1000 / cfg.fps) {
           lastTick = now;
           const frameW = Math.max(1, Math.floor(sheet.naturalWidth / cfg.frames));
           const frameH = sheet.naturalHeight || 128;
-          if (canvas.width !== frameW || canvas.height !== frameH) {
-            canvas.width = frameW;
-            canvas.height = frameH;
-          }
+          if (canvas.width !== frameW || canvas.height !== frameH) { canvas.width = frameW; canvas.height = frameH; }
           ctx.clearRect(0, 0, frameW, frameH);
           ctx.drawImage(sheet, frame * frameW, 0, frameW, frameH, 0, 0, frameW, frameH);
           frame += 1;
-          if (frame >= cfg.frames) {
-            if (cfg.loop) {
-              frame = 0;
-            } else {
-              loadAction('idle');
-              rafId = requestAnimationFrame(loop);
-              return;
-            }
-          }
+          if (frame >= cfg.frames) { if (cfg.loop) frame = 0; else { loadAction('idle'); rafId = requestAnimationFrame(loop); return; } }
         }
         rafId = requestAnimationFrame(loop);
       }
-
-      loadAction('idle');
-      rafId = requestAnimationFrame(loop);
-
-      return {
-        play(nextAction) { loadAction(nextAction); },
-        destroy() { destroyed = true; if (rafId) cancelAnimationFrame(rafId); }
-      };
+      loadAction('idle'); rafId = requestAnimationFrame(loop);
+      return { play(nextAction) { loadAction(nextAction); }, destroy() { destroyed = true; if (rafId) cancelAnimationFrame(rafId); } };
     }
-
-    function destroyHuntAnimators() {
-      state.huntHeroAnim?.destroy();
-      state.huntMobAnim?.destroy();
-      state.huntHeroAnim = null;
-      state.huntMobAnim = null;
-      state.huntHeroKey = '';
-      state.huntMobKey = '';
-    }
-
-    function showDiceBanner(text, isOk = true) {
-      const el = $('dice-result-banner');
-      if (!el) return;
-      el.style.display = 'block';
-      el.style.borderColor = isOk ? 'var(--ok)' : '#ff6b6b';
-      el.innerHTML = text;
-    }
-
+    function destroyHuntAnimators() { state.huntHeroAnim?.destroy(); state.huntMobAnim?.destroy(); state.huntHeroAnim = null; state.huntMobAnim = null; state.huntHeroKey = ''; state.huntMobKey = ''; }
+    function showDiceBanner(text, isOk = true) { const el = $('dice-result-banner'); if (!el) return; el.style.display = 'block'; el.style.borderColor = isOk ? 'var(--ok)' : '#ff6b6b'; el.innerHTML = text; }
     function getCityName() { return state.config?.cityHub?.name || 'Vespera Sanctum'; }
     function formatWeaponsDisplay(weapons = []) { return (weapons || []).map((w) => String(w).replace(/\s*\([^)]*\)/g, '').trim()).filter(Boolean).join(', '); }
     function resolveClassMeta(className, gender = 'Masculino') {
@@ -848,24 +757,13 @@
     }
     function getHeroHpPct() { return (state.combat.heroHp / Math.max(1, state.combat.heroMaxHp || 1)) * 100; }
     function getTomeReqKills(tomeIndex) { return Math.max(1, Number(tomeIndex || 1)) * 5; }
-    function isTomeUnlocked(tomeIndex) {
-      const idx = Number(tomeIndex || 1);
-      if (idx <= 1) return true;
-      return Number(state.character?.boss_kills_by_tome?.[String(idx - 1)] || 0) >= getTomeReqKills(idx - 1);
-    }
+    function isTomeUnlocked(tomeIndex) { const idx = Number(tomeIndex || 1); if (idx <= 1) return true; return Number(state.character?.boss_kills_by_tome?.[String(idx - 1)] || 0) >= getTomeReqKills(idx - 1); }
     function describeItem(item) {
       if (!item) return '';
       if (item.kind === 'potion_hp') return `Consumível de vida. Restaura ${Math.round((item.healPct || 0.3) * 100)}% de HP.`;
       if (item.kind === 'potion_mp') return `Consumível de mana. Restaura ${Math.round((item.manaPct || 0.3) * 100)}% de MP.`;
-      if (item.kind === 'rune') {
-        const ch = state.runeSocketChance?.[item.rarity] ?? 65;
-        const b = item.runeBonus || {};
-        return `Runa (${ch}% de chance no dado). Em caso de falha, a runa é consumida. Bônus: +${b.crBonus || 25} CR, +${b.strength || 1} Força.`;
-      }
-      if (item.kind === 'equipment') {
-        const upg = Number(item.upgradeLevel) || 0;
-        return `${item.desc || 'Equipamento.'} Upgrade: +${upg}. Encaixes: ${(item.runes || []).length}/${item.maxSockets || 2}.`;
-      }
+      if (item.kind === 'rune') { const ch = state.runeSocketChance?.[item.rarity] ?? 65; const b = item.runeBonus || {}; return `Runa (${ch}% de chance no dado). Em caso de falha, a runa é consumida. Bônus: +${b.crBonus || 25} CR, +${b.strength || 1} Força.`; }
+      if (item.kind === 'equipment') { const upg = Number(item.upgradeLevel) || 0; return `${item.desc || 'Equipamento.'} Upgrade: +${upg}. Encaixes: ${(item.runes || []).length}/${item.maxSockets || 2}.`; }
       return `Material ou relíquia. Pode ser usado na Forja ou vendido no Mercado.`;
     }
     function getDerivedStats() {
@@ -889,25 +787,26 @@
       return { lv, b, res, diff, area, recCR, cr, crMult, armor, physMit, elemRes, dodge, block, potency, ccRes, bpMult: bp.mult, gf: Number(c.gold_find_pct || 0), mf: Number(c.magic_find_pct || 0), maxHp: Math.round((100 + lv * 24 + (b.vitality || 0) * 22) * (1 + res * 0.03)), maxMp: Math.round((50 + lv * 10 + (b.intelligence || 0) * 12) * (1 + res * 0.02)), dmg: Math.round((14 + lv * 5.2 + (b.strength || 0) * 8) * (1 + res * 0.03)) };
     }
 
+    function openFacilityScreen(screenId) {
+      state.activeFacility = screenId;
+      $('city-hub-view').style.display = screenId ? 'none' : 'block';
+      document.querySelectorAll('.facility-screen').forEach((el) => el.classList.toggle('open', el.id === screenId));
+      $('city-subtitle').textContent = screenId ? 'Tela do local aberta · use "← Voltar" para retornar ao hub.' : 'Escolha um local para abrir a tela correspondente.';
+      if (screenId === 'facility-forge') loadForgeData();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function renderUpgradeTargets() {
-      const sel = $('upgrade-target-select');
-      const prev = sel.value;
-      const entries = [];
+      const sel = $('upgrade-target-select'); const prev = sel.value; const entries = [];
       const eq = state.character?.equipped_gear || {};
-      for (const [slot, item] of Object.entries(eq)) {
-        if (item) entries.push({ value: `eq:${slot}`, label: `[Equipado · ${SLOT_LABELS[slot] || slot}] ${item.name} (+${item.upgradeLevel || 0})`, item });
-      }
-      for (const item of state.bagItems) {
-        if (item.kind === 'equipment' || item.slot) entries.push({ value: `bag:${item.id}`, label: `[Bolsa] ${item.name} (+${item.upgradeLevel || 0})`, item });
-      }
+      for (const [slot, item] of Object.entries(eq)) if (item) entries.push({ value: `eq:${slot}`, label: `[Equipado · ${SLOT_LABELS[slot] || slot}] ${item.name} (+${item.upgradeLevel || 0})` });
+      for (const item of state.bagItems) if (item.kind === 'equipment' || item.slot) entries.push({ value: `bag:${item.id}`, label: `[Bolsa] ${item.name} (+${item.upgradeLevel || 0})` });
       sel.innerHTML = entries.length ? entries.map((e) => `<option value="${escapeHtml(e.value)}">${escapeHtml(e.label)}</option>`).join('') : `<option value="">Sem armas, equipamentos ou joias</option>`;
       if (prev && entries.some((e) => e.value === prev)) sel.value = prev;
       renderUpgradePreview();
     }
-
     function renderUpgradePreview() {
-      const box = $('upgrade-preview-box');
-      const val = $('upgrade-target-select').value;
+      const box = $('upgrade-preview-box'); const val = $('upgrade-target-select').value;
       if (!val) { box.textContent = 'Forje ou obtenha um equipamento, arma ou joia para rolar upgrade.'; $('btn-roll-upgrade').disabled = true; return; }
       const [kind, id] = val.split(':');
       const item = kind === 'eq' ? state.character?.equipped_gear?.[id] : state.bagItems.find((i) => i.id === id);
@@ -919,18 +818,15 @@
       box.innerHTML = `<strong>${escapeHtml(item.name)} (+${curLv} → +${rule.level})</strong> · Dado 1d100: <strong>${rule.success}% sucesso</strong> · ${riskText}<br/>Custo: ${rule.gold} ouro · ${rule.essences} essências`;
       $('btn-roll-upgrade').disabled = false;
     }
-
     async function loadForgeData() {
       try {
         const d = await api('/api/forge/recipes');
         state.forgeRecipes = d.recipes || [];
         if (d.upgradeRules) state.upgradeRules = d.upgradeRules;
         renderInnTiers(d.innTiers || state.config?.innTiers || []);
-        renderForgeRecipes();
-        renderUpgradeTargets();
+        renderForgeRecipes(); renderUpgradeTargets();
       } catch {}
     }
-
     function renderInnTiers(tiers) {
       const grid = $('inn-tiers-grid'); if (!grid) return;
       grid.innerHTML = tiers.map((t) => `<div class="stat-box"><div><h3>${escapeHtml(t.name)}</h3><div class="bag-meta">${escapeHtml(t.desc)}</div><div class="stat-line"><span>Custo</span><strong class="rarity-raro">${t.costGold} ouro</strong></div></div><div class="actions"><button type="button" class="gold-btn" data-inn="${escapeHtml(t.id)}">Pagar e Descansar</button></div></div>`).join('');
@@ -949,16 +845,14 @@
         };
       });
     }
-
     function renderForgeRecipes() {
-      const sel = $('forge-class-filter'); const filterVal = sel.value || 'Todas';
+      const filterVal = $('forge-class-filter').value || 'Todas';
       const list = state.forgeRecipes.filter((r) => filterVal === 'Todas' || r.classAffinity === filterVal || r.classAffinity === 'Todas');
       const grid = $('forge-recipes-grid');
       grid.innerHTML = list.map((r) => `<div class="stat-box ${r.id === state.selectedRecipeId ? 'selected-recipe' : ''}" data-recipe="${escapeHtml(r.id)}" style="cursor:pointer;"><div class="item-row-head"><img class="item-icon" src="${itemIconUrl(r)}" alt=""/><div><strong class="rarity-${escapeHtml(r.rarity)}">${escapeHtml(r.name)}</strong><div class="bag-meta">${escapeHtml(r.classAffinity)} · ${escapeHtml(SLOT_LABELS[r.slot] || r.slot)}</div></div></div><div class="bag-meta">${r.plan?.canCraft ? '<span class="mat-ok">Pronto para forjar</span>' : 'Clique para ver receita'}</div></div>`).join('');
       grid.querySelectorAll('[data-recipe]').forEach((card) => { card.onclick = () => { state.selectedRecipeId = card.dataset.recipe; renderForgeRecipes(); renderForgeDetail(); }; });
       renderForgeDetail();
     }
-
     function renderForgeDetail() {
       const box = $('forge-recipe-detail'); const r = state.forgeRecipes.find((x) => x.id === state.selectedRecipeId);
       if (!r) { box.innerHTML = '<div class="bag-meta">Clique em um item à esquerda para ver a receita.</div>'; return; }
@@ -974,10 +868,8 @@
         } catch (e) { $('city-msg').textContent = e.message; $('city-msg').className = 'status-msg err'; }
       });
     }
-
     function renderBagInspector() {
-      const box = $('bag-inspector');
-      const item = state.bagItems.find((i) => i.id === state.inspectedItemId) || state.bagItems[0] || null;
+      const box = $('bag-inspector'); const item = state.bagItems.find((i) => i.id === state.inspectedItemId) || state.bagItems[0] || null;
       if (!item) { box.innerHTML = '<div class="bag-meta">Bolsa vazia.</div>'; return; }
       const hpBlocked = state.knockoutLocked && getHeroHpPct() < 20;
       const gears = state.bagItems.filter((i) => i.kind === 'equipment' || i.slot);
@@ -1011,8 +903,7 @@
             ? `🎲 Dado ${r.roll}/100 (≤${r.chancePct}%): <strong>SUCESSO!</strong> ${escapeHtml(r.runeName)} encaixada em ${escapeHtml(r.targetName)}.`
             : `🎲 Dado ${r.roll}/100 (>${r.chancePct}%): <strong>FALHOU!</strong> ${escapeHtml(r.runeName)} foi consumida.`;
           $('bag-warning').innerHTML = msg; $('bag-warning').className = `status-msg ${r.success ? 'ok' : 'err'}`;
-          showDiceBanner(msg, r.success);
-          appendLog(msg);
+          showDiceBanner(msg, r.success); appendLog(msg);
           updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets(); renderBag();
         } catch (e) { $('bag-warning').textContent = e.message; $('bag-warning').className = 'status-msg err'; }
       });
@@ -1033,12 +924,12 @@
         facWrap.querySelectorAll('[data-facility]').forEach((btn) => {
           btn.onclick = () => {
             const id = btn.dataset.facility;
-            if (id === 'blacksmith_market') { $('btn-bag').click(); return; }
-            if (id === 'inn') { $('inn-panel')?.scrollIntoView({ behavior: 'smooth' }); return; }
-            if (id === 'blacksmith') { $('forge-panel')?.scrollIntoView({ behavior: 'smooth' }); return; }
-            if (id === 'reliquary') { $('reliquary-panel')?.scrollIntoView({ behavior: 'smooth' }); return; }
-            if (id === 'altar') { switchGameTab('status'); $('btn-prestige')?.scrollIntoView({ behavior: 'smooth' }); return; }
-            switchGameTab('status');
+            if (id === 'blacksmith_market') return openFacilityScreen('facility-market');
+            if (id === 'inn') return openFacilityScreen('facility-inn');
+            if (id === 'blacksmith') return openFacilityScreen('facility-forge');
+            if (id === 'reliquary') return openFacilityScreen('facility-reliquary');
+            if (id === 'altar') { switchGameTab('status'); return; }
+            openFacilityScreen(null);
           };
         });
       }
@@ -1125,37 +1016,24 @@
       if (getHeroHpPct() >= 20) state.knockoutLocked = false; if (state.combat.heroHp >= state.combat.heroMaxHp) state.hotelHealingActive = false;
       renderBars(); updateHotelRecoveryUI(); renderTomoEncounterBox(); persistCombatState();
     }
-    function buildHeroSvg() {
-      return `<svg viewBox="0 0 300 320" width="100%" height="100%"><rect width="300" height="320" fill="#141720"/><path d="M62,320 C68,224 232,224 238,320 Z" fill="#464d5c" stroke="#b88b3a" stroke-width="3"/><circle cx="150" cy="116" r="42" fill="#2c3242" stroke="#b88b3a" stroke-width="3"/></svg>`;
-    }
+    function buildHeroSvg() { return `<svg viewBox="0 0 300 320" width="100%" height="100%"><rect width="300" height="320" fill="#141720"/><path d="M62,320 C68,224 232,224 238,320 Z" fill="#464d5c" stroke="#b88b3a" stroke-width="3"/><circle cx="150" cy="116" r="42" fill="#2c3242" stroke="#b88b3a" stroke-width="3"/></svg>`; }
     function syncHuntSprites(area) {
       const isFarmTab = $('gtab-farm')?.style.display !== 'none';
       if (!isFarmTab) { destroyHuntAnimators(); return; }
-      const c = state.character || {};
-      const gender = c.gender || state.creator.gender || 'Masculino';
-      const classId = resolveClassSpriteId(c.class_name);
+      const c = state.character || {}; const gender = c.gender || state.creator.gender || 'Masculino'; const classId = resolveClassSpriteId(c.class_name);
       const heroKey = `${getGenderFolder(gender)}:${classId}`;
       if (state.huntHeroKey !== heroKey) {
-        state.huntHeroAnim?.destroy();
-        state.huntHeroKey = heroKey;
-        state.huntHeroAnim = createHuntAnimator(
-          $('hero-sprite'),
-          `/sprites/classes/${getGenderFolder(gender)}/hunt/${classId}`,
-          getStaticClassPortraitUrl(c.class_name, gender),
-          buildHeroSvg()
-        );
+        state.huntHeroAnim?.destroy(); state.huntHeroKey = heroKey;
+        state.huntHeroAnim = createHuntAnimator($('hero-sprite'), `/sprites/classes/${getGenderFolder(gender)}/hunt/${classId}`, getStaticClassPortraitUrl(c.class_name, gender), buildHeroSvg());
       }
-      const mobSlug = toSlug(area?.mob || 'guarda-de-vespera-sanctum');
-      const mobKey = `mob:${mobSlug}`;
+      const mobSlug = toSlug(area?.mob || 'guarda-de-vespera-sanctum'); const mobKey = `mob:${mobSlug}`;
       if (state.huntMobKey !== mobKey) {
-        state.huntMobAnim?.destroy();
-        state.huntMobKey = mobKey;
+        state.huntMobAnim?.destroy(); state.huntMobKey = mobKey;
         const col = String(area?.mob || '').toLowerCase().includes('guarda') ? '#7d8fa8' : '#9e2a22';
         const mobSvg = `<svg viewBox="0 0 110 124" width="100%" height="100%"><path d="M28,90 L35,50 L77,50 L84,90 Z" fill="${col}"/><circle cx="55" cy="34" r="18" fill="${col}"/></svg>`;
         state.huntMobAnim = createHuntAnimator($('mob-sprite'), `/sprites/mobs/${mobSlug}`, '', mobSvg);
       }
     }
-    function spawnFloating(id, text, cls = '') { const el = document.createElement('div'); el.className = `floating-dmg ${cls}`.trim(); el.textContent = text; $(id)?.appendChild(el); setTimeout(() => el.remove(), 750); }
     function pulse(id, cls) { const el = $(id); if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 220); }
     function syncCombat(reset = false, options = {}) {
       const s = getDerivedStats(); const cb = state.combat; cb.heroMaxHp = s.maxHp; cb.heroMaxMp = s.maxMp; cb.mobMaxHp = Math.round((80 + s.lv * 24) * (s.diff.rewardMult || 1));
@@ -1200,9 +1078,7 @@
     }
     function renderCreatorPreview() {
       const cr = state.creator; const meta = resolveClassMeta($('class-select').value, cr.gender);
-      $('preview-title').textContent = $('char-name').value.trim() || 'Sem nome';
-      $('preview-sub').textContent = `${cr.gender} · ${meta.displayName}`;
-      $('preview-desc').textContent = meta.desc || '';
+      $('preview-title').textContent = $('char-name').value.trim() || 'Sem nome'; $('preview-sub').textContent = `${cr.gender} · ${meta.displayName}`; $('preview-desc').textContent = meta.desc || '';
       $('creator-class-lore').innerHTML = `<div><strong>Variante:</strong> ${escapeHtml(meta.displayName)}</div><div class="bag-meta"><strong>Armas:</strong> ${escapeHtml(formatWeaponsDisplay(meta.mainWeapons) || '-')}</div><div class="bag-meta" style="margin-top:6px;"><em>${escapeHtml(meta.lore || meta.desc || '')}</em></div>`;
       renderStaticPortrait($('char-svg-preview'), { gender: cr.gender, class_name: meta.base });
     }
@@ -1221,24 +1097,20 @@
       document.querySelectorAll('.game-tab-btn').forEach((x) => x.classList.toggle('active', x.dataset.gtab === t));
       $('gtab-city').style.display = t === 'city' ? 'block' : 'none'; $('gtab-hero').style.display = t === 'hero' ? 'block' : 'none'; $('gtab-status').style.display = t === 'status' ? 'block' : 'none'; $('gtab-farm').style.display = t === 'farm' ? 'grid' : 'none';
       if (t !== 'farm') destroyHuntAnimators();
-      if (t === 'city') { renderHesperiaCity(); loadForgeData(); } if (t === 'hero') renderHeroTab(); if (t === 'status') renderStatusTab(); if (t === 'farm') { renderAreaSelect(); renderTomoEncounterBox(); syncCombat(false); }
+      if (t === 'city') { openFacilityScreen(null); renderHesperiaCity(); }
+      if (t === 'hero') renderHeroTab();
+      if (t === 'status') renderStatusTab();
+      if (t === 'farm') { renderAreaSelect(); renderTomoEncounterBox(); syncCombat(false); }
     }
     async function loadCharacter(justCreated = false) {
       const { character } = await api('/api/character'); state.character = character; state.bagItems = character?.inventory || [];
-      if (!character) {
-        destroyHuntAnimators();
-        $('create-section').style.display = 'block';
-        $('game-shell').style.display = 'none';
-        renderCreatorPreview();
-        showPrologueBeforeCreate();
-        return;
-      }
+      if (!character) { destroyHuntAnimators(); $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview(); showPrologueBeforeCreate(); return; }
       $('create-section').style.display = 'none'; $('game-shell').style.display = 'grid';
       renderAreaSelect(); $('area-select').value = justCreated ? 'hesperia_city' : (character.current_area || 'hesperia_city'); $('difficulty-select').value = character.difficulty || 'normal';
-      updateHud(); renderHesperiaCity(); renderHeroTab(); syncCombat(true, { initialFull: true }); updateFarmStatus(); await loadForgeData();
+      updateHud(); openFacilityScreen(null); renderHesperiaCity(); renderHeroTab(); syncCombat(true, { initialFull: true }); updateFarmStatus(); await loadForgeData();
       if (justCreated) {
         switchGameTab('city');
-        playBaptismAfterCreate(character);
+        await playBaptismAfterCreate(character);
       }
     }
     async function init() {
@@ -1255,6 +1127,7 @@
       setInterval(updateFarmStatus, 1000); setInterval(tickCombat, 1200); setInterval(tickHotelClock, 3000);
     }
 
+    document.querySelectorAll('.btn-back-city').forEach((btn) => btn.onclick = () => openFacilityScreen(null));
     $('upgrade-target-select').onchange = renderUpgradePreview;
     $('btn-roll-upgrade').onclick = async () => {
       const val = $('upgrade-target-select').value; if (!val) return;
@@ -1263,21 +1136,16 @@
         const d = await api('/api/forge/upgrade', { method: 'POST', body: JSON.stringify(kind === 'eq' ? { equippedSlot: id } : { itemId: id }) });
         state.character = d.character; state.bagItems = d.character.inventory || [];
         const u = d.upgrade;
-        const msg = u.success
-          ? `🎲 Dado ${u.roll}/100 (≤${u.chancePct}%): <strong>SUCESSO!</strong> ${escapeHtml(u.itemName)} → +${u.toLv}.`
-          : u.downgraded
-            ? `🎲 Dado ${u.roll}/100 (>${u.chancePct}%) · Queda ${u.downgradeRoll}/100: <strong>DOWNGRADE!</strong> ${escapeHtml(u.itemName)} caiu de +${u.fromLv} para +${u.toLv}.`
-            : `🎲 Dado ${u.roll}/100 (>${u.chancePct}%): <strong>FALHOU!</strong> ${escapeHtml(u.itemName)} permaneceu em +${u.toLv} (sem queda).`;
+        const msg = u.success ? `🎲 Dado ${u.roll}/100 (≤${u.chancePct}%): <strong>SUCESSO!</strong> ${escapeHtml(u.itemName)} → +${u.toLv}.` : u.downgraded ? `🎲 Dado ${u.roll}/100 (>${u.chancePct}%) · Queda ${u.downgradeRoll}/100: <strong>DOWNGRADE!</strong> ${escapeHtml(u.itemName)} caiu de +${u.fromLv} para +${u.toLv}.` : `🎲 Dado ${u.roll}/100 (>${u.chancePct}%): <strong>FALHOU!</strong> ${escapeHtml(u.itemName)} permaneceu em +${u.toLv} (sem queda).`;
         showDiceBanner(msg, u.success); appendLog(msg);
         updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets();
       } catch (e) { $('city-msg').textContent = e.message; $('city-msg').className = 'status-msg err'; }
     };
-
     document.querySelectorAll('.game-tab-btn').forEach((b) => b.onclick = () => switchGameTab(b.dataset.gtab));
     $('forge-class-filter').onchange = () => { state.selectedRecipeId = null; renderForgeRecipes(); };
     $('btn-reliquary-open-bag')?.addEventListener('click', () => $('btn-bag').click());
     $('btn-reliquary-to-status')?.addEventListener('click', () => switchGameTab('status'));
-    $('btn-reliquary-to-altar')?.addEventListener('click', () => { switchGameTab('status'); $('btn-prestige')?.scrollIntoView({ behavior: 'smooth' }); });
+    $('btn-reliquary-to-altar')?.addEventListener('click', () => switchGameTab('status'));
     document.querySelectorAll('[data-stat]').forEach((b) => b.onclick = async () => { const d = await api('/api/stats/upgrade', { method: 'POST', body: JSON.stringify({ stat: b.dataset.stat, useParagon: b.dataset.p === '1' }) }); state.character = d.character; updateHud(); syncCombat(false); });
     $('btn-prestige').onclick = async () => { const d = await api('/api/prestige', { method: 'POST', body: '{}' }); state.character = d.character; updateHud(); syncCombat(true, { initialFull: true }); };
     $('btn-login').onclick = async () => { const { error } = await state.supabase.auth.signInWithPassword({ email: $('auth-email').value.trim(), password: $('auth-password').value }); if (error) $('auth-msg').textContent = error.message; };
@@ -1285,28 +1153,36 @@
     $('btn-logout').onclick = () => state.supabase.auth.signOut();
     $('char-name').oninput = renderCreatorPreview;
     $('class-select').onchange = renderCreatorPreview;
-    document.querySelectorAll('.gender-btn').forEach((b) => b.onclick = () => {
-      state.creator.gender = b.dataset.gender;
-      document.querySelectorAll('.gender-btn').forEach((x) => x.classList.toggle('active', x === b));
-      renderCreatorPreview();
-    });
+    document.querySelectorAll('.gender-btn').forEach((b) => b.onclick = () => { state.creator.gender = b.dataset.gender; document.querySelectorAll('.gender-btn').forEach((x) => x.classList.toggle('active', x === b)); renderCreatorPreview(); });
     $('btn-randomize').onclick = () => {
       const pick = (a) => a[Math.floor(Math.random() * a.length)];
       const nextGender = pick(['Masculino', 'Feminino']);
       const namePool = nextGender === 'Feminino' ? RANDOM_NAMES_FEMALE : RANDOM_NAMES_MALE;
-
       state.creator.gender = nextGender;
       document.querySelectorAll('.gender-btn').forEach((x) => x.classList.toggle('active', x.dataset.gender === nextGender));
-
       $('char-name').value = pick(namePool);
       const options = [...$('class-select').options];
       if (options.length) $('class-select').value = pick(options).value;
       renderCreatorPreview();
     };
     $('btn-create-char').onclick = async () => {
-      const meta = resolveClassMeta($('class-select').value, state.creator.gender);
-      const d = await api('/api/character/create', { method: 'POST', body: JSON.stringify({ name: $('char-name').value.trim() || 'Herói', gender: state.creator.gender, className: meta.base, appearance: { gender: state.creator.gender } }) });
-      state.character = d.character; await loadCharacter(true);
+      const btn = $('btn-create-char');
+      btn.disabled = true;
+      try {
+        const meta = resolveClassMeta($('class-select').value, state.creator.gender);
+        const charName = $('char-name').value.trim() || 'Herói';
+        const d = await api('/api/character/create', { method: 'POST', body: JSON.stringify({ name: charName, gender: state.creator.gender, className: meta.base, appearance: { gender: state.creator.gender } }) });
+        state.character = d.character;
+        $('create-section').style.display = 'none';
+        await playBaptismAfterCreate(d.character);
+        await loadCharacter(false);
+        switchGameTab('city');
+      } catch (e) {
+        $('create-msg').textContent = e.message;
+        $('create-msg').className = 'status-msg err';
+      } finally {
+        btn.disabled = false;
+      }
     };
     $('btn-return-farm-hotel').onclick = async () => { if (getHeroHpPct() < 20) return; state.knockoutLocked = false; state.hotelHealingActive = false; updateHotelRecoveryUI(); await persistCombatState(); switchGameTab('farm'); };
     $('area-select').onchange = () => renderTomoEncounterBox();
