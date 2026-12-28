@@ -97,6 +97,8 @@
     .bag-inspector { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; align-self: start; }
     .bag-meta { font-size: 0.8rem; color: var(--muted); }
     .bag-price { color: var(--gold); font-weight: 600; white-space: nowrap; }
+    .usage-feed { margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 8px; display: grid; gap: 4px; max-height: 160px; overflow-y: auto; }
+    .usage-entry { font-size: 0.78rem; color: var(--muted); }
     .status-msg { font-size: 0.88rem; color: var(--muted); }
     .status-msg.err { color: #ff6b6b; } .status-msg.ok { color: var(--ok); }
     .mat-ok { color: var(--ok); font-weight: 600; } .mat-miss { color: #ff6b6b; }
@@ -371,7 +373,7 @@
           <div class="auto-row"><button id="btn-auto-claim" type="button">Auto-Coletar: OFF</button><select id="auto-interval"><option value="15">A cada 15s</option><option value="30" selected>A cada 30s</option><option value="60">A cada 1 min</option><option value="300">A cada 5 min</option></select></div>
           <p class="status-msg" id="farm-status" style="margin-top:10px;"></p>
         </div>
-        <div class="card"><h2 style="margin-top:0;">Registro de Drops &amp; Combate</h2><div class="log" id="drop-log"></div></div>
+        <div class="card"><h2 style="margin-top:0;">Registro de Drops, Combate &amp; Uso</h2><div class="log" id="drop-log"></div></div>
       </section>
     </section>
   </main>
@@ -452,7 +454,10 @@
       <div class="bag-tools"><span class="bag-meta">Lixo até:</span><select id="bag-trash-rarity"><option value="comum">Comum</option><option value="magico" selected>Mágico</option><option value="raro">Raro</option><option value="epico">Épico</option></select><button id="bag-sell-trash" class="gold-btn" type="button">Vender lixo</button></div>
       <div class="bag-body">
         <ul class="bag-list" id="bag-list"></ul>
-        <aside class="bag-inspector" id="bag-inspector"><div class="bag-meta">Clique em um item para inspecionar e encaixar runas com rolagem de dados.</div></aside>
+        <aside class="bag-inspector" id="bag-inspector">
+          <div class="bag-meta">Clique em um item para inspecionar e encaixar runas com rolagem de dados.</div>
+          <div class="usage-feed" id="bag-usage-log"></div>
+        </aside>
       </div>
       <div class="modal-footer"><span class="status-msg" id="bag-warning"></span><button id="bag-sell" class="gold-btn" type="button" disabled>Vender selecionados</button></div>
     </div>
@@ -495,6 +500,7 @@
     const CRAWL_BG_STORAGE_KEY = 'flagellum_crawl_bg_url_v2';
     const LOCAL_CHAR_MIRROR_PREFIX = 'flagellum_char_mirror_v1_';
     const AUTO_HEAL_CFG_PREFIX = 'flagellum_auto_heal_v1_';
+    const USAGE_LOG_PREFIX = 'flagellum_usage_log_v1_';
     const ALLOWED_HEAL_THRESHOLDS = [0.9, 0.7, 0.5, 0.3];
 
     const BASE_NAME_POOLS = {
@@ -536,6 +542,7 @@
     const state = {
       config: null, supabase: null, session: null, character: null,
       autoHealConfig: { autoHp: true, hpThreshold: 0.7, autoMp: true, mpThreshold: 0.5 },
+      usageLog: [],
       bagItems: [], selectedIds: new Set(), inspectedItemId: null,
       forgeRecipes: [], upgradeRules: [], runeSocketChance: {}, selectedRecipeId: null,
       activeFacility: null, pendingMarketItem: null,
@@ -549,6 +556,57 @@
     const $ = (id) => document.getElementById(id);
     const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     const itemIconUrl = (item) => `/assets/items/${encodeURIComponent(item?.imageId || item?.id || 'item_drop')}.svg`;
+
+    /* Valor de referência sem redução por uso ou por estar equipado */
+    function getBagDisplayValue(item) {
+      if (!item) return 0;
+      const base = Number(item.baseValue ?? item.value ?? item.price ?? 0) || 0;
+      if (!item.baseValue && base > 0) item.baseValue = base;
+      return Math.max(0, Math.round(item.baseValue || base));
+    }
+    function isItemEquipped(item) {
+      if (!item || !state.character?.equipped_gear) return false;
+      return Object.values(state.character.equipped_gear).some((eq) => eq && (eq.id === item.id || (item.slot && eq.slot === item.slot && eq.name === item.name)));
+    }
+
+    /* Registro de uso de itens (persistente por personagem) */
+    function getUsageLogKey(character) {
+      const uid = state.session?.user?.id || 'anon';
+      const cid = character?.id || character?.name || 'default';
+      return `${USAGE_LOG_PREFIX}${uid}_${cid}`;
+    }
+    function loadUsageLog(character) {
+      if (!character) { state.usageLog = []; return; }
+      try {
+        const raw = localStorage.getItem(getUsageLogKey(character));
+        const parsed = raw ? JSON.parse(raw) : [];
+        state.usageLog = Array.isArray(parsed) ? parsed.slice(0, 80) : [];
+      } catch {
+        state.usageLog = [];
+      }
+    }
+    function recordItemUsage(action, itemName, detail = '', mirrorToCombatLog = true) {
+      const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const entry = { time, action, itemName, detail };
+      state.usageLog = [entry, ...state.usageLog].slice(0, 80);
+      if (state.character) {
+        try { localStorage.setItem(getUsageLogKey(state.character), JSON.stringify(state.usageLog)); } catch {}
+      }
+      if (mirrorToCombatLog) {
+        appendLog(`[USO] <strong>${escapeHtml(action)}</strong>: ${escapeHtml(itemName)}${detail ? ` · ${escapeHtml(detail)}` : ''} (${escapeHtml(time)})`);
+      }
+      renderUsageFeed();
+    }
+    function renderUsageFeed() {
+      const feed = $('bag-usage-log');
+      if (!feed) return;
+      if (!state.usageLog.length) {
+        feed.innerHTML = '<div class="usage-entry">Sem registros de uso de item ainda.</div>';
+        return;
+      }
+      feed.innerHTML = `<strong style="font-size:0.78rem;color:var(--gold);">Registro de Uso de Item</strong>` +
+        state.usageLog.slice(0, 12).map((e) => `<div class="usage-entry">[${escapeHtml(e.time)}] <strong>${escapeHtml(e.action)}</strong>: ${escapeHtml(e.itemName)}${e.detail ? ` (${escapeHtml(e.detail)})` : ''}</div>`).join('');
+    }
 
     /* Configuração local de Auto Cura por personagem */
     function getAutoHealKey(character) {
@@ -579,9 +637,7 @@
     }
     function saveAutoHealConfig(character = state.character) {
       if (!character) return;
-      try {
-        localStorage.setItem(getAutoHealKey(character), JSON.stringify(state.autoHealConfig));
-      } catch {}
+      try { localStorage.setItem(getAutoHealKey(character), JSON.stringify(state.autoHealConfig)); } catch {}
     }
     function applyAutoHealConfigToUI() {
       const cfg = state.autoHealConfig;
@@ -591,7 +647,7 @@
       if ($('cfg-mp-threshold')) $('cfg-mp-threshold').value = String(sanitizeThreshold(cfg.mpThreshold, 0.5));
     }
 
-    /* Persistência local em espelho (evita perda no F5 quando backend não salva resgate/compra) */
+    /* Persistência local em espelho */
     function getCharMirrorKey(character) {
       const uid = state.session?.user?.id || 'anon';
       const cid = character?.id || character?.name || 'default';
@@ -629,27 +685,30 @@
       };
       const map = new Map();
       for (const item of (serverChar.inventory || [])) {
-        if (item?.id) map.set(item.id, { ...item });
+        if (item?.id) map.set(item.id, { ...item, baseValue: getBagDisplayValue(item) });
       }
       for (const item of (mChar.inventory || [])) {
         if (!item?.id) continue;
         const prev = map.get(item.id);
-        if (!prev) map.set(item.id, { ...item });
-        else map.set(item.id, { ...prev, quantity: Math.max(Number(prev.quantity || 1), Number(item.quantity || 1)) });
+        const baseVal = Math.max(getBagDisplayValue(item), prev ? getBagDisplayValue(prev) : 0);
+        if (!prev) map.set(item.id, { ...item, baseValue: baseVal });
+        else map.set(item.id, { ...prev, quantity: Math.max(Number(prev.quantity || 1), Number(item.quantity || 1)), baseValue: baseVal });
       }
       merged.inventory = [...map.values()];
       return merged;
     }
     function upsertBagItem(newItem, addQty = 1) {
       const qty = Math.max(1, Number(addQty || 1));
+      const baseVal = getBagDisplayValue(newItem);
       const existing = state.bagItems.find(
         (i) => i.id === newItem.id || (newItem.kind?.startsWith('potion_') && i.kind === newItem.kind && i.name === newItem.name)
       );
       if (existing) {
         existing.quantity = (Number(existing.quantity) || 1) + qty;
-        existing.value = Math.max(Number(existing.value || 0), Number(newItem.value || 0));
+        existing.baseValue = Math.max(getBagDisplayValue(existing), baseVal);
+        existing.value = existing.baseValue;
       } else {
-        state.bagItems.push({ ...newItem, quantity: qty });
+        state.bagItems.push({ ...newItem, quantity: qty, baseValue: baseVal, value: baseVal });
       }
     }
 
@@ -842,12 +901,14 @@
         c.gold = (Number(c.gold) || 0) - total;
         if (item.kind === 'potion_hp') c.hp_potion_count = (Number(c.hp_potion_count) || 0) + qty;
         if (item.kind === 'potion_mp') c.mp_potion_count = (Number(c.mp_potion_count) || 0) + qty;
+        const baseVal = Math.max(1, Number(item.price || 0));
         upsertBagItem({
           id: item.id,
           name: item.name,
           kind: item.kind,
           rarity: item.rarity || 'comum',
-          value: Math.max(1, Math.floor(unitPrice * 0.5)),
+          baseValue: baseVal,
+          value: baseVal,
           healPct: item.healPct,
           manaPct: item.manaPct,
           imageId: item.imageId || item.id
@@ -856,14 +917,9 @@
       }
 
       saveLocalCharacterMirror(state.character);
-      updateHud();
-      syncCombat(false);
-      renderStatusTab();
-      renderBag();
-      await loadForgeData();
+      updateHud(); syncCombat(false); renderStatusTab(); renderBag(); await loadForgeData();
       const msg = `Você comprou ${qty.toLocaleString('pt-BR')}x ${item.name} por ${total.toLocaleString('pt-BR')} ouro.`;
-      $('city-msg').textContent = msg;
-      $('city-msg').className = 'status-msg ok';
+      $('city-msg').textContent = msg; $('city-msg').className = 'status-msg ok';
       showTopAnnounce('Compra Realizada', msg, false);
       $('market-buy-modal').classList.remove('open');
       state.pendingMarketItem = null;
@@ -876,12 +932,13 @@
         for (const m of r.materials || []) {
           const itemId = m?.itemId || m?.id;
           if (!itemId) continue;
-          forgeItems.set(itemId, { id: itemId, name: m?.name || itemId.replace(/_/g, ' '), kind: 'relic', rarity: m?.rarity || 'raro', value: Number(m?.value || 25), imageId: m?.imageId || itemId });
+          const val = Number(m?.value || 25);
+          forgeItems.set(itemId, { id: itemId, name: m?.name || itemId.replace(/_/g, ' '), kind: 'relic', rarity: m?.rarity || 'raro', baseValue: val, value: val, imageId: m?.imageId || itemId });
         }
       }
       for (const fallbackId of ['relic_shard', 'forge_relic', 'ancient_relic']) {
         if (!forgeItems.has(fallbackId)) {
-          forgeItems.set(fallbackId, { id: fallbackId, name: fallbackId.replace(/_/g, ' '), kind: 'relic', rarity: 'raro', value: 25, imageId: fallbackId });
+          forgeItems.set(fallbackId, { id: fallbackId, name: fallbackId.replace(/_/g, ' '), kind: 'relic', rarity: 'raro', baseValue: 25, value: 25, imageId: fallbackId });
         }
       }
       for (const meta of forgeItems.values()) upsertBagItem(meta, qty);
@@ -905,30 +962,14 @@
       } else if (code === 'potvida' || code === 'hpsuprema') {
         if (!backendOk) {
           c.hp_potion_count = (Number(c.hp_potion_count) || 0) + 5000;
-          upsertBagItem({
-            id: 'potion_hp_supreme',
-            name: 'Poção de Vida Suprema (100% HP)',
-            kind: 'potion_hp',
-            rarity: 'lendario',
-            value: 50,
-            healPct: 1.0,
-            imageId: 'potion_hp'
-          }, 5000);
+          upsertBagItem({ id: 'potion_hp_supreme', name: 'Poção de Vida Suprema (100% HP)', kind: 'potion_hp', rarity: 'lendario', baseValue: 50, value: 50, healPct: 1.0, imageId: 'potion_hp' }, 5000);
           c.inventory = state.bagItems;
         }
         summary = 'Você recebeu 5.000 Poções de Vida Suprema (100% HP).';
       } else if (code === 'potmana' || code === 'mpsuprema') {
         if (!backendOk) {
           c.mp_potion_count = (Number(c.mp_potion_count) || 0) + 5000;
-          upsertBagItem({
-            id: 'potion_mp_supreme',
-            name: 'Poção de Mana Suprema (100% MP)',
-            kind: 'potion_mp',
-            rarity: 'lendario',
-            value: 50,
-            manaPct: 1.0,
-            imageId: 'potion_mp'
-          }, 5000);
+          upsertBagItem({ id: 'potion_mp_supreme', name: 'Poção de Mana Suprema (100% MP)', kind: 'potion_mp', rarity: 'lendario', baseValue: 50, value: 50, manaPct: 1.0, imageId: 'potion_mp' }, 5000);
           c.inventory = state.bagItems;
         }
         summary = 'Você recebeu 5.000 Poções de Mana Suprema (100% MP).';
@@ -936,8 +977,8 @@
         if (!backendOk) {
           c.hp_potion_count = (Number(c.hp_potion_count) || 0) + 5000;
           c.mp_potion_count = (Number(c.mp_potion_count) || 0) + 5000;
-          upsertBagItem({ id: 'potion_hp_supreme', name: 'Poção de Vida Suprema (100% HP)', kind: 'potion_hp', rarity: 'lendario', value: 50, healPct: 1.0, imageId: 'potion_hp' }, 5000);
-          upsertBagItem({ id: 'potion_mp_supreme', name: 'Poção de Mana Suprema (100% MP)', kind: 'potion_mp', rarity: 'lendario', value: 50, manaPct: 1.0, imageId: 'potion_mp' }, 5000);
+          upsertBagItem({ id: 'potion_hp_supreme', name: 'Poção de Vida Suprema (100% HP)', kind: 'potion_hp', rarity: 'lendario', baseValue: 50, value: 50, healPct: 1.0, imageId: 'potion_hp' }, 5000);
+          upsertBagItem({ id: 'potion_mp_supreme', name: 'Poção de Mana Suprema (100% MP)', kind: 'potion_mp', rarity: 'lendario', baseValue: 50, value: 50, manaPct: 1.0, imageId: 'potion_mp' }, 5000);
           c.inventory = state.bagItems;
         }
         summary = 'Você recebeu 5.000 Poções de Vida Suprema (100% HP) e 5.000 Poções de Mana Suprema (100% MP).';
@@ -949,8 +990,7 @@
         }
         summary = 'Você recebeu 500 relíquias/materiais de fabricação de cada item necessário na forja + 500 essências (código: testeforja).';
       } else {
-        $('code-msg').textContent = `Código "${code}" não reconhecido.`;
-        $('code-msg').className = 'status-msg err';
+        $('code-msg').textContent = `Código "${code}" não reconhecido.`; $('code-msg').className = 'status-msg err';
         showTopAnnounce('Código Inválido', `O código "${code}" não existe.`, true);
         return;
       }
@@ -1030,8 +1070,9 @@
       $('btn-craft-selected')?.addEventListener('click', async () => {
         try {
           const d = await api('/api/forge/craft', { method: 'POST', body: JSON.stringify({ recipeId: r.id }) });
-          state.character = d.character; state.bagItems = d.character.inventory || [];
+          state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || [];
           saveLocalCharacterMirror(state.character);
+          recordItemUsage('Forjou', d.crafted.name, SLOT_LABELS[d.crafted.slot] || d.crafted.slot || 'Forja');
           updateHud(); syncCombat(false); renderHeroTab(); await loadForgeData();
           const msg = `Você forjou ${d.crafted.name}!`;
           $('city-msg').textContent = msg; $('city-msg').className = 'status-msg ok';
@@ -1041,10 +1082,12 @@
     }
     function renderBagInspector() {
       const box = $('bag-inspector'); const item = state.bagItems.find((i) => i.id === state.inspectedItemId) || state.bagItems[0] || null;
-      if (!item) { box.innerHTML = '<div class="bag-meta">Bolsa vazia.</div>'; return; }
+      const usageHtml = `<div class="usage-feed" id="bag-usage-log"></div>`;
+      if (!item) { box.innerHTML = `<div class="bag-meta">Bolsa vazia.</div>${usageHtml}`; renderUsageFeed(); return; }
       const hpBlocked = state.knockoutLocked && getHeroHpPct() < 20;
       const gears = state.bagItems.filter((i) => i.kind === 'equipment' || i.slot);
       const runesList = (item.runes || []).map((rn) => `<div class="bag-meta">• ${escapeHtml(rn.name)} (+${rn.bonus?.crBonus || 0} CR)</div>`).join('');
+      const equippedBadge = isItemEquipped(item) ? ' · <span class="mat-ok">Em uso / Equipado</span>' : '';
       let actionHtml = '';
       if (item.kind === 'potion_hp' || item.kind === 'potion_mp') {
         const t = item.kind === 'potion_hp' ? 'hp' : 'mp';
@@ -1059,13 +1102,16 @@
           : `<div class="bag-meta">Forje ou obtenha um equipamento/arma/joia para encaixar esta runa.</div>`;
       }
       const qtd = item.quantity && item.quantity > 1 ? ` · Qtd: ${item.quantity}` : '';
-      box.innerHTML = `<div class="item-row-head"><img class="item-icon" src="${itemIconUrl(item)}" alt="" style="width:56px;height:56px;"/><div><strong class="rarity-${escapeHtml(item.rarity)}">${escapeHtml(item.name)}</strong><div class="bag-meta">Raridade: ${escapeHtml(item.rarity)} · Valor: ${item.value} ouro${qtd}</div></div></div><div><strong>Descrição &amp; Utilidade</strong><div class="bag-meta" style="margin-top:4px;">${escapeHtml(describeItem(item))}</div></div>${runesList ? `<div><strong>Runas Encaixadas</strong>${runesList}</div>` : ''}<div class="actions">${actionHtml}</div>`;
-      $('insp-use-potion')?.addEventListener('click', async () => { await consumeTypedPotion(item.kind === 'potion_hp' ? 'hp' : 'mp'); renderBag(); });
+      const dispVal = getBagDisplayValue(item);
+      box.innerHTML = `<div class="item-row-head"><img class="item-icon" src="${itemIconUrl(item)}" alt="" style="width:56px;height:56px;"/><div><strong class="rarity-${escapeHtml(item.rarity)}">${escapeHtml(item.name)}</strong><div class="bag-meta">Raridade: ${escapeHtml(item.rarity)} · Valor base: ${dispVal} ouro${qtd}${equippedBadge}</div></div></div><div><strong>Descrição &amp; Utilidade</strong><div class="bag-meta" style="margin-top:4px;">${escapeHtml(describeItem(item))}</div></div>${runesList ? `<div><strong>Runas Encaixadas</strong>${runesList}</div>` : ''}<div class="actions">${actionHtml}</div>${usageHtml}`;
+      renderUsageFeed();
+      $('insp-use-potion')?.addEventListener('click', async () => { await consumeTypedPotion(item.kind === 'potion_hp' ? 'hp' : 'mp', 'Manual'); renderBag(); });
       $('insp-equip')?.addEventListener('click', async () => {
         try {
           const d = await api('/api/equipment/toggle', { method: 'POST', body: JSON.stringify({ itemId: item.id }) });
-          state.character = d.character; state.bagItems = d.character.inventory || [];
+          state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || [];
           saveLocalCharacterMirror(state.character);
+          recordItemUsage('Equipou', item.name, SLOT_LABELS[item.slot] || item.slot || 'Herói');
           updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets(); renderBag();
           showTopAnnounce('Equipamento', `Você equipou ${item.name}.`, false);
         } catch (e) { $('bag-warning').textContent = e.message; }
@@ -1074,9 +1120,10 @@
         try {
           const targetItemId = $('insp-target-gear').value;
           const d = await api('/api/inventory/socket-rune', { method: 'POST', body: JSON.stringify({ targetItemId, runeItemId: item.id }) });
-          state.character = d.character; state.bagItems = d.character.inventory || []; state.inspectedItemId = targetItemId;
+          state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; state.inspectedItemId = targetItemId;
           saveLocalCharacterMirror(state.character);
           const r = d.rollResult;
+          recordItemUsage(r.success ? 'Encaixou Runa' : 'Falha ao Encaixar', item.name, `Dado ${r.roll}/100 em ${r.targetName}`);
           const msg = r.success
             ? `🎲 Dado ${r.roll}/100 (≤${r.chancePct}%): SUCESSO! ${r.runeName} encaixada em ${r.targetName}.`
             : `🎲 Dado ${r.roll}/100 (>${r.chancePct}%): FALHOU! ${r.runeName} foi consumida.`;
@@ -1138,7 +1185,7 @@
       const slotBox = (slot, label) => { const it = eq[slot]; return `<div class="equip-slot"><div class="equip-slot-title">${label}</div>${it ? `<div class="item-row-head"><img class="item-icon" src="${itemIconUrl(it)}" alt=""/><strong class="rarity-${escapeHtml(it.rarity)}">${escapeHtml(it.name)} +${it.upgradeLevel || 0}</strong></div><button type="button" data-unequip="${slot}">Desequipar</button>` : `<div class="equip-slot-sub">Vazio</div>`}</div>`; };
       $('hero-paperdoll').innerHTML = `${slotBox('head', 'Cabeça (Elmo)')}${slotBox('chest', 'Torso (Peitoral)')}<div class="equip-slot"><div class="equip-slot-title">Ombreiras</div><div class="equip-slot-sub">Vazio</div></div><div class="equip-slot"><div class="equip-slot-title">Mãos (Luvas)</div><div class="equip-slot-sub">Vazio</div></div><div class="equip-slot"><div class="equip-slot-title">Pernas (Calças)</div><div class="equip-slot-sub">Vazio</div></div><div class="hero-center-frame"><div id="hero-portrait-frame" style="width:140px;height:148px;"></div><strong>${escapeHtml(c.name || 'Herói')}</strong><span class="bag-meta">${escapeHtml(meta.displayName)}</span></div><div class="equip-slot"><div class="equip-slot-title">Pés (Botas)</div><div class="equip-slot-sub">Vazio</div></div><div class="equip-slot"><div class="equip-slot-title">Cinto</div><div class="equip-slot-sub">Vazio</div></div>${slotBox('neck', 'Pescoço (Amuleto)')}${slotBox('ring1', 'Anel 1')}<div class="equip-slot"><div class="equip-slot-title">Anel 2</div><div class="equip-slot-sub">Vazio</div></div>${slotBox('mainHand', 'Mão Principal')}<div class="equip-slot"><div class="equip-slot-title">Mão Secundária</div><div class="equip-slot-sub">Vazio</div></div>`;
       renderStaticPortrait($('hero-portrait-frame'), { ...c, gender });
-      $('hero-paperdoll').querySelectorAll('[data-unequip]').forEach((btn) => { btn.onclick = async () => { try { const d = await api('/api/equipment/toggle', { method: 'POST', body: JSON.stringify({ unequipSlot: btn.dataset.unequip }) }); state.character = d.character; state.bagItems = d.character.inventory || []; saveLocalCharacterMirror(state.character); updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets(); } catch (e) { appendLog(e.message); } }; });
+      $('hero-paperdoll').querySelectorAll('[data-unequip]').forEach((btn) => { btn.onclick = async () => { try { const slot = btn.dataset.unequip; const prevItem = state.character?.equipped_gear?.[slot]; const d = await api('/api/equipment/toggle', { method: 'POST', body: JSON.stringify({ unequipSlot: slot }) }); state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character); recordItemUsage('Deseqipou', prevItem?.name || SLOT_LABELS[slot] || slot, 'Bolsa'); updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets(); } catch (e) { appendLog(e.message); } }; });
       $('hero-class-details').innerHTML = `<div><strong>Classe (${escapeHtml(gender)}):</strong> ${escapeHtml(meta.displayName)}</div><div class="bag-meta" style="margin-top:4px;"><strong>Armas Principais:</strong> ${escapeHtml(formatWeaponsDisplay(meta.mainWeapons) || '-')}</div><div class="bag-meta"><strong>Habilidades:</strong> ${escapeHtml((meta.skills || []).join(' · '))}</div><div class="bag-meta" style="margin-top:4px;">${escapeHtml(meta.desc || '')}</div>`;
     }
 
@@ -1169,27 +1216,29 @@
       const c = state.character; if (!c || !state.session) return;
       try { const d = await api('/api/character/combat-state', { method: 'POST', body: JSON.stringify({ heroHp: Math.max(0, Math.round(state.combat.heroHp)), heroMp: Math.max(0, Math.round(state.combat.heroMp)), knockoutLocked: Boolean(state.knockoutLocked) }) }); if (d.character) state.character = d.character; } catch {}
     }
-    async function consumeTypedPotion(type) {
+    async function consumeTypedPotion(type, sourceLabel = 'Auto Cura') {
       if (state.potionLock[type]) return;
       if (state.knockoutLocked && getHeroHpPct() < 20) return;
       const targetKind = type === 'hp' ? 'potion_hp' : 'potion_mp';
-      if (!state.bagItems.some((i) => i.kind === targetKind)) return;
+      const usedPotion = state.bagItems.find((i) => i.kind === targetKind);
+      if (!usedPotion) return;
       state.potionLock[type] = true;
       try {
         const d = await api('/api/potions/consume', { method: 'POST', body: JSON.stringify({ type }) });
-        state.character = d.character; state.bagItems = d.character.inventory || [];
+        state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || [];
         saveLocalCharacterMirror(state.character);
         const cb = state.combat;
         if (type === 'hp') cb.heroHp = Math.min(cb.heroMaxHp, cb.heroHp + Math.round(cb.heroMaxHp * (d.potion?.healPct || 0.3)));
         else cb.heroMp = Math.min(cb.heroMaxMp, cb.heroMp + Math.round(cb.heroMaxMp * (d.potion?.manaPct || 0.3)));
         if (getHeroHpPct() >= 20) state.knockoutLocked = false;
+        recordItemUsage(`Usou Poção (${sourceLabel})`, usedPotion.name || (type === 'hp' ? 'Poção de HP' : 'Poção de MP'), type === 'hp' ? 'HP restaurado' : 'MP restaurado');
         updateHud(); renderBars(); updateHotelRecoveryUI(); await persistCombatState();
       } finally { state.potionLock[type] = false; }
     }
     async function evacuateToCityOnDeath() {
       if (state.deathLock) return; state.deathLock = true; state.knockoutLocked = true; state.hotelHealingActive = true; state.hotelClockSec = 0;
       destroyHuntAnimators();
-      try { const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: 'hesperia_city', difficulty: state.character?.difficulty || 'normal' }) }); state.character = d.character; } catch {}
+      try { const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: 'hesperia_city', difficulty: state.character?.difficulty || 'normal' }) }); state.character = mergeCharacterWithMirror(d.character); } catch {}
       state.combat.heroHp = 0; state.combat.barrier = 0; await persistCombatState();
       renderBars(); updateHud(); updateFarmStatus(); updateHotelRecoveryUI(); switchGameTab('city'); state.deathLock = false;
     }
@@ -1237,8 +1286,8 @@
       else {
         cb.heroHp = Math.max(0, cb.heroHp - Math.max(2, Math.round((8 + s.lv * 3) * (1 - s.physMit / 100)))); pulse('mob-sprite', 'mob-attack'); state.huntMobAnim?.play('attack'); state.huntHeroAnim?.play('hurt');
         if (cb.heroHp <= 0) { renderBars(); evacuateToCityOnDeath(); return; }
-        if (healCfg.autoHp && cb.heroHp <= cb.heroMaxHp * sanitizeThreshold(healCfg.hpThreshold, 0.7)) consumeTypedPotion('hp');
-        if (healCfg.autoMp && cb.heroMp <= cb.heroMaxMp * sanitizeThreshold(healCfg.mpThreshold, 0.5)) consumeTypedPotion('mp');
+        if (healCfg.autoHp && cb.heroHp <= cb.heroMaxHp * sanitizeThreshold(healCfg.hpThreshold, 0.7)) consumeTypedPotion('hp', 'Auto Cura');
+        if (healCfg.autoMp && cb.heroMp <= cb.heroMaxMp * sanitizeThreshold(healCfg.mpThreshold, 0.5)) consumeTypedPotion('mp', 'Auto Cura');
       }
       renderBars();
     }
@@ -1284,7 +1333,9 @@
         const li = document.createElement('li'); li.className = `bag-item ${item.id === state.inspectedItemId ? 'inspected' : ''}`;
         const checked = state.selectedIds.has(item.id);
         const qtd = item.quantity && item.quantity > 1 ? ` x${Number(item.quantity).toLocaleString('pt-BR')}` : '';
-        li.innerHTML = `<label><input type="checkbox" data-id="${escapeHtml(item.id)}" ${checked ? 'checked' : ''}/><img class="item-icon" src="${itemIconUrl(item)}" alt=""/><div><span class="rarity-${escapeHtml(item.rarity)}"><strong>${escapeHtml(item.name)}${escapeHtml(qtd)}</strong></span><div class="bag-meta">[${escapeHtml(item.kind)}] · ${escapeHtml(item.rarity)}</div></div></label><span class="bag-price">+${item.value}g</span>`;
+        const equippedTag = isItemEquipped(item) ? ' · <span class="mat-ok">Em uso</span>' : '';
+        const dispVal = getBagDisplayValue(item);
+        li.innerHTML = `<label><input type="checkbox" data-id="${escapeHtml(item.id)}" ${checked ? 'checked' : ''}/><img class="item-icon" src="${itemIconUrl(item)}" alt=""/><div><span class="rarity-${escapeHtml(item.rarity)}"><strong>${escapeHtml(item.name)}${escapeHtml(qtd)}</strong></span><div class="bag-meta">[${escapeHtml(item.kind)}] · ${escapeHtml(item.rarity)}${equippedTag}</div></div></label><span class="bag-price">+${dispVal}g</span>`;
         li.addEventListener('click', (e) => { if (e.target.tagName === 'INPUT') return; state.inspectedItemId = item.id; renderBag(); });
         list.appendChild(li);
       }
@@ -1303,7 +1354,7 @@
       const { character } = await api('/api/character');
       const merged = character ? mergeCharacterWithMirror(character) : null;
       state.character = merged; state.bagItems = merged?.inventory || [];
-      loadAutoHealConfig(merged);
+      loadAutoHealConfig(merged); loadUsageLog(merged);
       if (!merged) { destroyHuntAnimators(); $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview(); showPrologueBeforeCreate(); return; }
       $('create-section').style.display = 'none'; $('game-shell').style.display = 'grid';
       renderAreaSelect(); $('area-select').value = justCreated ? 'hesperia_city' : (merged.current_area || 'hesperia_city'); $('difficulty-select').value = merged.difficulty || 'normal';
@@ -1362,8 +1413,9 @@
       const [kind, id] = val.split(':');
       try {
         const d = await api('/api/forge/upgrade', { method: 'POST', body: JSON.stringify(kind === 'eq' ? { equippedSlot: id } : { itemId: id }) });
-        state.character = d.character; state.bagItems = d.character.inventory || []; saveLocalCharacterMirror(state.character);
+        state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character);
         const u = d.upgrade;
+        recordItemUsage(u.success ? 'Upgrade +1' : 'Upgrade Falhou', u.itemName, `+${u.fromLv} → +${u.toLv}`);
         const msg = u.success ? `🎲 Dado ${u.roll}/100 (≤${u.chancePct}%): SUCESSO! ${u.itemName} → +${u.toLv}.` : u.downgraded ? `🎲 Dado ${u.roll}/100: DOWNGRADE! ${u.itemName} caiu de +${u.fromLv} para +${u.toLv}.` : `🎲 Dado ${u.roll}/100: FALHOU! ${u.itemName} permaneceu em +${u.toLv}.`;
         showDiceBanner(msg, u.success); showTopAnnounce('Upgrade', msg, !u.success);
         updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets();
@@ -1427,8 +1479,8 @@
     $('bag-select-all').onclick = () => { state.selectedIds = new Set(state.bagItems.map((i) => i.id)); renderBag(); };
     $('bag-clear-sel').onclick = () => { state.selectedIds.clear(); renderBag(); };
     $('bag-list').onchange = (e) => { const id = e.target?.dataset?.id; if (!id) return; e.target.checked ? state.selectedIds.add(id) : state.selectedIds.delete(id); renderBag(); };
-    $('bag-sell-trash').onclick = async () => { const maxR = RARITY_RANK[$('bag-trash-rarity').value] ?? 1; const ids = state.bagItems.filter((i) => i.kind === 'item' && (RARITY_RANK[i.rarity] ?? 0) <= maxR).map((i) => i.id); if (!ids.length) return; const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: ids }) }); state.character = d.character; state.bagItems = d.character.inventory || []; saveLocalCharacterMirror(state.character); state.selectedIds.clear(); updateHud(); renderBag(); renderUpgradeTargets(); showTopAnnounce('Venda', 'Itens de lixo vendidos.', false); };
-    $('bag-sell').onclick = async () => { const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: [...state.selectedIds] }) }); state.character = d.character; state.bagItems = d.character.inventory || []; saveLocalCharacterMirror(state.character); state.selectedIds.clear(); updateHud(); renderBag(); renderUpgradeTargets(); showTopAnnounce('Venda', 'Itens selecionados vendidos.', false); };
+    $('bag-sell-trash').onclick = async () => { const maxR = RARITY_RANK[$('bag-trash-rarity').value] ?? 1; const ids = state.bagItems.filter((i) => i.kind === 'item' && (RARITY_RANK[i.rarity] ?? 0) <= maxR).map((i) => i.id); if (!ids.length) return; const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: ids }) }); state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character); state.selectedIds.clear(); updateHud(); renderBag(); renderUpgradeTargets(); showTopAnnounce('Venda', 'Itens de lixo vendidos.', false); };
+    $('bag-sell').onclick = async () => { const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: [...state.selectedIds] }) }); state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character); state.selectedIds.clear(); updateHud(); renderBag(); renderUpgradeTargets(); showTopAnnounce('Venda', 'Itens selecionados vendidos.', false); };
 
     init();
   </script>
