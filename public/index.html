@@ -113,7 +113,7 @@
       justify-content: space-between;
       background-color: #050608;
       background-image:
-        linear-gradient(180deg, rgba(5, 6, 8, 0.92) 0%, rgba(5, 6, 8, 0.48) 28%, rgba(5, 6, 8, 0.55) 72%, rgba(5, 6, 8, 0.95) 100%),
+        linear-gradient(180deg, rgba(5, 6, 8, 0.90) 0%, rgba(5, 6, 8, 0.42) 28%, rgba(5, 6, 8, 0.50) 72%, rgba(5, 6, 8, 0.94) 100%),
         var(--crawl-bg-image);
       background-size: cover;
       background-position: center;
@@ -385,18 +385,19 @@
 
   <div class="crawl-bg-popover" id="crawl-bg-popover">
     <label for="crawl-bg-input">Imagem de fundo (URL ou caminho)</label>
-    <input id="crawl-bg-input" type="text" placeholder="https://..." />
+    <input id="crawl-bg-input" type="text" placeholder="/assets/prologue-bg.jpg" />
     <div class="actions" style="margin-top:0;">
       <button id="crawl-bg-apply" class="gold-btn" type="button">Aplicar Fundo</button>
       <button id="crawl-bg-clear" type="button">Sem Imagem</button>
     </div>
+    <div class="status-msg" id="crawl-bg-status" style="margin-top:8px;"></div>
   </div>
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    const DEFAULT_PROLOGUE_BG_URL = 'https://share.gemini.google/GNwrzp4ktOY1';
-    const CRAWL_BG_STORAGE_KEY = 'flagellum_crawl_bg_url';
+    const DEFAULT_PROLOGUE_BG_URL = '/assets/prologue-bg.jpg';
+    const CRAWL_BG_STORAGE_KEY = 'flagellum_crawl_bg_url_v2';
 
     const BASE_NAME_POOLS = {
       male: {
@@ -527,22 +528,33 @@
 
     function applyCrawlBackground(url, persist = true) {
       const overlay = $('crawl-overlay');
+      const statusEl = $('crawl-bg-status');
       const clean = String(url || '').trim();
       if (clean) {
         if (persist) localStorage.setItem(CRAWL_BG_STORAGE_KEY, clean);
         const safeUrl = clean.replace(/"/g, '%22');
         overlay.style.setProperty('--crawl-bg-image', `url("${safeUrl}")`);
-        // Fallback silencioso caso o link não retorne imagem direta ao CSS
         const probe = new Image();
+        probe.onload = () => {
+          if (statusEl) {
+            statusEl.textContent = 'Imagem de fundo carregada.';
+            statusEl.className = 'status-msg ok';
+          }
+        };
         probe.onerror = () => {
-          if (overlay.style.getPropertyValue('--crawl-bg-image').includes(safeUrl)) {
-            overlay.style.setProperty('--crawl-bg-image', 'none');
+          if (statusEl) {
+            statusEl.textContent = 'Falha ao carregar imagem. Confira se /assets/prologue-bg.jpg está publicado.';
+            statusEl.className = 'status-msg err';
           }
         };
         probe.src = clean;
       } else {
         if (persist) localStorage.removeItem(CRAWL_BG_STORAGE_KEY);
         overlay.style.setProperty('--crawl-bg-image', 'none');
+        if (statusEl) {
+          statusEl.textContent = 'Fundo em imagem removido.';
+          statusEl.className = 'status-msg';
+        }
       }
       if ($('crawl-bg-input')) $('crawl-bg-input').value = clean;
     }
