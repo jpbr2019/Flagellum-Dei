@@ -145,21 +145,21 @@
       position: absolute;
       left: 50%;
       top: 100%;
-      width: min(680px, 90vw);
+      width: min(760px, 92vw);
       transform: translateX(-50%) rotateX(16deg);
       transform-origin: 50% 100%;
       display: grid;
-      gap: 22px;
+      gap: 24px;
       text-align: center;
-      font-size: clamp(1.05rem, 2.5vw, 1.45rem);
-      line-height: 1.75;
+      font-size: clamp(1.35rem, 3.4vw, 2.05rem);
+      line-height: 1.7;
       color: #f4efe2;
       text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
       animation: crawlUp var(--crawl-duration, 36s) linear forwards;
     }
     .crawl-track.paused { animation-play-state: paused; }
-    .crawl-track h3 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.85rem); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
-    .crawl-track .crawl-callout { color: var(--gold); font-style: italic; font-size: 0.96em; }
+    .crawl-track h3 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.5rem); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+    .crawl-track .crawl-callout { color: var(--gold); font-style: italic; font-size: 1.05em; }
     @keyframes crawlUp {
       0%   { top: 100%; opacity: 0.9; }
       8%   { opacity: 1; }
