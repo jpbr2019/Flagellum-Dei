@@ -287,7 +287,60 @@
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-    const RANDOM_NAMES = ['Malakor', 'Vespera', 'Kaelen', 'Lyra', 'Thorne', 'Morwen', 'Soren', 'Isolde', 'Draven', 'Aurelia', 'Caelum', 'Nyx'];
+
+    const BASE_NAME_POOLS = {
+      male: {
+        medieval: ['Aldric', 'Bram', 'Cedric', 'Dorian', 'Edric', 'Gareth', 'Lucian', 'Malakor', 'Oswin', 'Rowan', 'Tancred', 'Ulric', 'Vane', 'Wulfric', 'Godfrey', 'Baldric', 'Corvus', 'Percival', 'Roland', 'Tristan'],
+        nordic: ['Bjorn', 'Eirik', 'Freyr', 'Gunnar', 'Halfdan', 'Hakon', 'Harald', 'Ivar', 'Kaelen', 'Leif', 'Magnus', 'Olaf', 'Ragnar', 'Sigurd', 'Soren', 'Thorne', 'Torsten', 'Ulf', 'Vidar', 'Yngve'],
+        chinese: ['Wei', 'Chen', 'Long', 'Shen', 'Jian', 'Feng', 'Zhi', 'Hao', 'Ming', 'Kuan', 'Rui', 'Bo', 'Qiang', 'Tao', 'Yong', 'Peng', 'Liang', 'Xuan', 'Zhen', 'Yu'],
+        japanese: ['Akira', 'Daiki', 'Goro', 'Haruto', 'Kenji', 'Kuro', 'Raiden', 'Ren', 'Ryu', 'Shin', 'Sora', 'Taro', 'Takeshi', 'Yori', 'Zack', 'Hayato', 'Kaito', 'Masaru', 'Naoki', 'Shiro'],
+        american: ['Wyatt', 'Cole', 'Jesse', 'Clint', 'Garrett', 'Hunter', 'Logan', 'Mason', 'Reed', 'Sawyer', 'Tucker', 'Wade', 'Blaine', 'Clay', 'Dallas', 'Ford', 'Grant', 'Hayes', 'Knox', 'Colt'],
+        roca: ['Zé', 'Tião', 'Tonho', 'Chico', 'Bento', 'Juca', 'Neco', 'Zico', 'Lico', 'Dito', 'Mané', 'Quim', 'Totonho', 'Dedé', 'Zeca', 'Pelé', 'Nino', 'Cabo', 'Bastião', 'Gervásio']
+      },
+      female: {
+        medieval: ['Aurelia', 'Beatrice', 'Cordelia', 'Eleanor', 'Genevieve', 'Isolde', 'Margaux', 'Ophelia', 'Rosalind', 'Sybil', 'Vivienne', 'Ysabel', 'Clarimond', 'Elspeth', 'Gwendolyn', 'Leonor', 'Matilda', 'Rowena', 'Seraphina', 'Thalia'],
+        nordic: ['Astrid', 'Freya', 'Helga', 'Ingrid', 'Kara', 'Lagertha', 'Sigrid', 'Skadi', 'Solveig', 'Thyra', 'Valdis', 'Yrsa', 'Brynhild', 'Eira', 'Frida', 'Hilda', 'Liv', 'Runa', 'Saga', 'Torhild'],
+        chinese: ['Mei', 'Lin', 'Xue', 'Yan', 'Hua', 'Jing', 'Lan', 'Qi', 'Shu', 'Ying', 'Zhen', 'Fang', 'Jia', 'Lian', 'Min', 'Rou', 'Wan', 'Xia', 'Yue', 'Zhi'],
+        japanese: ['Akane', 'Aoi', 'Hana', 'Haruka', 'Hikari', 'Kaede', 'Kira', 'Mei', 'Mio', 'Natsuki', 'Rei', 'Rin', 'Sakura', 'Sora', 'Yumi', 'Chihiro', 'Emi', 'Kasumi', 'Mana', 'Yui'],
+        american: ['Mae', 'Ruby', 'Hazel', 'Sadie', 'Clara', 'Daisy', 'Evelyn', 'Grace', 'Ivy', 'June', 'Bonnie', 'Clementine', 'Belle', 'Dixie', 'Faith', 'Harper', 'Maggie', 'Stella', 'Willow', 'Wren'],
+        roca: ['Chiquinha', 'Nhá', 'Zefa', 'Terezinha', 'Mariquinha', 'Doralice', 'Sinhá', 'Filó', 'Benta', 'Quitéria', 'Jurema', 'Cidinha', 'Nenê', 'Ritinha', 'Aninha', 'Lurdinha', 'Pretinha', 'Zilma', 'Mocinha', 'Generosa']
+      }
+    };
+
+    const NAME_SUFFIXES = {
+      male: [' Filho', ' Neto', ' do Vale', ' das Pedras', ' Velho', ' Branco', ' Negro', ' Jr.', ' III'],
+      female: [' do Campo', ' da Mata', ' Flor', ' Bela', ' do Riacho', ' das Flores', ' Clara', ' Nova', ' II']
+    };
+
+    function buildNamePool(gender, minCount = 550) {
+      const pool = BASE_NAME_POOLS[gender];
+      const groups = Object.values(pool).map((arr) => arr.map((s) => s.trim()));
+      const out = new Set();
+      for (const g of groups) g.forEach((n) => out.add(n));
+      for (let i = 0; i < groups.length && out.size < minCount; i++) {
+        for (let j = 0; j < groups.length && out.size < minCount; j++) {
+          if (i === j) continue;
+          for (const a of groups[i]) {
+            for (const b of groups[j]) {
+              out.add(`${a} ${b}`);
+              if (out.size >= minCount) break;
+            }
+            if (out.size >= minCount) break;
+          }
+        }
+      }
+      for (const sfx of NAME_SUFFIXES[gender]) {
+        for (const base of [...out]) {
+          out.add(`${base}${sfx}`.trim());
+          if (out.size >= minCount + 150) break;
+        }
+      }
+      return [...out];
+    }
+
+    const RANDOM_NAMES_MALE = buildNamePool('male', 550);
+    const RANDOM_NAMES_FEMALE = buildNamePool('female', 550);
+
     const RARITY_RANK = { comum: 0, magico: 1, raro: 2, epico: 3, lendario: 4, ancestral: 5 };
     const IAS_BREAKPOINTS = [{ pct: 0, mult: 1.0 }, { pct: 15, mult: 1.15 }, { pct: 35, mult: 1.35 }, { pct: 60, mult: 1.6 }, { pct: 95, mult: 1.95 }];
     const SLOT_LABELS = { head: 'Cabeça', chest: 'Torso', mainHand: 'Mão Principal', neck: 'Amuleto', ring1: 'Anel 1' };
@@ -941,9 +994,12 @@
     $('btn-randomize').onclick = () => {
       const pick = (a) => a[Math.floor(Math.random() * a.length)];
       const nextGender = pick(['Masculino', 'Feminino']);
+      const namePool = nextGender === 'Feminino' ? RANDOM_NAMES_FEMALE : RANDOM_NAMES_MALE;
+
       state.creator.gender = nextGender;
       document.querySelectorAll('.gender-btn').forEach((x) => x.classList.toggle('active', x.dataset.gender === nextGender));
-      $('char-name').value = pick(RANDOM_NAMES);
+
+      $('char-name').value = pick(namePool);
       const options = [...$('class-select').options];
       if (options.length) $('class-select').value = pick(options).value;
       renderCreatorPreview();
