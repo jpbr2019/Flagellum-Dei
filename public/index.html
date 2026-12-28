@@ -285,6 +285,41 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="prologue-modal">
+    <div class="modal" style="max-width:640px;">
+      <div class="modal-header">
+        <strong>Prólogo — O Juramento sob as Cinzas</strong>
+        <button id="prologue-skip" type="button">Pular</button>
+      </div>
+      <div style="padding:18px; display:grid; gap:12px; line-height:1.6;">
+        <p style="margin:0;">Quando o céu rachou sobre <strong>Vespera Sanctum</strong>, os sinos não tocaram para salvar ninguém — apenas para contar os que ainda respiravam.</p>
+        <p style="margin:0;">Por séculos, a cidade foi o último dique entre o mundo dos vivos e as páginas rasgadas dos <strong>Tomos</strong>, grimórios antigos que não guardam sabedoria, mas fome. Cada tomo aberto deixou uma cicatriz no mapa: estradas que mudam de nome à noite, relíquias que cobram sangue e criaturas que aprendem o som do seu passo.</p>
+        <p style="margin:0;">Você não foi convocado por glória. Foi marcado por necessidade. O título de <em>Flagellum Dei</em> não é uma coroa — é uma sentença.</p>
+      </div>
+      <div class="modal-footer">
+        <span class="bag-meta">Antes da Criação</span>
+        <button id="prologue-start" class="primary" type="button">Forjar meu Herói</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="baptism-modal">
+    <div class="modal" style="max-width:640px;">
+      <div class="modal-header">
+        <strong id="baptism-step-title">Batismo de Entrada</strong>
+        <button id="baptism-skip" type="button">Pular</button>
+      </div>
+      <div style="padding:18px; display:grid; gap:12px; line-height:1.6;">
+        <p id="baptism-text" style="margin:0;"></p>
+        <div class="bag-meta" id="baptism-callout" style="color:var(--gold); font-style:italic;"></div>
+      </div>
+      <div class="modal-footer">
+        <span class="bag-meta" id="baptism-progress">1 / 3</span>
+        <button id="baptism-next" class="primary" type="button">Continuar</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -365,6 +400,26 @@
       vodouist: 'vodouist', voduista: 'vodouist', hougan: 'vodouist', houngan: 'vodouist', mambo: 'vodouist'
     };
 
+    const CLASS_HOOKS = {
+      valkyrie: 'Os céus aguardam o peso da sua lança. Honre a queda antes que ela alcance os vivos.',
+      rune_architect: 'Onde a fé falha, a geometria proibida segura o céu.',
+      hidden_blades: 'Nas sombras de Vespera Sanctum, o silêncio é a única moeda que os chefes não conseguem comprar.',
+      blood_raider: 'A fúria não pede permissão — ela só cobra o preço em sangue.',
+      tracker: 'Nenhuma criatura dos Tomos se esconde para sempre. Toda fera deixa rastro.',
+      nightstalker: 'Quando as tochas apagam, é você quem decide quem continua respirando.',
+      inquisitor: 'Heresia se responde com aço frio e sentença curta.',
+      grove_warden: 'Mesmo entre cinzas e ruínas, a raiz mais antiga ainda reclama seu território.',
+      ether_mage: 'O véu rasgou, mas a corrente do éter ainda obedece a quem ousa dobrá-la.',
+      ash_knight: 'Se o mundo vai quebrar, que quebre contra o seu escudo.',
+      shadow_hunter: 'Mire no vazio entre as batidas do coração. A presa cai antes de ouvir o disparo.',
+      basalt_pilgrim: 'Passo firme sobre a pedra queimada. Quem suporta o peso do caminho não cai.',
+      totem_warden: 'Os espíritos antigos não esqueceram esta terra — e agora falam através de você.',
+      ossuary: 'Até os mortos guardam dívidas. E você sabe como cobrá-las.',
+      sacred_warden: 'Enquanto houver uma chama acesa no santuário, a noite não vence.',
+      lightning_reaper: 'A tempestade não pede permissão — ela só escolhe o próximo alvo.',
+      vodouist: 'Os sussurros do outro lado já sabem o nome dos seus inimigos.'
+    };
+
     const HUNT_ANIMS = {
       idle:   { frames: 4, fps: 6,  loop: true },
       attack: { frames: 4, fps: 12, loop: false },
@@ -386,6 +441,71 @@
     const $ = (id) => document.getElementById(id);
     const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     const itemIconUrl = (item) => `/assets/items/${encodeURIComponent(item?.imageId || item?.id || 'item_drop')}.svg`;
+
+    function showPrologueBeforeCreate() {
+      const modal = $('prologue-modal');
+      if (!modal) return;
+      const close = () => modal.classList.remove('open');
+      $('prologue-skip').onclick = close;
+      $('prologue-start').onclick = close;
+      modal.classList.add('open');
+    }
+
+    function playBaptismAfterCreate(character) {
+      const modal = $('baptism-modal');
+      if (!modal || !character) return;
+
+      const storageKey = `flagellum_baptism_seen_${character.id || character.name}`;
+      if (localStorage.getItem(storageKey)) return;
+
+      const name = character.name || 'Viajante';
+      const gender = character.gender || 'Masculino';
+      const meta = resolveClassMeta(character.class_name, gender);
+      const spriteId = resolveClassSpriteId(character.class_name);
+      const classHook = CLASS_HOOKS[spriteId] || 'Pegue sua arma, acenda o altar e prove que o flagelo tem dono.';
+
+      const pages = [
+        {
+          title: 'I · A Queda do Véu',
+          text: 'A tinta dos Tomos secou sobre a pedra. O que era mito agora caminha entre as ruínas e mede o passo de cada sobrevivente.',
+          callout: `${name} cruza o limiar de Vespera Sanctum.`
+        },
+        {
+          title: 'II · O Chamado de Vespera Sanctum',
+          text: 'As muralhas ainda resistem. O Mercado do Ferreiro martela aço, a Estalagem oferece descanso curto e o Relicário Profano aguarda runas arrancadas do abismo.',
+          callout: 'Prepare seu equipamento antes de romper o primeiro selo.'
+        },
+        {
+          title: `III · Sua Sentença — ${meta.displayName}`,
+          text: 'O mundo já decidiu o que espera de você: ruína. Cabe a você decidir quem será o flagelo.',
+          callout: `"${classHook}"`
+        }
+      ];
+
+      let idx = 0;
+      const renderPage = () => {
+        const p = pages[idx];
+        $('baptism-step-title').textContent = p.title;
+        $('baptism-text').textContent = p.text;
+        $('baptism-callout').textContent = p.callout;
+        $('baptism-progress').textContent = `${idx + 1} / ${pages.length}`;
+        $('baptism-next').textContent = idx === pages.length - 1 ? 'Entrar em Vespera Sanctum' : 'Continuar';
+      };
+
+      const closeBaptism = () => {
+        localStorage.setItem(storageKey, '1');
+        modal.classList.remove('open');
+      };
+
+      $('baptism-skip').onclick = closeBaptism;
+      $('baptism-next').onclick = () => {
+        if (idx < pages.length - 1) { idx += 1; renderPage(); }
+        else closeBaptism();
+      };
+
+      renderPage();
+      modal.classList.add('open');
+    }
 
     function normalizeKey(value = '') {
       return String(value || '')
@@ -936,11 +1056,21 @@
     }
     async function loadCharacter(justCreated = false) {
       const { character } = await api('/api/character'); state.character = character; state.bagItems = character?.inventory || [];
-      if (!character) { destroyHuntAnimators(); $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview(); return; }
+      if (!character) {
+        destroyHuntAnimators();
+        $('create-section').style.display = 'block';
+        $('game-shell').style.display = 'none';
+        renderCreatorPreview();
+        showPrologueBeforeCreate();
+        return;
+      }
       $('create-section').style.display = 'none'; $('game-shell').style.display = 'grid';
       renderAreaSelect(); $('area-select').value = justCreated ? 'hesperia_city' : (character.current_area || 'hesperia_city'); $('difficulty-select').value = character.difficulty || 'normal';
       updateHud(); renderHesperiaCity(); renderHeroTab(); syncCombat(true, { initialFull: true }); updateFarmStatus(); await loadForgeData();
-      if (justCreated) switchGameTab('city');
+      if (justCreated) {
+        switchGameTab('city');
+        playBaptismAfterCreate(character);
+      }
     }
     async function init() {
       state.config = await api('/api/config'); state.upgradeRules = state.config.upgradeRules || []; state.runeSocketChance = state.config.runeSocketChance || {};
