@@ -35,6 +35,8 @@
     .upgrade-row:last-child { border-bottom: none; }
     .upgrade-row button { padding: 4px 8px; font-size: 0.78rem; }
     label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    .cfg-inline-check { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 600; cursor: pointer; margin-bottom: 8px; }
+    .cfg-inline-check input[type="checkbox"] { width: auto; margin: 0; }
     input, select { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); margin-bottom: 10px; }
     .item-row-head { display: flex; align-items: center; gap: 10px; }
     .item-icon { width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--border); flex-shrink: 0; background: #10131b; }
@@ -334,6 +336,37 @@
             <div class="tomo-meta" id="tomo-encounter-meta">Selecione uma área de Tomo.</div>
             <div class="actions" style="margin-top:0;"><button id="btn-fight-miniboss" type="button" disabled>Enfrentar Mini-Boss</button><button id="btn-fight-boss" class="gold-btn" type="button" disabled>Enfrentar Boss do Tomo</button></div>
           </div>
+          <div class="tomo-box" id="auto-heal-config-box">
+            <h3 style="margin:0 0 8px 0; color:var(--gold); font-size:0.92rem;">🧪 Auto Cura (Poções)</h3>
+            <div class="grid-2" style="gap:12px;">
+              <div>
+                <label class="cfg-inline-check">
+                  <input type="checkbox" id="cfg-auto-hp" checked />
+                  <span>Auto Cura HP</span>
+                </label>
+                <label for="cfg-hp-threshold">Usar poção de HP abaixo de</label>
+                <select id="cfg-hp-threshold">
+                  <option value="0.9">90% HP</option>
+                  <option value="0.7" selected>70% HP</option>
+                  <option value="0.5">50% HP</option>
+                  <option value="0.3">30% HP</option>
+                </select>
+              </div>
+              <div>
+                <label class="cfg-inline-check">
+                  <input type="checkbox" id="cfg-auto-mp" checked />
+                  <span>Auto Cura MP</span>
+                </label>
+                <label for="cfg-mp-threshold">Usar poção de MP abaixo de</label>
+                <select id="cfg-mp-threshold">
+                  <option value="0.9">90% MP</option>
+                  <option value="0.7">70% MP</option>
+                  <option value="0.5" selected>50% MP</option>
+                  <option value="0.3">30% MP</option>
+                </select>
+              </div>
+            </div>
+          </div>
           <div class="actions"><button id="btn-select-area" type="button">Viajar / Aplicar</button><button id="btn-farm-start" class="primary" type="button">Iniciar Caçada</button><button id="btn-farm-claim" class="gold-btn" type="button">Coletar Drops</button><button id="btn-farm-stop" type="button">Parar</button></div>
           <div class="auto-row"><button id="btn-auto-claim" type="button">Auto-Coletar: OFF</button><select id="auto-interval"><option value="15">A cada 15s</option><option value="30" selected>A cada 30s</option><option value="60">A cada 1 min</option><option value="300">A cada 5 min</option></select></div>
           <p class="status-msg" id="farm-status" style="margin-top:10px;"></p>
@@ -461,6 +494,8 @@
     const DEFAULT_BAPTISM_BG_URL = '/assets/baptism-bg.gif';
     const CRAWL_BG_STORAGE_KEY = 'flagellum_crawl_bg_url_v2';
     const LOCAL_CHAR_MIRROR_PREFIX = 'flagellum_char_mirror_v1_';
+    const AUTO_HEAL_CFG_PREFIX = 'flagellum_auto_heal_v1_';
+    const ALLOWED_HEAL_THRESHOLDS = [0.9, 0.7, 0.5, 0.3];
 
     const BASE_NAME_POOLS = {
       male: {
@@ -500,6 +535,7 @@
 
     const state = {
       config: null, supabase: null, session: null, character: null,
+      autoHealConfig: { autoHp: true, hpThreshold: 0.7, autoMp: true, mpThreshold: 0.5 },
       bagItems: [], selectedIds: new Set(), inspectedItemId: null,
       forgeRecipes: [], upgradeRules: [], runeSocketChance: {}, selectedRecipeId: null,
       activeFacility: null, pendingMarketItem: null,
@@ -513,6 +549,47 @@
     const $ = (id) => document.getElementById(id);
     const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     const itemIconUrl = (item) => `/assets/items/${encodeURIComponent(item?.imageId || item?.id || 'item_drop')}.svg`;
+
+    /* Configuração local de Auto Cura por personagem */
+    function getAutoHealKey(character) {
+      const uid = state.session?.user?.id || 'anon';
+      const cid = character?.id || character?.name || 'default';
+      return `${AUTO_HEAL_CFG_PREFIX}${uid}_${cid}`;
+    }
+    function sanitizeThreshold(value, fallback) {
+      const num = Number(value);
+      return ALLOWED_HEAL_THRESHOLDS.includes(num) ? num : fallback;
+    }
+    function loadAutoHealConfig(character) {
+      const defaults = { autoHp: true, hpThreshold: 0.7, autoMp: true, mpThreshold: 0.5 };
+      if (!character) { state.autoHealConfig = defaults; applyAutoHealConfigToUI(); return; }
+      try {
+        const raw = localStorage.getItem(getAutoHealKey(character));
+        const parsed = raw ? JSON.parse(raw) : {};
+        state.autoHealConfig = {
+          autoHp: parsed.autoHp !== undefined ? Boolean(parsed.autoHp) : defaults.autoHp,
+          hpThreshold: sanitizeThreshold(parsed.hpThreshold, defaults.hpThreshold),
+          autoMp: parsed.autoMp !== undefined ? Boolean(parsed.autoMp) : defaults.autoMp,
+          mpThreshold: sanitizeThreshold(parsed.mpThreshold, defaults.mpThreshold)
+        };
+      } catch {
+        state.autoHealConfig = defaults;
+      }
+      applyAutoHealConfigToUI();
+    }
+    function saveAutoHealConfig(character = state.character) {
+      if (!character) return;
+      try {
+        localStorage.setItem(getAutoHealKey(character), JSON.stringify(state.autoHealConfig));
+      } catch {}
+    }
+    function applyAutoHealConfigToUI() {
+      const cfg = state.autoHealConfig;
+      if ($('cfg-auto-hp')) $('cfg-auto-hp').checked = Boolean(cfg.autoHp);
+      if ($('cfg-hp-threshold')) $('cfg-hp-threshold').value = String(sanitizeThreshold(cfg.hpThreshold, 0.7));
+      if ($('cfg-auto-mp')) $('cfg-auto-mp').checked = Boolean(cfg.autoMp);
+      if ($('cfg-mp-threshold')) $('cfg-mp-threshold').value = String(sanitizeThreshold(cfg.mpThreshold, 0.5));
+    }
 
     /* Persistência local em espelho (evita perda no F5 quando backend não salva resgate/compra) */
     function getCharMirrorKey(character) {
@@ -1154,9 +1231,15 @@
     }
     function tickCombat() {
       const c = state.character; if (!c || !c.is_farming || state.deathLock || state.knockoutLocked) return; const s = getDerivedStats(); const cb = state.combat;
+      const healCfg = state.autoHealConfig || { autoHp: true, hpThreshold: 0.7, autoMp: true, mpThreshold: 0.5 };
       cb.mobHp = Math.max(0, cb.mobHp - Math.round(s.dmg * s.bpMult * s.crMult)); pulse('hero-sprite', 'hero-attack'); state.huntHeroAnim?.play('attack'); state.huntMobAnim?.play('hurt');
       if (cb.mobHp <= 0) { cb.kills += 1; cb.mobHp = cb.mobMaxHp; }
-      else { cb.heroHp = Math.max(0, cb.heroHp - Math.max(2, Math.round((8 + s.lv * 3) * (1 - s.physMit / 100)))); pulse('mob-sprite', 'mob-attack'); state.huntMobAnim?.play('attack'); state.huntHeroAnim?.play('hurt'); if (cb.heroHp <= 0) { renderBars(); evacuateToCityOnDeath(); return; } if (cb.heroHp <= cb.heroMaxHp * 0.45) consumeTypedPotion('hp'); if (cb.heroMp <= cb.heroMaxMp * 0.25) consumeTypedPotion('mp'); }
+      else {
+        cb.heroHp = Math.max(0, cb.heroHp - Math.max(2, Math.round((8 + s.lv * 3) * (1 - s.physMit / 100)))); pulse('mob-sprite', 'mob-attack'); state.huntMobAnim?.play('attack'); state.huntHeroAnim?.play('hurt');
+        if (cb.heroHp <= 0) { renderBars(); evacuateToCityOnDeath(); return; }
+        if (healCfg.autoHp && cb.heroHp <= cb.heroMaxHp * sanitizeThreshold(healCfg.hpThreshold, 0.7)) consumeTypedPotion('hp');
+        if (healCfg.autoMp && cb.heroMp <= cb.heroMaxMp * sanitizeThreshold(healCfg.mpThreshold, 0.5)) consumeTypedPotion('mp');
+      }
       renderBars();
     }
     async function api(url, options = {}) {
@@ -1214,12 +1297,13 @@
       if (t === 'city') { openFacilityScreen(null); renderHesperiaCity(); }
       if (t === 'hero') renderHeroTab();
       if (t === 'status') renderStatusTab();
-      if (t === 'farm') { renderAreaSelect(); renderTomoEncounterBox(); syncCombat(false); }
+      if (t === 'farm') { applyAutoHealConfigToUI(); renderAreaSelect(); renderTomoEncounterBox(); syncCombat(false); }
     }
     async function loadCharacter(justCreated = false) {
       const { character } = await api('/api/character');
       const merged = character ? mergeCharacterWithMirror(character) : null;
       state.character = merged; state.bagItems = merged?.inventory || [];
+      loadAutoHealConfig(merged);
       if (!merged) { destroyHuntAnimators(); $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview(); showPrologueBeforeCreate(); return; }
       $('create-section').style.display = 'none'; $('game-shell').style.display = 'grid';
       renderAreaSelect(); $('area-select').value = justCreated ? 'hesperia_city' : (merged.current_area || 'hesperia_city'); $('difficulty-select').value = merged.difficulty || 'normal';
@@ -1233,12 +1317,19 @@
       $('class-select').innerHTML = catalog.map((c) => `<option value="${escapeHtml(c.base)}">${escapeHtml(c.m)} / ${escapeHtml(c.f)}</option>`).join('');
       $('forge-class-filter').innerHTML = `<option value="Todas">Todas as Classes / Equipamentos / Joias</option>` + catalog.map((c) => `<option value="${escapeHtml(c.base)}">${escapeHtml(c.base)}</option>`).join('');
       renderAreaSelect(); $('difficulty-select').innerHTML = state.config.difficulties.map((d) => `<option value="${escapeHtml(d.key)}">${escapeHtml(d.name)}</option>`).join('');
+      applyAutoHealConfigToUI();
       renderInnTiers(state.config.innTiers || []); renderHesperiaCity(); renderCreatorPreview();
       const { data: { session } } = await state.supabase.auth.getSession(); state.session = session;
       if (session) { $('auth-section').style.display = 'none'; await loadCharacter(); }
       state.supabase.auth.onAuthStateChange(async (_e, s) => { state.session = s; if (!s) { destroyHuntAnimators(); $('auth-section').style.display = 'block'; $('game-shell').style.display = 'none'; $('hud').style.display = 'none'; } else { $('auth-section').style.display = 'none'; await loadCharacter(); } });
       setInterval(updateFarmStatus, 1000); setInterval(tickCombat, 1200); setInterval(tickHotelClock, 3000);
     }
+
+    /* Eventos de Auto Cura */
+    $('cfg-auto-hp').onchange = () => { state.autoHealConfig.autoHp = $('cfg-auto-hp').checked; saveAutoHealConfig(); };
+    $('cfg-hp-threshold').onchange = () => { state.autoHealConfig.hpThreshold = sanitizeThreshold($('cfg-hp-threshold').value, 0.7); saveAutoHealConfig(); };
+    $('cfg-auto-mp').onchange = () => { state.autoHealConfig.autoMp = $('cfg-auto-mp').checked; saveAutoHealConfig(); };
+    $('cfg-mp-threshold').onchange = () => { state.autoHealConfig.mpThreshold = sanitizeThreshold($('cfg-mp-threshold').value, 0.5); saveAutoHealConfig(); };
 
     /* Eventos da mini-página de compra em lote */
     $('market-buy-close').onclick = () => { $('market-buy-modal').classList.remove('open'); state.pendingMarketItem = null; };
