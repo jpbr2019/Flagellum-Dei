@@ -99,121 +99,36 @@
     .status-msg.err { color: #ff6b6b; } .status-msg.ok { color: var(--ok); }
     .mat-ok { color: var(--ok); font-weight: 600; } .mat-miss { color: #ff6b6b; }
     .dice-banner { background: #101420; border: 1px solid var(--gold); border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; }
+    .batch-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .batch-presets button { padding: 5px 10px; font-size: 0.82rem; }
+    .batch-presets button.active { border-color: var(--gold); color: var(--gold); background: #2b2312; }
 
-    /* Pequena página de anúncio na arena superior da tela */
     .top-announce-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 14px;
-      border-radius: 12px;
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 14px; border-radius: 12px;
       background: linear-gradient(90deg, rgba(143, 99, 8, 0.25), rgba(27, 31, 41, 0.96));
-      border: 1px solid var(--gold);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-      font-size: 0.9rem;
+      border: 1px solid var(--gold); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); font-size: 0.9rem;
     }
     .top-announce-banner.open { display: flex; }
-    .top-announce-banner.err {
-      background: linear-gradient(90deg, rgba(158, 27, 29, 0.30), rgba(27, 31, 41, 0.96));
-      border-color: #ff6b6b;
-    }
+    .top-announce-banner.err { background: linear-gradient(90deg, rgba(158, 27, 29, 0.30), rgba(27, 31, 41, 0.96)); border-color: #ff6b6b; }
     .top-announce-close { padding: 4px 8px; font-size: 0.78rem; }
 
-    /* Rodapé interno de Status & Atributos com botão Códigos */
-    .status-footer-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
-
-    /* Subtelas dedicadas de cada local de Vespera Sanctum */
+    .status-footer-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
     .facility-screen { display: none; margin-top: 14px; }
     .facility-screen.open { display: block; }
     .facility-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
 
-    /* Crawl cinematográfico de baixo para cima com fundo configurável */
-    .crawl-backdrop {
-      --crawl-bg-image: none;
-      position: fixed;
-      inset: 0;
-      z-index: 80;
-      display: none;
-      flex-direction: column;
-      justify-content: space-between;
-      background-color: #050608;
-      background-image:
-        linear-gradient(180deg, rgba(5, 6, 8, 0.90) 0%, rgba(5, 6, 8, 0.42) 28%, rgba(5, 6, 8, 0.50) 72%, rgba(5, 6, 8, 0.94) 100%),
-        var(--crawl-bg-image);
-      background-size: cover;
-      background-position: center;
-      overflow: hidden;
-    }
+    .crawl-backdrop { --crawl-bg-image: none; position: fixed; inset: 0; z-index: 80; display: none; flex-direction: column; justify-content: space-between; background-color: #050608; background-image: linear-gradient(180deg, rgba(5, 6, 8, 0.90) 0%, rgba(5, 6, 8, 0.42) 28%, rgba(5, 6, 8, 0.50) 72%, rgba(5, 6, 8, 0.94) 100%), var(--crawl-bg-image); background-size: cover; background-position: center; overflow: hidden; }
     .crawl-backdrop.open { display: flex; }
-    .crawl-topbar, .crawl-bottombar {
-      position: relative;
-      z-index: 3;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 12px 16px;
-      background: linear-gradient(180deg, rgba(5,6,8,0.88), rgba(5,6,8,0.35));
-    }
+    .crawl-topbar, .crawl-bottombar { position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: linear-gradient(180deg, rgba(5,6,8,0.88), rgba(5,6,8,0.35)); }
     .crawl-bottombar { background: linear-gradient(0deg, rgba(5,6,8,0.92), rgba(5,6,8,0.4)); }
-    .crawl-viewport {
-      position: relative;
-      flex: 1;
-      width: 100%;
-      overflow: hidden;
-      perspective: 420px;
-      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 88%, transparent 100%);
-      mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 88%, transparent 100%);
-    }
-    .crawl-track {
-      position: absolute;
-      left: 50%;
-      top: 100%;
-      width: min(760px, 92vw);
-      transform: translateX(-50%) rotateX(16deg);
-      transform-origin: 50% 100%;
-      display: grid;
-      gap: 24px;
-      text-align: center;
-      font-size: clamp(1.35rem, 3.4vw, 2.05rem);
-      line-height: 1.7;
-      color: #f4efe2;
-      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
-      animation: crawlUp var(--crawl-duration, 36s) linear forwards;
-    }
+    .crawl-viewport { position: relative; flex: 1; width: 100%; overflow: hidden; perspective: 420px; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 88%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 88%, transparent 100%); }
+    .crawl-track { position: absolute; left: 50%; top: 100%; width: min(760px, 92vw); transform: translateX(-50%) rotateX(16deg); transform-origin: 50% 100%; display: grid; gap: 24px; text-align: center; font-size: clamp(1.35rem, 3.4vw, 2.05rem); line-height: 1.7; color: #f4efe2; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95); animation: crawlUp var(--crawl-duration, 36s) linear forwards; }
     .crawl-track.paused { animation-play-state: paused; }
     .crawl-track h3 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.5rem); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
     .crawl-track .crawl-callout { color: var(--gold); font-style: italic; font-size: 1.05em; }
-    @keyframes crawlUp {
-      0%   { top: 100%; opacity: 0.9; }
-      8%   { opacity: 1; }
-      92%  { opacity: 1; }
-      100% { top: -140%; opacity: 0; }
-    }
-    .crawl-bg-popover {
-      display: none;
-      position: fixed;
-      right: 16px;
-      bottom: 64px;
-      z-index: 90;
-      width: min(360px, calc(100vw - 32px));
-      background: var(--panel);
-      border: 1px solid var(--gold);
-      border-radius: 12px;
-      padding: 12px;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.65);
-    }
+    @keyframes crawlUp { 0% { top: 100%; opacity: 0.9; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { top: -140%; opacity: 0; } }
+    .crawl-bg-popover { display: none; position: fixed; right: 16px; bottom: 64px; z-index: 90; width: min(360px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; padding: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.65); }
     .crawl-bg-popover.open { display: block; }
   </style>
 </head>
@@ -234,7 +149,6 @@
   </header>
 
   <main>
-    <!-- Pequena página de anúncio na arena superior da tela -->
     <div class="top-announce-banner" id="top-announce-banner" role="status" aria-live="polite">
       <div>
         <strong style="color:var(--gold);" id="top-announce-title">Aviso</strong>
@@ -366,7 +280,7 @@
           <div class="facility-header">
             <div>
               <h3 style="margin:0; color:var(--gold);">🛒 Mercado do Ferreiro — Compra &amp; Venda</h3>
-              <div class="bag-meta">Compre poções ou venda itens da bolsa. Relíquias e materiais de forja são obtidos via drop.</div>
+              <div class="bag-meta">Compre poções em lote ou venda itens da bolsa. Relíquias e materiais de forja são obtidos via drop.</div>
             </div>
             <div class="actions" style="margin:0;">
               <button type="button" class="gold-btn" id="btn-market-open-bag">Vender Itens da Bolsa</button>
@@ -428,6 +342,48 @@
       </section>
     </section>
   </main>
+
+  <!-- Mini-página de Compra em Lote no Mercado -->
+  <div class="modal-backdrop" id="market-buy-modal">
+    <div class="modal small-modal">
+      <div class="modal-header">
+        <strong id="market-buy-title">Comprar Item</strong>
+        <button id="market-buy-close" type="button">Fechar</button>
+      </div>
+      <div style="padding:16px;">
+        <div class="item-row-head" style="margin-bottom:12px;">
+          <img class="item-icon" id="market-buy-icon" src="" alt="" style="width:52px;height:52px;" />
+          <div>
+            <div id="market-buy-name" style="font-weight:700;">-</div>
+            <div class="bag-meta" id="market-buy-meta">Preço unitário: 0 ouro · Seu ouro: 0</div>
+          </div>
+        </div>
+
+        <label>Opções de Compra em Lote</label>
+        <div class="batch-presets" id="market-batch-presets">
+          <button type="button" data-qty="1">1x</button>
+          <button type="button" data-qty="5">5x</button>
+          <button type="button" data-qty="10">10x</button>
+          <button type="button" data-qty="50">50x</button>
+          <button type="button" data-qty="100">100x</button>
+          <button type="button" data-qty="max">Máx.</button>
+        </div>
+
+        <label for="market-buy-qty">Quantidade desejada</label>
+        <input id="market-buy-qty" type="number" min="1" step="1" value="1" />
+
+        <div class="tomo-box" style="margin-top:4px;">
+          <div class="stat-line"><span>Quantidade</span><strong id="market-buy-summary-qty">1</strong></div>
+          <div class="stat-line"><span>Total em Ouro</span><strong class="rarity-raro" id="market-buy-total">0 ouro</strong></div>
+        </div>
+
+        <p class="status-msg" id="market-buy-msg" style="margin-top:10px;"></p>
+        <div class="actions">
+          <button id="market-buy-confirm" class="primary" type="button">Confirmar Compra</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal pequeno de Códigos -->
   <div class="modal-backdrop" id="codes-modal">
@@ -502,6 +458,7 @@
     const DEFAULT_PROLOGUE_BG_URL = '/assets/prologue-bg.jpg';
     const DEFAULT_BAPTISM_BG_URL = '/assets/baptism-bg.gif';
     const CRAWL_BG_STORAGE_KEY = 'flagellum_crawl_bg_url_v2';
+    const LOCAL_CHAR_MIRROR_PREFIX = 'flagellum_char_mirror_v1_';
 
     const BASE_NAME_POOLS = {
       male: {
@@ -543,7 +500,7 @@
       config: null, supabase: null, session: null, character: null,
       bagItems: [], selectedIds: new Set(), inspectedItemId: null,
       forgeRecipes: [], upgradeRules: [], runeSocketChance: {}, selectedRecipeId: null,
-      activeFacility: null,
+      activeFacility: null, pendingMarketItem: null,
       autoClaimEnabled: false, autoClaimCountdown: 30,
       potionLock: { hp: false, mp: false },
       deathLock: false, knockoutLocked: false, hotelHealingActive: false, hotelClockSec: 0,
@@ -554,6 +511,68 @@
     const $ = (id) => document.getElementById(id);
     const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     const itemIconUrl = (item) => `/assets/items/${encodeURIComponent(item?.imageId || item?.id || 'item_drop')}.svg`;
+
+    /* Persistência local em espelho (evita perda no F5 quando backend não salva resgate/compra) */
+    function getCharMirrorKey(character) {
+      const uid = state.session?.user?.id || 'anon';
+      const cid = character?.id || character?.name || 'default';
+      return `${LOCAL_CHAR_MIRROR_PREFIX}${uid}_${cid}`;
+    }
+    function saveLocalCharacterMirror(character) {
+      if (!character) return;
+      try {
+        localStorage.setItem(getCharMirrorKey(character), JSON.stringify({
+          savedAt: Date.now(),
+          character: { ...character, inventory: state.bagItems }
+        }));
+      } catch {}
+    }
+    function loadLocalCharacterMirror(character) {
+      if (!character) return null;
+      try {
+        const raw = localStorage.getItem(getCharMirrorKey(character));
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+    function mergeCharacterWithMirror(serverChar) {
+      if (!serverChar) return null;
+      const mirror = loadLocalCharacterMirror(serverChar);
+      if (!mirror?.character) return serverChar;
+      const mChar = mirror.character;
+      const merged = {
+        ...serverChar,
+        gold: Math.max(Number(serverChar.gold || 0), Number(mChar.gold || 0)),
+        essences: Math.max(Number(serverChar.essences || 0), Number(mChar.essences || 0)),
+        hp_potion_count: Math.max(Number(serverChar.hp_potion_count || 0), Number(mChar.hp_potion_count || 0)),
+        mp_potion_count: Math.max(Number(serverChar.mp_potion_count || 0), Number(mChar.mp_potion_count || 0))
+      };
+      const map = new Map();
+      for (const item of (serverChar.inventory || [])) {
+        if (item?.id) map.set(item.id, { ...item });
+      }
+      for (const item of (mChar.inventory || [])) {
+        if (!item?.id) continue;
+        const prev = map.get(item.id);
+        if (!prev) map.set(item.id, { ...item });
+        else map.set(item.id, { ...prev, quantity: Math.max(Number(prev.quantity || 1), Number(item.quantity || 1)) });
+      }
+      merged.inventory = [...map.values()];
+      return merged;
+    }
+    function upsertBagItem(newItem, addQty = 1) {
+      const qty = Math.max(1, Number(addQty || 1));
+      const existing = state.bagItems.find(
+        (i) => i.id === newItem.id || (newItem.kind?.startsWith('potion_') && i.kind === newItem.kind && i.name === newItem.name)
+      );
+      if (existing) {
+        existing.quantity = (Number(existing.quantity) || 1) + qty;
+        existing.value = Math.max(Number(existing.value || 0), Number(newItem.value || 0));
+      } else {
+        state.bagItems.push({ ...newItem, quantity: qty });
+      }
+    }
 
     let announceTimer = null;
     function showTopAnnounce(title, message, isError = false) {
@@ -681,69 +700,123 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    /* Resgate local / híbrido dos códigos solicitados */
+    /* Mini-página de Compra em Lote no Mercado */
+    function updateMarketBuySummary() {
+      const item = state.pendingMarketItem;
+      if (!item) return;
+      const unitPrice = Math.max(1, Number(item.price || 0));
+      const gold = Math.max(0, Number(state.character?.gold || 0));
+      const maxAffordable = Math.max(1, Math.floor(gold / unitPrice));
+      let qty = Math.floor(Number($('market-buy-qty').value) || 1);
+      if (qty < 1) qty = 1;
+      const total = qty * unitPrice;
+      $('market-buy-meta').textContent = `Preço unitário: ${unitPrice.toLocaleString('pt-BR')} ouro · Seu ouro: ${gold.toLocaleString('pt-BR')} · Máx. comprável: ${gold >= unitPrice ? maxAffordable.toLocaleString('pt-BR') : 0}`;
+      $('market-buy-summary-qty').textContent = qty.toLocaleString('pt-BR');
+      $('market-buy-total').textContent = `${total.toLocaleString('pt-BR')} ouro`;
+      const canAfford = gold >= total;
+      $('market-buy-confirm').disabled = !canAfford;
+      if (!canAfford) {
+        $('market-buy-msg').textContent = 'Ouro insuficiente para essa quantidade.';
+        $('market-buy-msg').className = 'status-msg err';
+      } else {
+        $('market-buy-msg').textContent = '';
+        $('market-buy-msg').className = 'status-msg';
+      }
+    }
+    function openMarketBuyModal(item) {
+      if (!item || !state.character) return;
+      state.pendingMarketItem = item;
+      $('market-buy-title').textContent = `Comprar em Lote — ${item.name}`;
+      $('market-buy-icon').src = itemIconUrl(item);
+      $('market-buy-name').textContent = item.name;
+      $('market-buy-name').className = `rarity-${item.rarity || 'comum'}`;
+      $('market-buy-qty').value = '1';
+      document.querySelectorAll('#market-batch-presets button').forEach((b) => b.classList.toggle('active', b.dataset.qty === '1'));
+      updateMarketBuySummary();
+      $('market-buy-modal').classList.add('open');
+      $('market-buy-qty').focus();
+    }
+    async function confirmMarketBuy() {
+      const item = state.pendingMarketItem;
+      const c = state.character;
+      if (!item || !c) return;
+      const unitPrice = Math.max(1, Number(item.price || 0));
+      const qty = Math.max(1, Math.floor(Number($('market-buy-qty').value) || 1));
+      const total = qty * unitPrice;
+      if ((Number(c.gold) || 0) < total) {
+        $('market-buy-msg').textContent = 'Ouro insuficiente.';
+        $('market-buy-msg').className = 'status-msg err';
+        return;
+      }
+
+      let serverApplied = false;
+      try {
+        const d = await api('/api/market/buy', { method: 'POST', body: JSON.stringify({ itemId: item.id, quantity: qty }) });
+        if (d?.character) {
+          state.character = mergeCharacterWithMirror(d.character);
+          state.bagItems = state.character.inventory || [];
+          serverApplied = true;
+        }
+      } catch {}
+
+      if (!serverApplied) {
+        c.gold = (Number(c.gold) || 0) - total;
+        if (item.kind === 'potion_hp') c.hp_potion_count = (Number(c.hp_potion_count) || 0) + qty;
+        if (item.kind === 'potion_mp') c.mp_potion_count = (Number(c.mp_potion_count) || 0) + qty;
+        upsertBagItem({
+          id: item.id,
+          name: item.name,
+          kind: item.kind,
+          rarity: item.rarity || 'comum',
+          value: Math.max(1, Math.floor(unitPrice * 0.5)),
+          healPct: item.healPct,
+          manaPct: item.manaPct,
+          imageId: item.imageId || item.id
+        }, qty);
+        c.inventory = state.bagItems;
+      }
+
+      saveLocalCharacterMirror(state.character);
+      updateHud();
+      syncCombat(false);
+      renderStatusTab();
+      renderBag();
+      await loadForgeData();
+      const msg = `Você comprou ${qty.toLocaleString('pt-BR')}x ${item.name} por ${total.toLocaleString('pt-BR')} ouro.`;
+      $('city-msg').textContent = msg;
+      $('city-msg').className = 'status-msg ok';
+      showTopAnnounce('Compra Realizada', msg, false);
+      $('market-buy-modal').classList.remove('open');
+      state.pendingMarketItem = null;
+    }
+
+    /* Resgate de códigos */
     function buildForgeMaterialsReward(qty = 500) {
       const forgeItems = new Map();
-
       for (const r of state.forgeRecipes || []) {
         for (const m of r.materials || []) {
           const itemId = m?.itemId || m?.id;
           if (!itemId) continue;
-          forgeItems.set(itemId, {
-            id: itemId,
-            name: m?.name || itemId.replace(/_/g, ' '),
-            kind: 'relic',
-            rarity: m?.rarity || 'raro',
-            value: Number(m?.value || 25),
-            imageId: m?.imageId || itemId
-          });
+          forgeItems.set(itemId, { id: itemId, name: m?.name || itemId.replace(/_/g, ' '), kind: 'relic', rarity: m?.rarity || 'raro', value: Number(m?.value || 25), imageId: m?.imageId || itemId });
         }
       }
-
       for (const fallbackId of ['relic_shard', 'forge_relic', 'ancient_relic']) {
         if (!forgeItems.has(fallbackId)) {
-          forgeItems.set(fallbackId, {
-            id: fallbackId,
-            name: fallbackId.replace(/_/g, ' '),
-            kind: 'relic',
-            rarity: 'raro',
-            value: 25,
-            imageId: fallbackId
-          });
+          forgeItems.set(fallbackId, { id: fallbackId, name: fallbackId.replace(/_/g, ' '), kind: 'relic', rarity: 'raro', value: 25, imageId: fallbackId });
         }
       }
-
-      for (const [itemId, meta] of forgeItems.entries()) {
-        const existing = state.bagItems.find(
-          (i) => i.id === itemId && (i.kind === 'relic' || i.kind === 'material')
-        );
-        if (existing) {
-          existing.quantity = (Number(existing.quantity) || 1) + qty;
-          existing.kind = existing.kind || 'relic';
-        } else {
-          state.bagItems.push({ ...meta, quantity: qty });
-        }
-      }
+      for (const meta of forgeItems.values()) upsertBagItem(meta, qty);
     }
 
     async function redeemCode(rawCode) {
       const code = String(rawCode || '').trim().toLowerCase();
-      if (!code) {
-        $('code-msg').textContent = 'Digite um código válido.';
-        $('code-msg').className = 'status-msg err';
-        return;
-      }
-      const c = state.character;
-      if (!c) return;
+      if (!code) { $('code-msg').textContent = 'Digite um código válido.'; $('code-msg').className = 'status-msg err'; return; }
+      const c = state.character; if (!c) return;
 
       let backendOk = false;
       try {
         const d = await api('/api/codes/redeem', { method: 'POST', body: JSON.stringify({ code }) });
-        if (d?.character) {
-          state.character = d.character;
-          state.bagItems = d.character.inventory || [];
-          backendOk = true;
-        }
+        if (d?.character) { state.character = d.character; state.bagItems = d.character.inventory || []; backendOk = true; }
       } catch {}
 
       let summary = '';
@@ -754,10 +827,8 @@
         if (!backendOk) {
           c.hp_potion_count = (Number(c.hp_potion_count) || 0) + 5000;
           c.mp_potion_count = (Number(c.mp_potion_count) || 0) + 5000;
-          state.bagItems.push(
-            { id: `code_hp_${Date.now()}`, name: 'Poção de HP Suprema (100%)', kind: 'potion_hp', rarity: 'lendario', value: 50, healPct: 1.0, quantity: 5000 },
-            { id: `code_mp_${Date.now() + 1}`, name: 'Poção de MP Suprema (100%)', kind: 'potion_mp', rarity: 'lendario', value: 50, manaPct: 1.0, quantity: 5000 }
-          );
+          upsertBagItem({ id: 'potion_hp_supreme', name: 'Poção de HP Suprema (100%)', kind: 'potion_hp', rarity: 'lendario', value: 50, healPct: 1.0, imageId: 'potion_hp' }, 5000);
+          upsertBagItem({ id: 'potion_mp_supreme', name: 'Poção de MP Suprema (100%)', kind: 'potion_mp', rarity: 'lendario', value: 50, manaPct: 1.0, imageId: 'potion_mp' }, 5000);
           c.inventory = state.bagItems;
         }
         summary = 'Você recebeu 5.000 poções de HP (100%) e 5.000 poções de MP (100%) (código: testepotions).';
@@ -775,12 +846,9 @@
         return;
       }
 
-      updateHud();
-      renderBag();
-      renderUpgradeTargets();
-      await loadForgeData();
-      $('code-msg').textContent = summary;
-      $('code-msg').className = 'status-msg ok';
+      saveLocalCharacterMirror(state.character);
+      updateHud(); renderBag(); renderUpgradeTargets(); await loadForgeData();
+      $('code-msg').textContent = summary; $('code-msg').className = 'status-msg ok';
       showTopAnnounce('Código Resgatado', summary, false);
     }
 
@@ -827,6 +895,7 @@
             cb.heroMp = Math.min(cb.heroMaxMp, Math.max(cb.heroMp, Math.round(cb.heroMaxMp * (tier.mpPct || 1))));
             if (tier.barrierPct) cb.barrier = Math.max(cb.barrier, Math.round(cb.heroMaxHp * tier.barrierPct));
             if (tier.clearsKnockout) { state.knockoutLocked = false; state.hotelHealingActive = false; }
+            saveLocalCharacterMirror(state.character);
             await persistCombatState(); updateHud(); renderBars(); updateHotelRecoveryUI();
             const msg = `Descansou em ${tier.name} (-${tier.costGold} ouro).`;
             $('city-msg').textContent = msg; $('city-msg').className = 'status-msg ok';
@@ -853,6 +922,7 @@
         try {
           const d = await api('/api/forge/craft', { method: 'POST', body: JSON.stringify({ recipeId: r.id }) });
           state.character = d.character; state.bagItems = d.character.inventory || [];
+          saveLocalCharacterMirror(state.character);
           updateHud(); syncCombat(false); renderHeroTab(); await loadForgeData();
           const msg = `Você forjou ${d.crafted.name}!`;
           $('city-msg').textContent = msg; $('city-msg').className = 'status-msg ok';
@@ -886,6 +956,7 @@
         try {
           const d = await api('/api/equipment/toggle', { method: 'POST', body: JSON.stringify({ itemId: item.id }) });
           state.character = d.character; state.bagItems = d.character.inventory || [];
+          saveLocalCharacterMirror(state.character);
           updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets(); renderBag();
           showTopAnnounce('Equipamento', `Você equipou ${item.name}.`, false);
         } catch (e) { $('bag-warning').textContent = e.message; }
@@ -895,6 +966,7 @@
           const targetItemId = $('insp-target-gear').value;
           const d = await api('/api/inventory/socket-rune', { method: 'POST', body: JSON.stringify({ targetItemId, runeItemId: item.id }) });
           state.character = d.character; state.bagItems = d.character.inventory || []; state.inspectedItemId = targetItemId;
+          saveLocalCharacterMirror(state.character);
           const r = d.rollResult;
           const msg = r.success
             ? `🎲 Dado ${r.roll}/100 (≤${r.chancePct}%): SUCESSO! ${r.runeName} encaixada em ${r.targetName}.`
@@ -908,9 +980,7 @@
 
     function renderHesperiaCity() {
       const hub = state.config?.cityHub;
-      const catalog = (state.config?.marketCatalog || []).filter(
-        (item) => item.kind === 'potion_hp' || item.kind === 'potion_mp'
-      );
+      const catalog = (state.config?.marketCatalog || []).filter((item) => item.kind === 'potion_hp' || item.kind === 'potion_mp');
       const cityName = getCityName();
       $('city-title').textContent = cityName; $('tab-city-btn').textContent = cityName;
       const c = state.character;
@@ -943,15 +1013,9 @@
             }).join('')
           : `<div class="bag-meta">Nenhuma poção disponível no momento. Relíquias e materiais de forja são obtidos via drop.</div>`;
         catWrap.querySelectorAll('[data-buy]').forEach((btn) => {
-          btn.onclick = async () => {
-            try {
-              const d = await api('/api/market/buy', { method: 'POST', body: JSON.stringify({ itemId: btn.dataset.buy }) });
-              state.character = d.character; state.bagItems = d.character.inventory || [];
-              updateHud(); syncCombat(false); renderStatusTab(); await loadForgeData();
-              const msg = `Você comprou ${d.purchased.name} por ${d.purchased.price} ouro.`;
-              $('city-msg').textContent = msg; $('city-msg').className = 'status-msg ok';
-              showTopAnnounce('Compra Realizada', msg, false);
-            } catch (e) { $('city-msg').textContent = e.message; $('city-msg').className = 'status-msg err'; showTopAnnounce('Erro na Compra', e.message, true); }
+          btn.onclick = () => {
+            const item = catalog.find((x) => x.id === btn.dataset.buy);
+            if (item) openMarketBuyModal(item);
           };
         });
       }
@@ -965,7 +1029,7 @@
       const slotBox = (slot, label) => { const it = eq[slot]; return `<div class="equip-slot"><div class="equip-slot-title">${label}</div>${it ? `<div class="item-row-head"><img class="item-icon" src="${itemIconUrl(it)}" alt=""/><strong class="rarity-${escapeHtml(it.rarity)}">${escapeHtml(it.name)} +${it.upgradeLevel || 0}</strong></div><button type="button" data-unequip="${slot}">Desequipar</button>` : `<div class="equip-slot-sub">Vazio</div>`}</div>`; };
       $('hero-paperdoll').innerHTML = `${slotBox('head', 'Cabeça (Elmo)')}${slotBox('chest', 'Torso (Peitoral)')}<div class="equip-slot"><div class="equip-slot-title">Ombreiras</div><div class="equip-slot-sub">Vazio</div></div><div class="equip-slot"><div class="equip-slot-title">Mãos (Luvas)</div><div class="equip-slot-sub">Vazio</div></div><div class="equip-slot"><div class="equip-slot-title">Pernas (Calças)</div><div class="equip-slot-sub">Vazio</div></div><div class="hero-center-frame"><div id="hero-portrait-frame" style="width:140px;height:148px;"></div><strong>${escapeHtml(c.name || 'Herói')}</strong><span class="bag-meta">${escapeHtml(meta.displayName)}</span></div><div class="equip-slot"><div class="equip-slot-title">Pés (Botas)</div><div class="equip-slot-sub">Vazio</div></div><div class="equip-slot"><div class="equip-slot-title">Cinto</div><div class="equip-slot-sub">Vazio</div></div>${slotBox('neck', 'Pescoço (Amuleto)')}${slotBox('ring1', 'Anel 1')}<div class="equip-slot"><div class="equip-slot-title">Anel 2</div><div class="equip-slot-sub">Vazio</div></div>${slotBox('mainHand', 'Mão Principal')}<div class="equip-slot"><div class="equip-slot-title">Mão Secundária</div><div class="equip-slot-sub">Vazio</div></div>`;
       renderStaticPortrait($('hero-portrait-frame'), { ...c, gender });
-      $('hero-paperdoll').querySelectorAll('[data-unequip]').forEach((btn) => { btn.onclick = async () => { try { const d = await api('/api/equipment/toggle', { method: 'POST', body: JSON.stringify({ unequipSlot: btn.dataset.unequip }) }); state.character = d.character; state.bagItems = d.character.inventory || []; updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets(); } catch (e) { appendLog(e.message); } }; });
+      $('hero-paperdoll').querySelectorAll('[data-unequip]').forEach((btn) => { btn.onclick = async () => { try { const d = await api('/api/equipment/toggle', { method: 'POST', body: JSON.stringify({ unequipSlot: btn.dataset.unequip }) }); state.character = d.character; state.bagItems = d.character.inventory || []; saveLocalCharacterMirror(state.character); updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets(); } catch (e) { appendLog(e.message); } }; });
       $('hero-class-details').innerHTML = `<div><strong>Classe (${escapeHtml(gender)}):</strong> ${escapeHtml(meta.displayName)}</div><div class="bag-meta" style="margin-top:4px;"><strong>Armas Principais:</strong> ${escapeHtml(formatWeaponsDisplay(meta.mainWeapons) || '-')}</div><div class="bag-meta"><strong>Habilidades:</strong> ${escapeHtml((meta.skills || []).join(' · '))}</div><div class="bag-meta" style="margin-top:4px;">${escapeHtml(meta.desc || '')}</div>`;
     }
 
@@ -1005,6 +1069,7 @@
       try {
         const d = await api('/api/potions/consume', { method: 'POST', body: JSON.stringify({ type }) });
         state.character = d.character; state.bagItems = d.character.inventory || [];
+        saveLocalCharacterMirror(state.character);
         const cb = state.combat;
         if (type === 'hp') cb.heroHp = Math.min(cb.heroMaxHp, cb.heroHp + Math.round(cb.heroMaxHp * (d.potion?.healPct || 0.3)));
         else cb.heroMp = Math.min(cb.heroMaxMp, cb.heroMp + Math.round(cb.heroMaxMp * (d.potion?.manaPct || 0.3)));
@@ -1072,12 +1137,12 @@
     }
     function appendLog(html) { const div = document.createElement('div'); div.className = 'log-entry'; div.innerHTML = html; $('drop-log').prepend(div); }
     async function claimDrops(silent = false) {
-      try { const data = await api('/api/farm/claim', { method: 'POST', body: '{}' }); state.character = data.character; state.bagItems = data.character.inventory || []; updateHud(); syncCombat(false); appendLog(`${silent ? '[AUTO] ' : ''}+${data.rewards.gold} ouro, +${data.rewards.essences} essências, +${data.rewards.xp} XP`); } catch (err) { if (!silent) $('farm-status').textContent = err.message; }
+      try { const data = await api('/api/farm/claim', { method: 'POST', body: '{}' }); state.character = mergeCharacterWithMirror(data.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character); updateHud(); syncCombat(false); appendLog(`${silent ? '[AUTO] ' : ''}+${data.rewards.gold} ouro, +${data.rewards.essences} essências, +${data.rewards.xp} XP`); } catch (err) { if (!silent) $('farm-status').textContent = err.message; }
     }
     async function fightEncounter(stage) {
       try {
         const data = await api('/api/tomo/encounter', { method: 'POST', body: JSON.stringify({ stage }) });
-        state.character = data.character; state.bagItems = data.character.inventory || [];
+        state.character = mergeCharacterWithMirror(data.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character);
         renderAreaSelect(); updateHud(); syncCombat(false);
         const msg = `${data.encounter.enemy} derrotado (+${data.rewards.gold} ouro, +${data.rewards.essences} essências).`;
         appendLog(`[${stage.toUpperCase()}] ${escapeHtml(msg)}`);
@@ -1103,7 +1168,7 @@
       for (const item of state.bagItems) {
         const li = document.createElement('li'); li.className = `bag-item ${item.id === state.inspectedItemId ? 'inspected' : ''}`;
         const checked = state.selectedIds.has(item.id);
-        const qtd = item.quantity && item.quantity > 1 ? ` x${item.quantity}` : '';
+        const qtd = item.quantity && item.quantity > 1 ? ` x${Number(item.quantity).toLocaleString('pt-BR')}` : '';
         li.innerHTML = `<label><input type="checkbox" data-id="${escapeHtml(item.id)}" ${checked ? 'checked' : ''}/><img class="item-icon" src="${itemIconUrl(item)}" alt=""/><div><span class="rarity-${escapeHtml(item.rarity)}"><strong>${escapeHtml(item.name)}${escapeHtml(qtd)}</strong></span><div class="bag-meta">[${escapeHtml(item.kind)}] · ${escapeHtml(item.rarity)}</div></div></label><span class="bag-price">+${item.value}g</span>`;
         li.addEventListener('click', (e) => { if (e.target.tagName === 'INPUT') return; state.inspectedItemId = item.id; renderBag(); });
         list.appendChild(li);
@@ -1120,12 +1185,14 @@
       if (t === 'farm') { renderAreaSelect(); renderTomoEncounterBox(); syncCombat(false); }
     }
     async function loadCharacter(justCreated = false) {
-      const { character } = await api('/api/character'); state.character = character; state.bagItems = character?.inventory || [];
-      if (!character) { destroyHuntAnimators(); $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview(); showPrologueBeforeCreate(); return; }
+      const { character } = await api('/api/character');
+      const merged = character ? mergeCharacterWithMirror(character) : null;
+      state.character = merged; state.bagItems = merged?.inventory || [];
+      if (!merged) { destroyHuntAnimators(); $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview(); showPrologueBeforeCreate(); return; }
       $('create-section').style.display = 'none'; $('game-shell').style.display = 'grid';
-      renderAreaSelect(); $('area-select').value = justCreated ? 'hesperia_city' : (character.current_area || 'hesperia_city'); $('difficulty-select').value = character.difficulty || 'normal';
+      renderAreaSelect(); $('area-select').value = justCreated ? 'hesperia_city' : (merged.current_area || 'hesperia_city'); $('difficulty-select').value = merged.difficulty || 'normal';
       updateHud(); openFacilityScreen(null); renderHesperiaCity(); renderHeroTab(); syncCombat(true, { initialFull: true }); updateFarmStatus(); await loadForgeData();
-      if (justCreated) { switchGameTab('city'); await playBaptismAfterCreate(character); }
+      if (justCreated) { switchGameTab('city'); await playBaptismAfterCreate(merged); }
     }
     async function init() {
       state.config = await api('/api/config'); state.upgradeRules = state.config.upgradeRules || []; state.runeSocketChance = state.config.runeSocketChance || {};
@@ -1141,6 +1208,25 @@
       setInterval(updateFarmStatus, 1000); setInterval(tickCombat, 1200); setInterval(tickHotelClock, 3000);
     }
 
+    /* Eventos da mini-página de compra em lote */
+    $('market-buy-close').onclick = () => { $('market-buy-modal').classList.remove('open'); state.pendingMarketItem = null; };
+    $('market-buy-qty').oninput = () => {
+      document.querySelectorAll('#market-batch-presets button').forEach((b) => b.classList.remove('active'));
+      updateMarketBuySummary();
+    };
+    document.querySelectorAll('#market-batch-presets button').forEach((btn) => {
+      btn.onclick = () => {
+        const item = state.pendingMarketItem; if (!item) return;
+        const unitPrice = Math.max(1, Number(item.price || 0));
+        const gold = Math.max(0, Number(state.character?.gold || 0));
+        const qty = btn.dataset.qty === 'max' ? Math.max(1, Math.floor(gold / unitPrice)) : Math.max(1, Number(btn.dataset.qty) || 1);
+        $('market-buy-qty').value = String(qty);
+        document.querySelectorAll('#market-batch-presets button').forEach((b) => b.classList.toggle('active', b === btn));
+        updateMarketBuySummary();
+      };
+    });
+    $('market-buy-confirm').onclick = confirmMarketBuy;
+
     document.querySelectorAll('.btn-back-city').forEach((btn) => btn.onclick = () => openFacilityScreen(null));
     $('btn-open-codes').onclick = () => { $('code-msg').textContent = ''; $('codes-modal').classList.add('open'); $('code-input').focus(); };
     $('codes-close').onclick = () => $('codes-modal').classList.remove('open');
@@ -1153,7 +1239,7 @@
       const [kind, id] = val.split(':');
       try {
         const d = await api('/api/forge/upgrade', { method: 'POST', body: JSON.stringify(kind === 'eq' ? { equippedSlot: id } : { itemId: id }) });
-        state.character = d.character; state.bagItems = d.character.inventory || [];
+        state.character = d.character; state.bagItems = d.character.inventory || []; saveLocalCharacterMirror(state.character);
         const u = d.upgrade;
         const msg = u.success ? `🎲 Dado ${u.roll}/100 (≤${u.chancePct}%): SUCESSO! ${u.itemName} → +${u.toLv}.` : u.downgraded ? `🎲 Dado ${u.roll}/100: DOWNGRADE! ${u.itemName} caiu de +${u.fromLv} para +${u.toLv}.` : `🎲 Dado ${u.roll}/100: FALHOU! ${u.itemName} permaneceu em +${u.toLv}.`;
         showDiceBanner(msg, u.success); showTopAnnounce('Upgrade', msg, !u.success);
@@ -1165,8 +1251,8 @@
     $('btn-reliquary-open-bag')?.addEventListener('click', () => $('btn-bag').click());
     $('btn-reliquary-to-status')?.addEventListener('click', () => switchGameTab('status'));
     $('btn-reliquary-to-altar')?.addEventListener('click', () => switchGameTab('status'));
-    document.querySelectorAll('[data-stat]').forEach((b) => b.onclick = async () => { const d = await api('/api/stats/upgrade', { method: 'POST', body: JSON.stringify({ stat: b.dataset.stat, useParagon: b.dataset.p === '1' }) }); state.character = d.character; updateHud(); syncCombat(false); showTopAnnounce('Atributo', `Atributo ${b.dataset.stat} aprimorado.`, false); });
-    $('btn-prestige').onclick = async () => { const d = await api('/api/prestige', { method: 'POST', body: '{}' }); state.character = d.character; updateHud(); syncCombat(true, { initialFull: true }); showTopAnnounce('Prestígio', 'Você realizou Prestígio!', false); };
+    document.querySelectorAll('[data-stat]').forEach((b) => b.onclick = async () => { const d = await api('/api/stats/upgrade', { method: 'POST', body: JSON.stringify({ stat: b.dataset.stat, useParagon: b.dataset.p === '1' }) }); state.character = mergeCharacterWithMirror(d.character); saveLocalCharacterMirror(state.character); updateHud(); syncCombat(false); showTopAnnounce('Atributo', `Atributo ${b.dataset.stat} aprimorado.`, false); });
+    $('btn-prestige').onclick = async () => { const d = await api('/api/prestige', { method: 'POST', body: '{}' }); state.character = mergeCharacterWithMirror(d.character); saveLocalCharacterMirror(state.character); updateHud(); syncCombat(true, { initialFull: true }); showTopAnnounce('Prestígio', 'Você realizou Prestígio!', false); };
     $('btn-login').onclick = async () => { const { error } = await state.supabase.auth.signInWithPassword({ email: $('auth-email').value.trim(), password: $('auth-password').value }); if (error) $('auth-msg').textContent = error.message; };
     $('btn-signup').onclick = async () => { const { error } = await state.supabase.auth.signUp({ email: $('auth-email').value.trim(), password: $('auth-password').value }); if (error) $('auth-msg').textContent = error.message; };
     $('btn-logout').onclick = () => state.supabase.auth.signOut();
@@ -1194,21 +1280,32 @@
     };
     $('btn-return-farm-hotel').onclick = async () => { if (getHeroHpPct() < 20) return; state.knockoutLocked = false; state.hotelHealingActive = false; updateHotelRecoveryUI(); await persistCombatState(); switchGameTab('farm'); };
     $('area-select').onchange = () => renderTomoEncounterBox();
-    $('btn-select-area').onclick = async () => { const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: $('area-select').value, difficulty: $('difficulty-select').value }) }); state.character = d.character; syncCombat(true); if (d.character.current_area === 'hesperia_city') switchGameTab('city'); };
-    $('btn-farm-start').onclick = async () => { if (state.knockoutLocked || state.combat.heroHp <= 0) return; const d = await api('/api/farm/start', { method: 'POST', body: '{}' }); state.character = d.character; syncCombat(true); updateFarmStatus(); };
+    $('btn-select-area').onclick = async () => { const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: $('area-select').value, difficulty: $('difficulty-select').value }) }); state.character = mergeCharacterWithMirror(d.character); syncCombat(true); if (d.character.current_area === 'hesperia_city') switchGameTab('city'); };
+    $('btn-farm-start').onclick = async () => { if (state.knockoutLocked || state.combat.heroHp <= 0) return; const d = await api('/api/farm/start', { method: 'POST', body: '{}' }); state.character = mergeCharacterWithMirror(d.character); syncCombat(true); updateFarmStatus(); };
     $('btn-farm-claim').onclick = () => claimDrops(false);
     $('btn-fight-miniboss').onclick = () => fightEncounter('mini_boss');
     $('btn-fight-boss').onclick = () => fightEncounter('boss');
-    $('btn-farm-stop').onclick = async () => { const d = await api('/api/farm/stop', { method: 'POST', body: '{}' }); state.character = d.character; state.autoClaimEnabled = false; updateFarmStatus(); await persistCombatState(); };
+    $('btn-farm-stop').onclick = async () => { const d = await api('/api/farm/stop', { method: 'POST', body: '{}' }); state.character = mergeCharacterWithMirror(d.character); state.autoClaimEnabled = false; updateFarmStatus(); await persistCombatState(); };
     $('btn-auto-claim').onclick = () => { state.autoClaimEnabled = !state.autoClaimEnabled; state.autoClaimCountdown = Number($('auto-interval').value) || 30; $('btn-auto-claim').textContent = `Auto-Coletar: ${state.autoClaimEnabled ? 'ON' : 'OFF'}`; };
-    const openBag = async () => { const d = await api('/api/inventory'); state.bagItems = d.inventory || []; if (!state.inspectedItemId && state.bagItems[0]) state.inspectedItemId = state.bagItems[0].id; renderBag(); $('bag-modal').classList.add('open'); };
+    const openBag = async () => {
+      try {
+        const d = await api('/api/inventory');
+        const serverInv = d.inventory || [];
+        if (serverInv.length) {
+          const merged = mergeCharacterWithMirror({ ...(state.character || {}), inventory: serverInv });
+          state.bagItems = merged.inventory;
+        }
+      } catch {}
+      if (!state.inspectedItemId && state.bagItems[0]) state.inspectedItemId = state.bagItems[0].id;
+      renderBag(); $('bag-modal').classList.add('open');
+    };
     $('btn-bag').onclick = openBag; $('btn-market-open-bag').onclick = openBag;
     $('bag-close').onclick = () => $('bag-modal').classList.remove('open');
     $('bag-select-all').onclick = () => { state.selectedIds = new Set(state.bagItems.map((i) => i.id)); renderBag(); };
     $('bag-clear-sel').onclick = () => { state.selectedIds.clear(); renderBag(); };
     $('bag-list').onchange = (e) => { const id = e.target?.dataset?.id; if (!id) return; e.target.checked ? state.selectedIds.add(id) : state.selectedIds.delete(id); renderBag(); };
-    $('bag-sell-trash').onclick = async () => { const maxR = RARITY_RANK[$('bag-trash-rarity').value] ?? 1; const ids = state.bagItems.filter((i) => i.kind === 'item' && (RARITY_RANK[i.rarity] ?? 0) <= maxR).map((i) => i.id); if (!ids.length) return; const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: ids }) }); state.character = d.character; state.bagItems = d.character.inventory || []; state.selectedIds.clear(); updateHud(); renderBag(); renderUpgradeTargets(); showTopAnnounce('Venda', 'Itens de lixo vendidos.', false); };
-    $('bag-sell').onclick = async () => { const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: [...state.selectedIds] }) }); state.character = d.character; state.bagItems = d.character.inventory || []; state.selectedIds.clear(); updateHud(); renderBag(); renderUpgradeTargets(); showTopAnnounce('Venda', 'Itens selecionados vendidos.', false); };
+    $('bag-sell-trash').onclick = async () => { const maxR = RARITY_RANK[$('bag-trash-rarity').value] ?? 1; const ids = state.bagItems.filter((i) => i.kind === 'item' && (RARITY_RANK[i.rarity] ?? 0) <= maxR).map((i) => i.id); if (!ids.length) return; const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: ids }) }); state.character = d.character; state.bagItems = d.character.inventory || []; saveLocalCharacterMirror(state.character); state.selectedIds.clear(); updateHud(); renderBag(); renderUpgradeTargets(); showTopAnnounce('Venda', 'Itens de lixo vendidos.', false); };
+    $('bag-sell').onclick = async () => { const d = await api('/api/inventory/sell', { method: 'POST', body: JSON.stringify({ itemIds: [...state.selectedIds] }) }); state.character = d.character; state.bagItems = d.character.inventory || []; saveLocalCharacterMirror(state.character); state.selectedIds.clear(); updateHud(); renderBag(); renderUpgradeTargets(); showTopAnnounce('Venda', 'Itens selecionados vendidos.', false); };
 
     init();
   </script>
