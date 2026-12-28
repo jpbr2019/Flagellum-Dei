@@ -401,7 +401,9 @@
         <p class="status-msg" id="code-msg" style="margin-top:10px;"></p>
         <div class="tomo-box">
           <div class="bag-meta"><strong>testemoedas:</strong> 1.000.000 de ouro</div>
-          <div class="bag-meta"><strong>testepotions:</strong> 5.000 poções de HP (100%) e MP (100%)</div>
+          <div class="bag-meta"><strong>potvida / hpsuprema:</strong> 5.000 Poções de Vida Suprema (100% HP)</div>
+          <div class="bag-meta"><strong>potmana / mpsuprema:</strong> 5.000 Poções de Mana Suprema (100% MP)</div>
+          <div class="bag-meta"><strong>testepotions:</strong> 5.000 HP (100%) + 5.000 MP (100%)</div>
           <div class="bag-meta"><strong>testeforja:</strong> 500 relíquias/materiais de fabricação de cada item necessário na forja + 500 essências</div>
         </div>
       </div>
@@ -647,7 +649,7 @@
       let action = 'idle', frame = 0, sheet = null, usingStaticFallback = false, destroyed = false, rafId = null, lastTick = 0;
       const drawStatic = (src) => { if (!src) { if (!destroyed) container.innerHTML = fallbackSvg; return; } const img = new Image(); img.onload = () => { if (destroyed) return; usingStaticFallback = true; canvas.width = img.naturalWidth || 128; canvas.height = img.naturalHeight || 128; ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0); }; img.onerror = () => { if (!destroyed) container.innerHTML = fallbackSvg; }; img.src = src; };
       const loadAction = (nextAction) => { if (destroyed) return; action = HUNT_ANIMS[nextAction] ? nextAction : 'idle'; frame = 0; const img = new Image(); img.onload = () => { if (destroyed) return; usingStaticFallback = false; sheet = img; }; img.onerror = () => { if (destroyed) return; if (action !== 'idle') loadAction('idle'); else { sheet = null; drawStatic(fallbackImgUrl); } }; img.src = `${baseUrl}_${action}.png`; };
-      const loop = (now) => { if (destroyed) return; const cfg = HUNT_ANIMS[action] || HUNT_ANIMS.idle; if (sheet && !usingStaticFallback && now - lastTick >= 1000 / cfg.fps) { lastTick = now; const frameW = Math.max(1, Math.floor(sheet.naturalWidth / cfg.frames)); const frameH = sheet.naturalHeight || 128; if (canvas.width !== frameW || canvas.height !== frameH) { canvas.width = frameW; canvas.height = frameH; } ctx.clearRect(0, 0, frameW, frameH); ctx.drawImage(sheet, frame * frameW, 0, frameW, frameH, 0, 0, frameW, frameH); frame += 1; if (frame >= cfg.frames) { if (cfg.loop) frame = 0; else { loadAction('idle'); rafId = requestAnimationFrame(loop); return; } } } rafId = requestAnimationFrame(loop); };
+      const loop = (now) => { if (destroyed) return; const cfg = HUNT_ANIMS[action] || HUNT_ANIMS.idle; if (sheet && !usingStaticFallback && now - lastTick >= 1000 / cfg.fps) { lastTick = now; const frameW = Math.max(1, Math.floor(sheet.naturalWidth / cfg.frames)); const frameH = sheet.naturalHeight || 128; if (canvas.width !== frameW || canvas.height !== frameH) { canvas.width = frameW; canvas.height = frameH; } ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(sheet, frame * frameW, 0, frameW, frameH, 0, 0, frameW, frameH); frame += 1; if (frame >= cfg.frames) { if (cfg.loop) frame = 0; else { loadAction('idle'); rafId = requestAnimationFrame(loop); return; } } } rafId = requestAnimationFrame(loop); };
       loadAction('idle'); rafId = requestAnimationFrame(loop);
       return { play(a) { loadAction(a); }, destroy() { destroyed = true; if (rafId) cancelAnimationFrame(rafId); } };
     }
@@ -823,15 +825,45 @@
       if (code === 'testemoedas') {
         if (!backendOk) c.gold = (Number(c.gold) || 0) + 1000000;
         summary = 'Você recebeu 1.000.000 de ouro (código: testemoedas).';
+      } else if (code === 'potvida' || code === 'hpsuprema') {
+        if (!backendOk) {
+          c.hp_potion_count = (Number(c.hp_potion_count) || 0) + 5000;
+          upsertBagItem({
+            id: 'potion_hp_supreme',
+            name: 'Poção de Vida Suprema (100% HP)',
+            kind: 'potion_hp',
+            rarity: 'lendario',
+            value: 50,
+            healPct: 1.0,
+            imageId: 'potion_hp'
+          }, 5000);
+          c.inventory = state.bagItems;
+        }
+        summary = 'Você recebeu 5.000 Poções de Vida Suprema (100% HP).';
+      } else if (code === 'potmana' || code === 'mpsuprema') {
+        if (!backendOk) {
+          c.mp_potion_count = (Number(c.mp_potion_count) || 0) + 5000;
+          upsertBagItem({
+            id: 'potion_mp_supreme',
+            name: 'Poção de Mana Suprema (100% MP)',
+            kind: 'potion_mp',
+            rarity: 'lendario',
+            value: 50,
+            manaPct: 1.0,
+            imageId: 'potion_mp'
+          }, 5000);
+          c.inventory = state.bagItems;
+        }
+        summary = 'Você recebeu 5.000 Poções de Mana Suprema (100% MP).';
       } else if (code === 'testepotions') {
         if (!backendOk) {
           c.hp_potion_count = (Number(c.hp_potion_count) || 0) + 5000;
           c.mp_potion_count = (Number(c.mp_potion_count) || 0) + 5000;
-          upsertBagItem({ id: 'potion_hp_supreme', name: 'Poção de HP Suprema (100%)', kind: 'potion_hp', rarity: 'lendario', value: 50, healPct: 1.0, imageId: 'potion_hp' }, 5000);
-          upsertBagItem({ id: 'potion_mp_supreme', name: 'Poção de MP Suprema (100%)', kind: 'potion_mp', rarity: 'lendario', value: 50, manaPct: 1.0, imageId: 'potion_mp' }, 5000);
+          upsertBagItem({ id: 'potion_hp_supreme', name: 'Poção de Vida Suprema (100% HP)', kind: 'potion_hp', rarity: 'lendario', value: 50, healPct: 1.0, imageId: 'potion_hp' }, 5000);
+          upsertBagItem({ id: 'potion_mp_supreme', name: 'Poção de Mana Suprema (100% MP)', kind: 'potion_mp', rarity: 'lendario', value: 50, manaPct: 1.0, imageId: 'potion_mp' }, 5000);
           c.inventory = state.bagItems;
         }
-        summary = 'Você recebeu 5.000 poções de HP (100%) e 5.000 poções de MP (100%) (código: testepotions).';
+        summary = 'Você recebeu 5.000 Poções de Vida Suprema (100% HP) e 5.000 Poções de Mana Suprema (100% MP).';
       } else if (code === 'testeforja') {
         if (!backendOk) {
           c.essences = (Number(c.essences) || 0) + 500;
