@@ -44,12 +44,6 @@
     .char-portrait svg, .char-portrait img { width: 100%; max-width: 300px; height: 300px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); display: block; margin: 0 auto; image-rendering: pixelated; background: #141720; }
     .gender-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
     .gender-btn.active { background: #2b1d22; border-color: var(--accent); color: #fff; font-weight: 600; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .tab-btn.active { background: #232838; border-color: var(--gold); color: var(--gold); font-weight: 600; }
-    .tab-panel { display: none; } .tab-panel.active { display: block; }
-    .swatch-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); padding: 0; }
-    .swatch.active { border-color: var(--gold); transform: scale(1.1); }
     .hero-paperdoll { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; align-items: stretch; }
     @media (max-width: 820px) { .hero-paperdoll { grid-template-columns: repeat(2, minmax(120px, 1fr)); } }
     .equip-slot { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; min-height: 92px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
@@ -150,17 +144,11 @@
             <div><label for="class-select">Classe</label><select id="class-select"></select></div>
           </div>
           <label>Gênero</label>
-          <div class="gender-toggle"><button type="button" class="gender-btn active" data-gender="Masculino">Masculino</button><button type="button" class="gender-btn" data-gender="Feminino">Feminino</button></div>
-          <div class="tabs">
-            <button type="button" class="tab-btn active" data-tab="face">Rosto &amp; Pele</button>
-            <button type="button" class="tab-btn" data-tab="hair">Cabelo &amp; Barba</button>
-            <button type="button" class="tab-btn" data-tab="body">Corpo</button>
-            <button type="button" class="tab-btn" data-tab="lore">Classe &amp; Lore</button>
+          <div class="gender-toggle">
+            <button type="button" class="gender-btn active" data-gender="Masculino">Masculino</button>
+            <button type="button" class="gender-btn" data-gender="Feminino">Feminino</button>
           </div>
-          <div class="tab-panel active" id="tab-face"><label>Tom de pele</label><div class="swatch-row" id="skin-swatches"></div><label>Íris</label><div class="swatch-row" id="eye-swatches"></div></div>
-          <div class="tab-panel" id="tab-hair"><label>Cor capilar</label><div class="swatch-row" id="hair-swatches"></div><label for="beard-style">Barba</label><select id="beard-style"><option value="nenhuma">Limpo</option><option value="por-fazer">Por fazer</option><option value="cheia">Barba Cerrada</option><option value="longa">Barba Longa</option></select></div>
-          <div class="tab-panel" id="tab-body"><label for="body-build">Compleição</label><select id="body-build"><option value="atletico">Atlético</option><option value="robusto">Robusto</option><option value="esguio">Esguio</option><option value="colossal">Colossal</option></select></div>
-          <div class="tab-panel" id="tab-lore"><div class="tomo-box" id="creator-class-lore"></div></div>
+          <div class="tomo-box" id="creator-class-lore"></div>
           <div class="actions"><button id="btn-create-char" class="primary" type="button">Criar Personagem</button></div>
           <p class="status-msg" id="create-msg"></p>
         </div>
@@ -299,9 +287,7 @@
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-    const SKIN_COLORS = ['#f3cfb8', '#e3b593', '#c88d65', '#9d6541', '#694228', '#3e2719'];
-    const HAIR_COLORS = ['#16171d', '#493122', '#7a4d2c', '#b7894a', '#9c2d2a', '#cfd6e4'];
-    const EYE_COLORS = ['#4c78a8', '#3d9970', '#8c564b', '#d9483b', '#f0b429', '#8c96a8'];
+    const RANDOM_NAMES = ['Malakor', 'Vespera', 'Kaelen', 'Lyra', 'Thorne', 'Morwen', 'Soren', 'Isolde', 'Draven', 'Aurelia', 'Caelum', 'Nyx'];
     const RARITY_RANK = { comum: 0, magico: 1, raro: 2, epico: 3, lendario: 4, ancestral: 5 };
     const IAS_BREAKPOINTS = [{ pct: 0, mult: 1.0 }, { pct: 15, mult: 1.15 }, { pct: 35, mult: 1.35 }, { pct: 60, mult: 1.6 }, { pct: 95, mult: 1.95 }];
     const SLOT_LABELS = { head: 'Cabeça', chest: 'Torso', mainHand: 'Mão Principal', neck: 'Amuleto', ring1: 'Anel 1' };
@@ -309,13 +295,13 @@
     const CLASS_SPRITE_ID_MAP = {
       valkyrie: 'valkyrie', valquirio: 'valkyrie', valquiria: 'valkyrie',
       rune_architect: 'rune_architect', 'arquiteto de runas': 'rune_architect', 'arquiteta de runas': 'rune_architect',
-      hidden_blade: 'hidden_blade', 'lamina oculta': 'hidden_blade', shinobi: 'hidden_blade', kunoichi: 'hidden_blade',
+      hidden_blades: 'hidden_blades', hidden_blade: 'hidden_blades', 'laminas ocultas': 'hidden_blades', 'lamina oculta': 'hidden_blades', shinobi: 'hidden_blades', kunoichi: 'hidden_blades',
       blood_raider: 'blood_raider', 'saqueador de sangue': 'blood_raider', 'saqueadora de sangue': 'blood_raider',
       tracker: 'tracker', rastreador: 'tracker', rastreadora: 'tracker',
-      noctivago: 'noctivago', noctivaga: 'noctivago',
+      nightstalker: 'nightstalker', noctivago: 'nightstalker', noctivaga: 'nightstalker',
       inquisitor: 'inquisitor', inquisidora: 'inquisitor',
       grove_warden: 'grove_warden', 'guardiao da mata': 'grove_warden', 'guardia da mata': 'grove_warden',
-      aether_mage: 'aether_mage', 'mago do eter': 'aether_mage', 'maga do eter': 'aether_mage',
+      ether_mage: 'ether_mage', aether_mage: 'ether_mage', 'mago do eter': 'ether_mage', 'maga do eter': 'ether_mage',
       ash_knight: 'ash_knight', 'cavaleiro de cinzas': 'ash_knight', 'cavaleira de cinzas': 'ash_knight',
       shadow_hunter: 'shadow_hunter', 'cacador das sombras': 'shadow_hunter', 'cacadora das sombras': 'shadow_hunter',
       basalt_pilgrim: 'basalt_pilgrim', 'peregrino de basalto': 'basalt_pilgrim', 'peregrina de basalto': 'basalt_pilgrim',
@@ -342,7 +328,7 @@
       combatInitialized: false,
       huntHeroAnim: null, huntMobAnim: null, huntHeroKey: '', huntMobKey: '',
       combat: { heroHp: 120, heroMaxHp: 120, heroMp: 60, heroMaxMp: 60, barrier: 0, fortify: 0, mobHp: 100, mobMaxHp: 100, kills: 0, turn: 0 },
-      creator: { gender: 'Masculino', skinColor: SKIN_COLORS[1], hairColor: HAIR_COLORS[0], eyeColor: EYE_COLORS[3], beardStyle: 'por-fazer', bodyBuild: 'atletico' }
+      creator: { gender: 'Masculino' }
     };
     const $ = (id) => document.getElementById(id);
     const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -371,7 +357,7 @@
       const found = catalog.find(
         (c) => c.id === raw || normalizeKey(c.base) === norm || normalizeKey(c.m) === norm || normalizeKey(c.f) === norm
       );
-      if (found?.id) return found.id;
+      if (found?.id) return CLASS_SPRITE_ID_MAP[found.id] || found.id;
       if (CLASS_SPRITE_ID_MAP[raw]) return CLASS_SPRITE_ID_MAP[raw];
       if (CLASS_SPRITE_ID_MAP[norm]) return CLASS_SPRITE_ID_MAP[norm];
       return norm.replace(/[^a-z0-9]+/g, '_') || 'valkyrie';
@@ -385,7 +371,7 @@
       if (!container) return;
       const gender = charOrCreator?.gender || state.creator.gender || 'Masculino';
       const className = charOrCreator?.class_name || charOrCreator?.className || '';
-      const fallbackSvg = buildHeroSvg({ gender, appearance: charOrCreator?.appearance || charOrCreator });
+      const fallbackSvg = buildHeroSvg();
       container.innerHTML = '';
       const img = document.createElement('img');
       img.alt = className || 'Personagem';
@@ -797,9 +783,8 @@
       if (getHeroHpPct() >= 20) state.knockoutLocked = false; if (state.combat.heroHp >= state.combat.heroMaxHp) state.hotelHealingActive = false;
       renderBars(); updateHotelRecoveryUI(); renderTomoEncounterBox(); persistCombatState();
     }
-    function buildHeroSvg(c) {
-      const app = c?.appearance || state.creator || {}; const skin = app.skinColor || '#e3b593'; const hair = app.hairColor || '#16171d'; const eye = app.eyeColor || '#d9483b';
-      return `<svg viewBox="0 0 300 320" width="100%" height="100%"><rect width="300" height="320" fill="#141720"/><path d="M62,320 C68,224 232,224 238,320 Z" fill="#464d5c" stroke="#b88b3a" stroke-width="3"/><rect x="134" y="150" width="32" height="44" rx="8" fill="${skin}"/><ellipse cx="150" cy="116" rx="44" ry="46" fill="${skin}"/><path d="M104,108 C108,58 192,58 196,108 Z" fill="${hair}"/><circle cx="133" cy="116" r="6" fill="#eceef4"/><circle cx="167" cy="116" r="6" fill="#eceef4"/><circle cx="133" cy="116" r="3.5" fill="${eye}"/><circle cx="167" cy="116" r="3.5" fill="${eye}"/></svg>`;
+    function buildHeroSvg() {
+      return `<svg viewBox="0 0 300 320" width="100%" height="100%"><rect width="300" height="320" fill="#141720"/><path d="M62,320 C68,224 232,224 238,320 Z" fill="#464d5c" stroke="#b88b3a" stroke-width="3"/><circle cx="150" cy="116" r="42" fill="#2c3242" stroke="#b88b3a" stroke-width="3"/></svg>`;
     }
     function syncHuntSprites(area) {
       const isFarmTab = $('gtab-farm')?.style.display !== 'none';
@@ -815,7 +800,7 @@
           $('hero-sprite'),
           `/sprites/classes/${getGenderFolder(gender)}/hunt/${classId}`,
           getStaticClassPortraitUrl(c.class_name, gender),
-          buildHeroSvg(c)
+          buildHeroSvg()
         );
       }
       const mobSlug = toSlug(area?.mob || 'guarda-de-vespera-sanctum');
@@ -873,11 +858,11 @@
     }
     function renderCreatorPreview() {
       const cr = state.creator; const meta = resolveClassMeta($('class-select').value, cr.gender);
-      $('preview-title').textContent = $('char-name').value.trim() || 'Sem nome'; $('preview-sub').textContent = `${cr.gender} · ${meta.displayName}`; $('preview-desc').textContent = meta.desc || '';
-      $('creator-class-lore').innerHTML = `<div><strong>Variante:</strong> ${escapeHtml(meta.displayName)}</div><div class="bag-meta"><strong>Armas:</strong> ${escapeHtml(formatWeaponsDisplay(meta.mainWeapons) || '-')}</div><div class="bag-meta"><em>${escapeHtml(meta.lore || '')}</em></div>`;
-      renderStaticPortrait($('char-svg-preview'), { gender: cr.gender, class_name: meta.base, appearance: cr });
-      const renderSw = (id, arr, cur, fn) => { $(id).innerHTML = ''; arr.forEach((col) => { const b = document.createElement('button'); b.type = 'button'; b.className = `swatch ${col === cur ? 'active' : ''}`; b.style.background = col; b.onclick = () => fn(col); $(id).appendChild(b); }); };
-      renderSw('skin-swatches', SKIN_COLORS, cr.skinColor, (col) => { cr.skinColor = col; renderCreatorPreview(); }); renderSw('hair-swatches', HAIR_COLORS, cr.hairColor, (col) => { cr.hairColor = col; renderCreatorPreview(); }); renderSw('eye-swatches', EYE_COLORS, cr.eyeColor, (col) => { cr.eyeColor = col; renderCreatorPreview(); });
+      $('preview-title').textContent = $('char-name').value.trim() || 'Sem nome';
+      $('preview-sub').textContent = `${cr.gender} · ${meta.displayName}`;
+      $('preview-desc').textContent = meta.desc || '';
+      $('creator-class-lore').innerHTML = `<div><strong>Variante:</strong> ${escapeHtml(meta.displayName)}</div><div class="bag-meta"><strong>Armas:</strong> ${escapeHtml(formatWeaponsDisplay(meta.mainWeapons) || '-')}</div><div class="bag-meta" style="margin-top:6px;"><em>${escapeHtml(meta.lore || meta.desc || '')}</em></div>`;
+      renderStaticPortrait($('char-svg-preview'), { gender: cr.gender, class_name: meta.base });
     }
     function renderBag() {
       const list = $('bag-list'); list.innerHTML = ''; $('bag-subtitle').textContent = `${state.bagItems.length} itens`;
@@ -946,11 +931,28 @@
     $('btn-login').onclick = async () => { const { error } = await state.supabase.auth.signInWithPassword({ email: $('auth-email').value.trim(), password: $('auth-password').value }); if (error) $('auth-msg').textContent = error.message; };
     $('btn-signup').onclick = async () => { const { error } = await state.supabase.auth.signUp({ email: $('auth-email').value.trim(), password: $('auth-password').value }); if (error) $('auth-msg').textContent = error.message; };
     $('btn-logout').onclick = () => state.supabase.auth.signOut();
-    $('char-name').oninput = renderCreatorPreview; $('class-select').onchange = renderCreatorPreview;
-    document.querySelectorAll('.gender-btn').forEach((b) => b.onclick = () => { state.creator.gender = b.dataset.gender; document.querySelectorAll('.gender-btn').forEach((x) => x.classList.toggle('active', x === b)); renderCreatorPreview(); });
-    document.querySelectorAll('.tab-btn').forEach((b) => b.onclick = () => { const t = b.dataset.tab; document.querySelectorAll('.tab-btn').forEach((x) => x.classList.toggle('active', x === b)); document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${t}`)); });
-    $('btn-randomize').onclick = () => { const pick = (a) => a[Math.floor(Math.random() * a.length)]; state.creator.gender = pick(['Masculino', 'Feminino']); state.creator.skinColor = pick(SKIN_COLORS); state.creator.hairColor = pick(HAIR_COLORS); state.creator.eyeColor = pick(EYE_COLORS); renderCreatorPreview(); };
-    $('btn-create-char').onclick = async () => { const meta = resolveClassMeta($('class-select').value, state.creator.gender); const d = await api('/api/character/create', { method: 'POST', body: JSON.stringify({ name: $('char-name').value.trim() || 'Herói', gender: state.creator.gender, className: meta.base, appearance: state.creator }) }); state.character = d.character; await loadCharacter(true); };
+    $('char-name').oninput = renderCreatorPreview;
+    $('class-select').onchange = renderCreatorPreview;
+    document.querySelectorAll('.gender-btn').forEach((b) => b.onclick = () => {
+      state.creator.gender = b.dataset.gender;
+      document.querySelectorAll('.gender-btn').forEach((x) => x.classList.toggle('active', x === b));
+      renderCreatorPreview();
+    });
+    $('btn-randomize').onclick = () => {
+      const pick = (a) => a[Math.floor(Math.random() * a.length)];
+      const nextGender = pick(['Masculino', 'Feminino']);
+      state.creator.gender = nextGender;
+      document.querySelectorAll('.gender-btn').forEach((x) => x.classList.toggle('active', x.dataset.gender === nextGender));
+      $('char-name').value = pick(RANDOM_NAMES);
+      const options = [...$('class-select').options];
+      if (options.length) $('class-select').value = pick(options).value;
+      renderCreatorPreview();
+    };
+    $('btn-create-char').onclick = async () => {
+      const meta = resolveClassMeta($('class-select').value, state.creator.gender);
+      const d = await api('/api/character/create', { method: 'POST', body: JSON.stringify({ name: $('char-name').value.trim() || 'Herói', gender: state.creator.gender, className: meta.base, appearance: { gender: state.creator.gender } }) });
+      state.character = d.character; await loadCharacter(true);
+    };
     $('btn-return-farm-hotel').onclick = async () => { if (getHeroHpPct() < 20) return; state.knockoutLocked = false; state.hotelHealingActive = false; updateHotelRecoveryUI(); await persistCombatState(); switchGameTab('farm'); };
     $('area-select').onchange = () => renderTomoEncounterBox();
     $('btn-select-area').onclick = async () => { const d = await api('/api/area/select', { method: 'POST', body: JSON.stringify({ areaId: $('area-select').value, difficulty: $('difficulty-select').value }) }); state.character = d.character; syncCombat(true); if (d.character.current_area === 'hesperia_city') switchGameTab('city'); };
