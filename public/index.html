@@ -948,7 +948,23 @@
       });
     }
     function showPrologueBeforeCreate() {
-      return playCrawlSequence({ title: 'Prólogo — O Juramento sob as Cinzas', caption: 'Antes da Criação', finishLabel: 'Forjar meu Herói', baseDurationSec: 36, bgUrl: DEFAULT_PROLOGUE_BG_URL, paragraphs: [{ heading: 'Vespera Sanctum' }, { text: 'Quando o céu rachou sobre Vespera Sanctum, os sinos não tocaram para salvar ninguém.' }, { callout: 'Flagellum Dei é uma sentença.' }] });
+      return playCrawlSequence({
+        title: 'Prólogo — O Juramento sob as Cinzas',
+        caption: 'Antes da Criação',
+        finishLabel: 'Forjar meu Herói',
+        baseDurationSec: 52,
+        bgUrl: DEFAULT_PROLOGUE_BG_URL,
+        paragraphs: [
+          { heading: 'Vespera Sanctum' },
+          { text: 'Quando o céu rachou sobre Vespera Sanctum, os sinos não tocaram para salvar ninguém.' },
+          { text: 'Durante séculos, os relicários guardaram o silêncio dos santos — até o dia em que o ouro apodreceu nas mãos dos que juraram proteger a cidade.' },
+          { text: 'Dos Tomos esquecidos vieram nomes que ninguém ousava pronunciar em voz alta, e com eles veio a fome: criaturas de cinza, ferro e prece distorcida.' },
+          { text: 'As muralhas não caíram por falta de pedra. Caíram porque os votos foram quebrados.' },
+          { callout: 'Flagellum Dei é uma sentença.' },
+          { text: 'Agora, entre as ruínas do santuário, resta apenas quem aceita carregar o peso do aço, das runas e da própria culpa.' },
+          { callout: 'Ergue o teu nome. O flagelo começa agora.' }
+        ]
+      });
     }
     function playBaptismAfterCreate(character) {
       if (!character) return Promise.resolve();
