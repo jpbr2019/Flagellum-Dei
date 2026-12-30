@@ -151,6 +151,10 @@
     .fighter-sprite { width: 104px; height: 118px; transition: transform 0.14s ease, filter 0.14s ease; transform-origin: bottom center; }
     .fighter-sprite.hero-attack { transform: translateX(36px) scale(1.06); }
     .fighter-sprite.mob-attack { transform: translateX(-36px) scale(1.06); }
+    .fighter-sprite.is-painted { width: 132px; height: 156px; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.85)); }
+    .fighter-sprite.is-painted canvas { image-rendering: auto; transform-origin: 50% 95%; animation: paintedIdleBreath 2.8s ease-in-out infinite; }
+    .fighter-sprite.is-painted.painted-attack canvas { animation: paintedAttackLunge 0.34s ease-out 1; }
+    .fighter-sprite.is-painted.painted-hurt canvas { animation: paintedHurtRecoil 0.32s ease-out 1; }
     .float-popup { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); font-weight: 800; font-size: 0.92rem; pointer-events: none; white-space: nowrap; text-shadow: 0 2px 6px rgba(0,0,0,0.95); animation: floatUp 0.95s ease-out forwards; z-index: 6; }
     .float-popup.dmg-out { color: #ffd166; }
     .float-popup.dmg-in { color: #ff6b6b; }
@@ -554,6 +558,49 @@
       object-fit: contain;
       image-rendering: pixelated;
       display: block;
+    }
+    .city-walker.is-painted { transform: translate(-50%, -95%); }
+    .city-walker.is-painted .cw-name { margin-bottom: 1px; font-size: 0.68rem; }
+    .city-walker.is-painted .cw-sprite-wrap {
+      width: 108px;
+      height: 134px;
+      transform-origin: 50% 94%;
+      filter: drop-shadow(0 0 1px rgba(205, 228, 240, 0.45)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.94));
+    }
+    .city-walker.is-painted .cw-sprite-wrap canvas {
+      image-rendering: auto;
+      transform-origin: 50% 96%;
+      animation: paintedIdleBreath 2.9s ease-in-out infinite;
+    }
+    .city-walker.is-painted.is-walking .cw-sprite-wrap { animation: none; }
+    .city-walker.is-painted.is-walking .cw-sprite-wrap.facing-left { animation: none; transform: scaleX(-1); }
+    .city-walker.is-painted.is-walking .cw-sprite-wrap canvas { animation: paintedWalkStride 0.38s ease-in-out infinite; }
+    .city-walker.is-painted .cw-shadow {
+      width: 56px;
+      height: 14px;
+      margin-top: -7px;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.36) 58%, rgba(0, 0, 0, 0) 100%);
+    }
+    .city-walker.is-painted .cw-dust { bottom: 4px; width: 7px; height: 7px; }
+    @keyframes paintedIdleBreath {
+      0%, 100% { transform: translateY(0px) scaleY(1) scaleX(1); }
+      50% { transform: translateY(-1.5px) scaleY(1.018) scaleX(0.992); }
+    }
+    @keyframes paintedWalkStride {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      25% { transform: translateY(-5px) rotate(-2.4deg); }
+      50% { transform: translateY(0px) rotate(0deg); }
+      75% { transform: translateY(-4px) rotate(2.4deg); }
+    }
+    @keyframes paintedAttackLunge {
+      0% { transform: translateX(0) rotate(0deg) scale(1); filter: brightness(1); }
+      38% { transform: translateX(22px) rotate(4deg) scale(1.07); filter: brightness(1.24); }
+      100% { transform: translateX(0) rotate(0deg) scale(1); filter: brightness(1); }
+    }
+    @keyframes paintedHurtRecoil {
+      0% { transform: translateX(0) rotate(0deg); filter: brightness(1); }
+      32% { transform: translateX(-14px) rotate(-5deg); filter: brightness(1.35) sepia(0.45) hue-rotate(-38deg) saturate(2.4); }
+      100% { transform: translateX(0) rotate(0deg); filter: brightness(1); }
     }
 
     /* Floating Compact Hero HUD & Top-Right Micro-Actions */
@@ -1572,14 +1619,120 @@
       const g = charOrCreator?.gender || state.creator.gender || 'Masculino'; const cn = charOrCreator?.class_name || charOrCreator?.className || '';
       container.innerHTML = ''; const img = document.createElement('img'); img.alt = cn || 'Personagem'; img.onerror = () => { container.innerHTML = buildHeroSvg(); }; img.src = getStaticClassPortraitUrl(cn, g); container.appendChild(img);
     }
-    function createHuntAnimator(container, baseUrl, fallbackImgUrl, fallbackSvg) {
-      if (!container) return null; container.innerHTML = ''; const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128; canvas.style.cssText = 'width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block;';
-      const ctx = canvas.getContext('2d'); container.appendChild(canvas);
-      let action = 'idle', frame = 0, sheet = null, usingStaticFallback = false, destroyed = false, rafId = null, lastTick = 0;
-      const drawStatic = (src) => { if (!src) { if (!destroyed) container.innerHTML = fallbackSvg; return; } const img = new Image(); img.onload = () => { if (destroyed) return; usingStaticFallback = true; canvas.width = img.naturalWidth || 128; canvas.height = img.naturalHeight || 128; ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0); }; img.onerror = () => { if (!destroyed) container.innerHTML = fallbackSvg; }; img.src = src; };
-      const loadAction = (nextAction) => { if (destroyed) return; action = HUNT_ANIMS[nextAction] ? nextAction : 'idle'; frame = 0; const img = new Image(); img.onload = () => { if (destroyed) return; usingStaticFallback = false; sheet = img; }; img.onerror = () => { if (destroyed) return; if (action !== 'idle') loadAction('idle'); else { sheet = null; drawStatic(fallbackImgUrl); } }; img.src = `${baseUrl}_${action}.png`; };
-      const loop = (now) => { if (destroyed) return; const cfg = HUNT_ANIMS[action] || HUNT_ANIMS.idle; if (sheet && !usingStaticFallback && now - lastTick >= 1000 / cfg.fps) { lastTick = now; const frameW = Math.max(1, Math.floor(sheet.naturalWidth / cfg.frames)); const frameH = sheet.naturalHeight || 128; if (canvas.width !== frameW || canvas.height !== frameH) { canvas.width = frameW; canvas.height = frameH; } ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(sheet, frame * frameW, 0, frameW, frameH, 0, 0, frameW, frameH); frame += 1; if (frame >= cfg.frames) { if (cfg.loop) frame = 0; else { loadAction('idle'); rafId = requestAnimationFrame(loop); return; } } } rafId = requestAnimationFrame(loop); };
-      loadAction('idle'); rafId = requestAnimationFrame(loop);
+    function createHuntAnimator(container, baseUrl, fallbackImgUrl, fallbackSvg, options = {}) {
+      if (!container) return null;
+      container.innerHTML = '';
+      container.classList.remove('is-painted', 'painted-attack', 'painted-hurt');
+      const canvas = document.createElement('canvas');
+      canvas.width = 128; canvas.height = 128;
+      canvas.style.cssText = 'width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block;';
+      const ctx = canvas.getContext('2d');
+      container.appendChild(canvas);
+      let action = 'idle', frame = 0, sheet = null, idlePaintedImg = null, isPainted = false, usingStaticFallback = false, destroyed = false, rafId = null, lastTick = 0;
+      const missingActions = new Set();
+      const notifyMode = (mode, img) => {
+        if (destroyed) return;
+        container.classList.toggle('is-painted', mode === 'painted');
+        canvas.style.imageRendering = mode === 'painted' ? 'auto' : 'pixelated';
+        options.onModeChange?.(mode, img);
+      };
+      const drawFullImage = (img, smooth = true) => {
+        const w = Math.max(1, img.naturalWidth || 128);
+        const h = Math.max(1, img.naturalHeight || 128);
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+        ctx.imageSmoothingEnabled = smooth;
+        if (smooth) ctx.imageSmoothingQuality = 'high';
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+      };
+      const triggerPaintedPulse = (act) => {
+        if (destroyed) return;
+        const cls = act === 'attack' ? 'painted-attack' : act === 'hurt' ? 'painted-hurt' : '';
+        if (!cls) return;
+        container.classList.remove('painted-attack', 'painted-hurt');
+        void container.offsetWidth;
+        container.classList.add(cls);
+        setTimeout(() => { if (!destroyed) container.classList.remove(cls); }, 360);
+      };
+      const drawStatic = (src) => {
+        if (!src) { notifyMode('fallback', null); if (!destroyed) container.innerHTML = fallbackSvg; return; }
+        const img = new Image();
+        img.onload = () => {
+          if (destroyed) return;
+          usingStaticFallback = true; isPainted = false; sheet = null;
+          drawFullImage(img, true);
+          notifyMode('fallback', img);
+        };
+        img.onerror = () => { notifyMode('fallback', null); if (!destroyed) container.innerHTML = fallbackSvg; };
+        img.src = src;
+      };
+      const applyLoadedSprite = (img, targetAction) => {
+        const ratio = img.naturalWidth / Math.max(1, img.naturalHeight);
+        const singlePainted = ratio < 2.2;
+        usingStaticFallback = false;
+        if (singlePainted) {
+          isPainted = true;
+          sheet = null;
+          if (targetAction === 'idle' || !idlePaintedImg) idlePaintedImg = img;
+          drawFullImage(img, true);
+          notifyMode('painted', img);
+          if (targetAction === 'attack' || targetAction === 'hurt') triggerPaintedPulse(targetAction);
+        } else {
+          isPainted = false;
+          sheet = img;
+          ctx.imageSmoothingEnabled = false;
+          notifyMode('sheet', img);
+        }
+      };
+      const loadAction = (nextAction) => {
+        if (destroyed) return;
+        const resolved = HUNT_ANIMS[nextAction] ? nextAction : 'idle';
+        action = resolved; frame = 0;
+        const url = `${baseUrl}_${resolved}.png`;
+        if (resolved !== 'idle' && missingActions.has(url)) {
+          if (isPainted && idlePaintedImg) { drawFullImage(idlePaintedImg, true); triggerPaintedPulse(resolved); }
+          return;
+        }
+        const img = new Image();
+        img.onload = () => { if (destroyed) return; applyLoadedSprite(img, resolved); };
+        img.onerror = () => {
+          if (destroyed) return;
+          missingActions.add(url);
+          if (resolved !== 'idle') {
+            if (isPainted && idlePaintedImg) { drawFullImage(idlePaintedImg, true); triggerPaintedPulse(resolved); }
+            else loadAction('idle');
+          } else {
+            sheet = null; idlePaintedImg = null; isPainted = false;
+            drawStatic(fallbackImgUrl);
+          }
+        };
+        img.src = url;
+      };
+      const loop = (now) => {
+        if (destroyed) return;
+        const cfg = HUNT_ANIMS[action] || HUNT_ANIMS.idle;
+        if (sheet && !isPainted && !usingStaticFallback && now - lastTick >= 1000 / cfg.fps) {
+          lastTick = now;
+          const frameW = Math.max(1, Math.floor(sheet.naturalWidth / cfg.frames));
+          const frameH = sheet.naturalHeight || 128;
+          if (canvas.width !== frameW || canvas.height !== frameH) { canvas.width = frameW; canvas.height = frameH; }
+          ctx.imageSmoothingEnabled = false;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(sheet, frame * frameW, 0, frameW, frameH, 0, 0, frameW, frameH);
+          frame += 1;
+          if (frame >= cfg.frames) {
+            if (cfg.loop) frame = 0;
+            else { loadAction('idle'); rafId = requestAnimationFrame(loop); return; }
+          }
+        }
+        rafId = requestAnimationFrame(loop);
+      };
+      if (options.prefetchedIdle && options.prefetchedIdle.complete && options.prefetchedIdle.naturalWidth > 0) {
+        applyLoadedSprite(options.prefetchedIdle, 'idle');
+      } else {
+        loadAction('idle');
+      }
+      rafId = requestAnimationFrame(loop);
       return { play(a) { loadAction(a); }, destroy() { destroyed = true; if (rafId) cancelAnimationFrame(rafId); } };
     }
     function destroyHuntAnimators() { state.huntHeroAnim?.destroy(); state.huntMobAnim?.destroy(); state.huntHeroAnim = null; state.huntMobAnim = null; state.huntHeroKey = ''; state.huntMobKey = ''; }
@@ -2263,7 +2416,7 @@
     }
 
     function syncCityWalkerSprite() {
-      const wrap = $('city-walker-sprite'); const c = state.character;
+      const wrap = $('city-walker-sprite'); const walkerEl = $('city-walker'); const c = state.character;
       if (!wrap || !c) return;
       const gender = c.gender || state.creator.gender || 'Masculino';
       const classId = resolveClassSpriteId(c.class_name);
@@ -2271,16 +2424,27 @@
       if (cityWorld.walkerSpriteKey === key) return;
       cityWorld.walkerSpriteKey = key;
       cityWorld.walkerAnim?.destroy(); cityWorld.walkerAnim = null;
+      walkerEl?.classList.remove('is-painted');
+      wrap.classList.remove('is-painted');
       const fallbackSvg = buildWalkerFallbackSvg(classId);
       const baseUrl = `/sprites/classes/${getGenderFolder(gender)}/hunt/${classId}`;
       const portraitUrl = getStaticClassPortraitUrl(c.class_name, gender);
       const idleTest = new Image();
       idleTest.onload = () => {
         if (cityWorld.walkerSpriteKey !== key) return;
-        cityWorld.walkerAnim = createHuntAnimator(wrap, baseUrl, portraitUrl, fallbackSvg);
+        cityWorld.walkerAnim = createHuntAnimator(wrap, baseUrl, portraitUrl, fallbackSvg, {
+          prefetchedIdle: idleTest,
+          onModeChange: (mode) => {
+            const painted = mode === 'painted';
+            walkerEl?.classList.toggle('is-painted', painted);
+            wrap.classList.toggle('is-painted', painted);
+          }
+        });
       };
       idleTest.onerror = () => {
         if (cityWorld.walkerSpriteKey !== key) return;
+        walkerEl?.classList.remove('is-painted');
+        wrap.classList.remove('is-painted');
         const pImg = new Image();
         pImg.onload = () => {
           if (cityWorld.walkerSpriteKey !== key) return;
@@ -2313,9 +2477,10 @@
 
     function isPointWalkable(x, y) {
       if (x < 22 || x > 82 || y < 44 || y > 89) return false;
+      if (x > 34 && x < 45 && y > 60 && y < 71) return false;
       for (const [a, b] of CITY_WALK_EDGES) {
         const na = CITY_WALK_NODES[a], nb = CITY_WALK_NODES[b];
-        if (distToSegment(x, y, na.x, na.y, nb.x, nb.y) <= 6.2) return true;
+        if (distToSegment(x, y, na.x, na.y, nb.x, nb.y) <= 4.6) return true;
       }
       return false;
     }
