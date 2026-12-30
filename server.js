@@ -10,6 +10,9 @@ const {
   mergeBonusStats,
   appendInventoryWithLimit,
   resolveUpgradeAttempt,
+  PRESTIGE_MIN_LEVEL,
+  canPrestige,
+  getPrestigeGainedParagon,
   asyncHandler
 } = require('./lib/game-rules');
 
@@ -199,7 +202,7 @@ const CITY_HUB = {
     { id: 'inn', name: `Estalagem / Hotel de ${CITY_NAME}`, freeAccess: true, requirement: null, description: 'Descanso pago para recuperar HP/MP, remover nocaute e ganhar barreira.' },
     { id: 'blacksmith', name: 'Forja do Ferreiro', freeAccess: true, requirement: null, description: 'Fabricação por classe e upgrade (+1 a +12) com rolagem de dados.' },
     { id: 'reliquary', name: 'Relicário Profano', freeAccess: true, requirement: null, description: 'Inspeção de CR, ressonância e encaixe de runas com chance de falha.' },
-    { id: 'altar', name: 'Altar de Prestígio', freeAccess: true, requirement: null, description: 'Ressonância e Excelência (Paragon) sem bloqueio.' }
+    { id: 'altar', name: 'Altar de Prestígio', freeAccess: false, requirement: `Nível ${PRESTIGE_MIN_LEVEL}+`, description: `Ressonância e Excelência (Paragon) a partir do nível ${PRESTIGE_MIN_LEVEL} (ao alcançar o Tomo 2).` }
   ]
 };
 
@@ -474,7 +477,7 @@ app.get('/api/config', (_req, res) => {
     classes: CLASSES, classCatalog: CLASS_CATALOG, tomos: TOMOS, areas: AREAS, difficulties: DIFFICULTIES,
     cityHub: CITY_HUB, marketCatalog: MARKET_CATALOG, innTiers: INN_TIERS, forgeRecipes: FORGE_RECIPES,
     upgradeRules: UPGRADE_RULES, runeSocketChance: RUNE_SOCKET_CHANCE,
-    dropTables: AREA_DROP_TABLES, raritySellValues: RARITY_SELL_VALUES
+    dropTables: AREA_DROP_TABLES, raritySellValues: RARITY_SELL_VALUES, prestigeMinLevel: PRESTIGE_MIN_LEVEL
   });
 });
 
@@ -770,7 +773,10 @@ app.post('/api/stats/upgrade', requireAuth, asyncHandler(async (req, res) => {
 app.post('/api/prestige', requireAuth, asyncHandler(async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
-  const gainedParagon = Math.max(2, Math.floor((Number(char.level) || 1) / 2));
+  if (!canPrestige(char.level)) {
+    return res.status(400).json({ error: `Prestígio requer nível ${PRESTIGE_MIN_LEVEL} ou superior (nível atual: ${Number(char.level) || 1}).` });
+  }
+  const gainedParagon = getPrestigeGainedParagon(char.level);
   const { data, error } = await updateCharacter(char, { level: 1, xp: 0, current_area: 'hesperia_city', difficulty: 'normal', is_farming: false, last_claim_at: null, paragon_points: (Number(char.paragon_points) || 0) + gainedParagon, resonance: (Number(char.resonance) || 0) + 1, prestige_count: (Number(char.prestige_count) || 0) + 1 });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data), gainedParagon, gainedResonance: 1 });

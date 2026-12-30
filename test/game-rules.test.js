@@ -8,6 +8,9 @@ const {
   mergeBonusStats,
   appendInventoryWithLimit,
   resolveUpgradeAttempt,
+  PRESTIGE_MIN_LEVEL,
+  canPrestige,
+  getPrestigeGainedParagon,
   asyncHandler
 } = require('../lib/game-rules');
 
@@ -91,4 +94,16 @@ test('asyncHandler forwards rejected promises to Express next()', async () => {
   const wrapped = asyncHandler(async () => { throw err; });
   await wrapped({}, {}, (e) => { caught = e; });
   assert.equal(caught, err);
+});
+
+test('prestige requires minimum level 15 and rewards scaled Paragon points', () => {
+  assert.equal(PRESTIGE_MIN_LEVEL, 15);
+  assert.equal(canPrestige(1), false);
+  assert.equal(canPrestige(9), false);
+  assert.equal(canPrestige(14), false);
+  assert.equal(canPrestige(15), true);
+  assert.equal(canPrestige(40), true);
+  assert.equal(getPrestigeGainedParagon(1), 2);
+  assert.equal(getPrestigeGainedParagon(15), 7);
+  assert.equal(getPrestigeGainedParagon(30), 15);
 });

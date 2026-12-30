@@ -425,7 +425,7 @@
       <section class="card" id="gtab-status" style="display:none;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
           <div><h2 style="margin:0;">Status Completo</h2><div class="bag-meta" id="status-subtitle">-</div></div>
-          <div class="actions" style="margin:0;"><span class="pill gold" id="st-paragon-pill">Excelência (Paragon): 0</span><button type="button" id="btn-prestige" class="gold-btn">Prestígio (Livre)</button></div>
+          <div class="actions" style="margin:0;"><span class="pill gold" id="st-paragon-pill">Excelência (Paragon): 0</span><button type="button" id="btn-prestige" class="gold-btn">Prestígio (Nv. 15+)</button></div>
         </div>
         <p class="status-msg" id="status-msg"></p>
         <div class="status-grid">
@@ -1338,6 +1338,14 @@
     function renderStatusTab() {
       const c = state.character; if (!c) return; const s = getDerivedStats(); const meta = resolveClassMeta(c.class_name, c.gender || state.creator.gender);
       $('status-subtitle').textContent = `${meta.displayName} · Nv. ${s.lv} · Prestígio ${c.prestige_count || 0}`; $('st-paragon-pill').textContent = `Excelência (Paragon): ${c.paragon_points || 0}`;
+      const minPrestigeLv = Number(state.config?.prestigeMinLevel) || 15;
+      const btnPrestige = $('btn-prestige');
+      if (btnPrestige) {
+        const unlocked = s.lv >= minPrestigeLv;
+        btnPrestige.disabled = !unlocked;
+        btnPrestige.textContent = unlocked ? `Prestígio (Nv. ${minPrestigeLv}+)` : `Prestígio (Nv. ${minPrestigeLv})`;
+        btnPrestige.title = unlocked ? 'Reinicia nível para ganhar Ressonância e Excelência (Paragon).' : `Requer nível ${minPrestigeLv} (faltam ${minPrestigeLv - s.lv}).`;
+      }
       $('st-armor').textContent = s.armor; $('st-phys-mit').textContent = `${s.physMit}%`; $('st-res').textContent = `${s.elemRes}%`; $('st-barrier').textContent = `${Math.round(state.combat.barrier)} / ${Math.round(state.combat.fortify)}`; $('st-dodge').textContent = `${s.dodge}% / ${s.block}%`; $('st-pot').textContent = `${s.potency} / ${s.ccRes}`; $('st-cr').textContent = `${s.cr} / ${s.recCR}`; $('st-cr-mult').textContent = `${s.crMult.toFixed(2)}x`; $('st-res-mult').textContent = `${s.res} (+${s.res * 3}%)`; $('st-bp').textContent = `${s.bpMult.toFixed(2)}x`; $('st-gf').textContent = `+${s.gf}%`; $('st-mf').textContent = `+${s.mf}%`;
       $('b-str').textContent = s.b.strength || 0; $('b-dex').textContent = s.b.dexterity || 0; $('b-int').textContent = s.b.intelligence || 0; $('b-vit').textContent = s.b.vitality || 0; $('b-gf').textContent = s.b.goldFind || 0; $('b-mf').textContent = s.b.magicFind || 0;
     }
@@ -1688,7 +1696,7 @@
       try {
         const d = await api('/api/prestige', { method: 'POST', body: '{}' });
         state.character = mergeCharacterWithMirror(d.character); saveLocalCharacterMirror(state.character);
-        updateHud(); syncCombat(true, { initialFull: true }); showTopAnnounce('Prestígio', 'Você realizou Prestígio!', false);
+        updateHud(); syncCombat(true, { initialFull: true }); showTopAnnounce('Prestígio', `Você realizou Prestígio! +${d.gainedParagon || 0} Excelência, +${d.gainedResonance || 1} Ressonância.`, false);
       } catch (e) {
         $('status-msg').textContent = e.message; $('status-msg').className = 'status-msg err';
         showTopAnnounce('Erro', e.message, true);
