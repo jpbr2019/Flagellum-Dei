@@ -4,6 +4,14 @@ const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 const { addToStack, parseQuantity, takePotion } = require('./lib/inventory');
 const { updateVersionedCharacter } = require('./lib/character-store');
+const {
+  pickForgeMaterialDrop,
+  getEquipmentBonusStats,
+  mergeBonusStats,
+  appendInventoryWithLimit,
+  resolveUpgradeAttempt,
+  asyncHandler
+} = require('./lib/game-rules');
 
 const app = express();
 app.use(express.json({ limit: '256kb' }));
@@ -173,7 +181,7 @@ const UPGRADE_RULES = [
   { level: 5, success: 76, downgrade: 0, gold: 360, essences: 6 },
   { level: 6, success: 68, downgrade: 0, gold: 500, essences: 8 },
   { level: 7, success: 60, downgrade: 0, gold: 700, essences: 11 },
-  { level: 8, success: 48, downgrade: 35, gold: 1000, essences: 15 },
+  { level: 8, success: 48, downgrade: 0, gold: 1000, essences: 15 },
   { level: 9, success: 38, downgrade: 45, gold: 1400, essences: 20 },
   { level: 10, success: 28, downgrade: 55, gold: 1900, essences: 26 },
   { level: 11, success: 18, downgrade: 65, gold: 2600, essences: 34 },
@@ -288,7 +296,9 @@ function normalizeBonusStats(raw) {
 }
 function computeCombatRating(char) {
   const lv = Number(char.level) || 1;
-  const b = normalizeBonusStats(char.bonus_stats);
+  const baseBonus = normalizeBonusStats(char.bonus_stats);
+  const gearBonus = getEquipmentBonusStats(char.appearance?.equipped_gear);
+  const b = mergeBonusStats(baseBonus, gearBonus);
   const resonance = Number(char.resonance) || 0;
   const paragon = Number(char.paragon_points) || 0;
   const gear = Object.values(char.appearance?.equipped_gear || {}).filter(Boolean);
@@ -351,15 +361,17 @@ function normalizeCharacter(row) {
   const inventory = normalizeInventory(row.inventory);
   const bossKillsByTome = normalizeBossKills(row.appearance?.boss_kills_by_tome);
   const equippedGear = row.appearance?.equipped_gear && typeof row.appearance.equipped_gear === 'object' ? row.appearance.equipped_gear : {};
+  const gearStats = getEquipmentBonusStats(equippedGear);
+  const effectiveBonusStats = mergeBonusStats(bonusStats, gearStats);
   return {
     ...row, inventory, equipped_gear: equippedGear,
     hp_potion_count: inventory.filter((i) => i.kind === 'potion_hp').reduce((n, i) => n + i.quantity, 0),
     mp_potion_count: inventory.filter((i) => i.kind === 'potion_mp').reduce((n, i) => n + i.quantity, 0),
     rune_count: inventory.filter((i) => i.kind === 'rune').reduce((n, i) => n + i.quantity, 0),
-    boss_kills_by_tome: bossKillsByTome, bonus_stats: bonusStats, resonance, paragon_points: paragonPoints, prestige_count: prestigeCount,
+    boss_kills_by_tome: bossKillsByTome, bonus_stats: bonusStats, gear_stats: gearStats, effective_bonus_stats: effectiveBonusStats, resonance, paragon_points: paragonPoints, prestige_count: prestigeCount,
     combat_rating: computeCombatRating({ ...row, bonus_stats: bonusStats, resonance, paragon_points: paragonPoints }),
-    gold_find_pct: Math.round(bonusStats.goldFind * 5 + resonance * 4),
-    magic_find_pct: Math.round(bonusStats.magicFind * 5 + resonance * 3)
+    gold_find_pct: Math.round(effectiveBonusStats.goldFind * 5 + resonance * 4),
+    magic_find_pct: Math.round(effectiveBonusStats.magicFind * 5 + resonance * 3)
   };
 }
 function rollMobDrops(areaId, diffKey, seconds, opts = {}) {
@@ -382,6 +394,10 @@ function rollMobDrops(areaId, diffKey, seconds, opts = {}) {
       const isRune = /runa/i.test(name);
       const rIdx = RARITY_ORDER.indexOf(rarity);
       items.push({ id: crypto.randomUUID(), kind: isRune ? 'rune' : 'item', imageId: isRune ? 'rune_drop' : 'item_drop', runeBonus: isRune ? { crBonus: (rIdx + 1) * 25, strength: rIdx >= 2 ? 2 : 1 } : null, areaId, mob: table.mob, name, rarity, difficulty: diffKey, value: computeItemSellValue(rarity, areaId, diffKey), obtainedAt: nowIso });
+    }
+    if (table.itemPool.length && Math.random() < Math.min(0.35, 0.10 + qual.dropChanceBonus * 0.4)) {
+      const mat = pickForgeMaterialDrop();
+      items.push({ id: crypto.randomUUID(), kind: 'item', imageId: mat.imageId, areaId: 'hesperia_city', mob: table.mob, name: mat.name, rarity: mat.rarity, difficulty: 'normal', value: mat.value, obtainedAt: nowIso });
     }
   }
   return { rolls, gold, goldDrops, essences, items, cappedSeconds, crMult };
@@ -438,13 +454,13 @@ function sendCharacterUpdateError(res, error) {
   return res.status(status).json({ error: error?.message || 'Falha ao salvar o personagem.' });
 }
 
-async function requireAuth(req, res, next) {
+const requireAuth = asyncHandler(async (req, res, next) => {
   const token = (req.headers.authorization || '').startsWith('Bearer ') ? req.headers.authorization.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Token ausente.' });
   const { data, error } = await supabaseAdmin.auth.getUser(token);
   if (error || !data?.user) return res.status(401).json({ error: 'Sessão inválida ou expirada.' });
   req.user = data.user; next();
-}
+});
 
 app.get('/assets/items/:id.svg', (req, res) => {
   res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
@@ -462,15 +478,15 @@ app.get('/api/config', (_req, res) => {
   });
 });
 
-app.get('/api/forge/recipes', requireAuth, async (req, res) => {
+app.get('/api/forge/recipes', requireAuth, asyncHandler(async (req, res) => {
   const { data: char, error } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (error || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   const inv = normalizeInventory(char.inventory);
   const recipes = FORGE_RECIPES.map((r) => ({ ...r, plan: getRecipeMaterialPlan(r, inv) }));
   res.json({ recipes, innTiers: INN_TIERS, upgradeRules: UPGRADE_RULES });
-});
+}));
 
-app.post('/api/forge/craft', requireAuth, async (req, res) => {
+app.post('/api/forge/craft', requireAuth, asyncHandler(async (req, res) => {
   const { recipeId } = req.body || {};
   const recipe = FORGE_RECIPES.find((r) => r.id === recipeId);
   if (!recipe) return res.status(400).json({ error: 'Receita inválida.' });
@@ -488,13 +504,14 @@ app.post('/api/forge/craft', requireAuth, async (req, res) => {
   const nextInventory = [...inv.flatMap((it) => {
     const remaining = it.quantity - (consumedById.get(it.id) || 0);
     return remaining > 0 ? [{ ...it, quantity: remaining }] : [];
-  }), craftedItem].slice(-250);
+  }), craftedItem];
+  if (nextInventory.length > 250) return res.status(400).json({ error: 'A bolsa está cheia. Libere espaço antes de forjar.' });
   const { data, error } = await updateCharacter(char, { gold: (Number(char.gold) || 0) - goldCost, essences: (Number(char.essences) || 0) - essCost, inventory: nextInventory });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data), crafted: craftedItem });
-});
+}));
 
-app.post('/api/forge/upgrade', requireAuth, async (req, res) => {
+app.post('/api/forge/upgrade', requireAuth, asyncHandler(async (req, res) => {
   const { itemId, equippedSlot } = req.body || {};
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
@@ -524,28 +541,7 @@ app.post('/api/forge/upgrade', requireAuth, async (req, res) => {
   if (essences < rule.essences) return res.status(400).json({ error: `Essências insuficientes (requer ${rule.essences}).` });
 
   const roll = rollDice(100);
-  const success = roll <= rule.success;
-  let updatedLevel = curLv;
-  let downgradeRoll = null;
-  let downgraded = false;
-  let outcome = 'fail_safe';
-
-  if (success) {
-    updatedLevel = nextLv;
-    outcome = 'success';
-  } else if (curLv <= 7) {
-    updatedLevel = curLv;
-    outcome = 'fail_safe';
-  } else {
-    downgradeRoll = rollDice(100);
-    if (downgradeRoll <= rule.downgrade) {
-      updatedLevel = Math.max(7, curLv - 1);
-      downgraded = updatedLevel < curLv;
-      outcome = downgraded ? 'downgrade' : 'fail_floor';
-    } else {
-      outcome = 'fail_safe';
-    }
-  }
+  const { updatedLevel, success, downgraded, downgradeRoll, outcome } = resolveUpgradeAttempt(curLv, rule, roll, () => rollDice(100));
 
   const nextItem = { ...target, upgradeLevel: updatedLevel };
   if (equippedSlot) equipped[equippedSlot] = nextItem;
@@ -563,9 +559,9 @@ app.post('/api/forge/upgrade', requireAuth, async (req, res) => {
     character: normalizeCharacter(data),
     upgrade: { itemName: nextItem.name, fromLv: curLv, toLv: updatedLevel, targetLv: nextLv, chancePct: rule.success, downgradeChancePct: rule.downgrade, roll, downgradeRoll, success, downgraded, outcome }
   });
-});
+}));
 
-app.post('/api/inventory/socket-rune', requireAuth, async (req, res) => {
+app.post('/api/inventory/socket-rune', requireAuth, asyncHandler(async (req, res) => {
   const { targetItemId, runeItemId } = req.body || {};
   if (!targetItemId || !runeItemId) return res.status(400).json({ error: 'Informe o equipamento e a runa.' });
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
@@ -603,11 +599,12 @@ app.post('/api/inventory/socket-rune', requireAuth, async (req, res) => {
   const { data, error } = await updateCharacter(char, { inventory });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data), socketed: socketedItem, rollResult: { runeName: rune.name, targetName: target.name, chancePct, roll, success } });
-});
+}));
 
-app.post('/api/inn/rest', requireAuth, async (req, res) => {
+app.post('/api/inn/rest', requireAuth, asyncHandler(async (req, res) => {
   const { tierId } = req.body || {};
-  const tier = INN_TIERS.find((t) => t.id === tierId) || INN_TIERS[0];
+  const tier = INN_TIERS.find((t) => t.id === tierId);
+  if (!tier) return res.status(400).json({ error: 'Plano de hospedagem inválido.' });
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   const curGold = Number(char.gold) || 0;
@@ -615,9 +612,9 @@ app.post('/api/inn/rest', requireAuth, async (req, res) => {
   const { data, error } = await updateCharacter(char, { gold: curGold - tier.costGold, current_area: 'hesperia_city', is_farming: false, last_claim_at: null });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data), tier });
-});
+}));
 
-app.post('/api/market/buy', requireAuth, async (req, res) => {
+app.post('/api/market/buy', requireAuth, asyncHandler(async (req, res) => {
   const { itemId } = req.body || {};
   const quantity = parseQuantity(req.body?.quantity, 5000);
   if (!quantity) return res.status(400).json({ error: 'Quantidade inválida (use um número inteiro entre 1 e 5.000).' });
@@ -629,18 +626,20 @@ app.post('/api/market/buy', requireAuth, async (req, res) => {
   const totalPrice = entry.price * quantity;
   if (gold < totalPrice) return res.status(400).json({ error: `Ouro insuficiente. Requer ${totalPrice} ouro.` });
   const bonus = normalizeBonusStats(char.bonus_stats);
-  if (entry.stat) bonus[entry.stat] = (Number(bonus[entry.stat]) || 0) + (entry.amount || 1) * quantity;
   const inventory = normalizeInventory(char.inventory);
-  const boughtItem = { id: crypto.randomUUID(), kind: entry.kind, imageId: entry.imageId || entry.id, potionType: entry.potionType || null, healPct: entry.healPct || 0, manaPct: entry.manaPct || 0, areaId: 'hesperia_city', mob: 'Mercado do Ferreiro', name: entry.name, rarity: entry.rarity, difficulty: 'normal', value: Math.max(10, Math.round(entry.price * 0.5)), obtainedAt: new Date().toISOString() };
-  const nextInventory = addToStack(inventory, boughtItem, quantity);
-  if (nextInventory.length > 250) return res.status(400).json({ error: 'A bolsa está cheia. Libere espaço antes de comprar.' });
+  let nextInventory = inventory;
+  if (!entry.essences) {
+    const boughtItem = { id: crypto.randomUUID(), kind: entry.kind, imageId: entry.imageId || entry.id, potionType: entry.potionType || null, healPct: entry.healPct || 0, manaPct: entry.manaPct || 0, areaId: 'hesperia_city', mob: 'Mercado do Ferreiro', name: entry.name, rarity: entry.rarity, difficulty: 'normal', value: Math.max(10, Math.round(entry.price * 0.5)), obtainedAt: new Date().toISOString() };
+    nextInventory = addToStack(inventory, boughtItem, quantity);
+    if (nextInventory.length > 250) return res.status(400).json({ error: 'A bolsa está cheia. Libere espaço antes de comprar.' });
+  }
   const updatePayload = { gold: gold - totalPrice, essences: (Number(char.essences) || 0) + (entry.essences || 0) * quantity, bonus_stats: bonus, inventory: nextInventory };
   const { data, error } = await updateCharacter(char, updatePayload);
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data), purchased: entry, quantity, totalPrice });
-});
+}));
 
-app.post('/api/codes/redeem', requireAuth, async (req, res) => {
+app.post('/api/codes/redeem', requireAuth, asyncHandler(async (req, res) => {
   const code = String(req.body?.code || '').trim().toLowerCase();
   const rewards = {
     testemoedas: { gold: 1000000, message: 'Você recebeu 1.000.000 de ouro.' },
@@ -682,9 +681,9 @@ app.post('/api/codes/redeem', requireAuth, async (req, res) => {
   });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data), message: reward.message });
-});
+}));
 
-app.post('/api/potions/consume', requireAuth, async (req, res) => {
+app.post('/api/potions/consume', requireAuth, asyncHandler(async (req, res) => {
   const { type, itemId } = req.body || {};
   if (type !== 'hp' && type !== 'mp') return res.status(400).json({ error: 'Tipo de poção inválido.' });
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
@@ -695,9 +694,9 @@ app.post('/api/potions/consume', requireAuth, async (req, res) => {
   const { data, error } = await updateCharacter(char, { inventory: consumed.inventory });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data), potion: consumed.potion });
-});
+}));
 
-app.post('/api/equipment/toggle', requireAuth, async (req, res) => {
+app.post('/api/equipment/toggle', requireAuth, asyncHandler(async (req, res) => {
   const { itemId, unequipSlot } = req.body || {};
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
@@ -707,8 +706,9 @@ app.post('/api/equipment/toggle', requireAuth, async (req, res) => {
   if (unequipSlot) {
     const existing = equipped[unequipSlot];
     if (!existing) return res.status(400).json({ error: 'Slot já está vazio.' });
+    if (inv.length >= 250) return res.status(400).json({ error: 'A bolsa está cheia. Libere espaço antes de desequipar.' });
     delete equipped[unequipSlot];
-    const nextInv = [...inv, existing].slice(-250);
+    const nextInv = [...inv, existing];
     const { data, error } = await updateCharacter(char, { inventory: nextInv, appearance: { ...appObj, equipped_gear: equipped } });
     if (error) return sendCharacterUpdateError(res, error);
     return res.json({ character: normalizeCharacter(data) });
@@ -716,27 +716,28 @@ app.post('/api/equipment/toggle', requireAuth, async (req, res) => {
   const idx = inv.findIndex((i) => i.id === itemId);
   if (idx < 0) return res.status(404).json({ error: 'Item não encontrado na bolsa.' });
   const item = inv[idx];
+  if (item.kind !== 'equipment' && !item.slot) return res.status(400).json({ error: 'Apenas armas, equipamentos ou joias podem ser equipados.' });
   const slot = item.slot || 'mainHand';
   const prev = equipped[slot] || null;
   equipped[slot] = item; inv.splice(idx, 1); if (prev) inv.push(prev);
   const { data, error } = await updateCharacter(char, { inventory: inv, appearance: { ...appObj, equipped_gear: equipped } });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data) });
-});
+}));
 
-app.get('/api/character', requireAuth, async (req, res) => {
+app.get('/api/character', requireAuth, asyncHandler(async (req, res) => {
   const { data, error } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).maybeSingle();
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data) });
-});
-app.get('/api/inventory', requireAuth, async (req, res) => {
+}));
+app.get('/api/inventory', requireAuth, asyncHandler(async (req, res) => {
   const { data, error } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).maybeSingle();
   if (error) return res.status(500).json({ error: error.message });
   if (!data) return res.status(404).json({ error: 'Personagem não encontrado.' });
   const inventory = normalizeInventory(data.inventory);
   res.json({ inventory, totalValue: inventory.reduce((s, i) => s + i.value * i.quantity, 0), gold: Number(data.gold) || 0 });
-});
-app.post('/api/inventory/sell', requireAuth, async (req, res) => {
+}));
+app.post('/api/inventory/sell', requireAuth, asyncHandler(async (req, res) => {
   const { itemIds } = req.body || {};
   if (!Array.isArray(itemIds) || !itemIds.length) return res.status(400).json({ error: 'Selecione ao menos um item para vender.' });
   const selectedSet = new Set(itemIds.map(String));
@@ -751,8 +752,8 @@ app.post('/api/inventory/sell', requireAuth, async (req, res) => {
   const { data, error } = await updateCharacter(char, { gold: (Number(char.gold) || 0) + goldEarned, inventory: remainingInventory });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data), soldCount, soldIds: soldItems.map((i) => i.id), goldEarned });
-});
-app.post('/api/stats/upgrade', requireAuth, async (req, res) => {
+}));
+app.post('/api/stats/upgrade', requireAuth, asyncHandler(async (req, res) => {
   const { stat, useParagon } = req.body || {};
   const validStats = ['strength', 'dexterity', 'intelligence', 'vitality', 'goldFind', 'magicFind'];
   if (!validStats.includes(stat)) return res.status(400).json({ error: 'Atributo inválido.' });
@@ -765,16 +766,16 @@ app.post('/api/stats/upgrade', requireAuth, async (req, res) => {
   const { data, error } = await updateCharacter(char, { gold, paragon_points: paragon, bonus_stats: bonus });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data) });
-});
-app.post('/api/prestige', requireAuth, async (req, res) => {
+}));
+app.post('/api/prestige', requireAuth, asyncHandler(async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   const gainedParagon = Math.max(2, Math.floor((Number(char.level) || 1) / 2));
   const { data, error } = await updateCharacter(char, { level: 1, xp: 0, current_area: 'hesperia_city', difficulty: 'normal', is_farming: false, last_claim_at: null, paragon_points: (Number(char.paragon_points) || 0) + gainedParagon, resonance: (Number(char.resonance) || 0) + 1, prestige_count: (Number(char.prestige_count) || 0) + 1 });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data), gainedParagon, gainedResonance: 1 });
-});
-app.post('/api/character/create', requireAuth, async (req, res) => {
+}));
+app.post('/api/character/create', requireAuth, asyncHandler(async (req, res) => {
   const { className, name, gender, appearance } = req.body || {};
   if (!CLASSES.includes(className)) return res.status(400).json({ error: 'Classe inválida.' });
   const { data: existing } = await supabaseAdmin.from('characters').select('id').eq('id', req.user.id).maybeSingle();
@@ -785,11 +786,11 @@ app.post('/api/character/create', requireAuth, async (req, res) => {
   if (error?.code === '23505') return res.status(409).json({ error: 'Você já possui um personagem.' });
   if (error) return res.status(500).json({ error: error.message });
   res.json({ character: normalizeCharacter(data) });
-});
-app.post('/api/area/select', requireAuth, async (req, res) => {
+}));
+app.post('/api/area/select', requireAuth, asyncHandler(async (req, res) => {
   const { areaId, difficulty } = req.body || {};
   const area = areaId === 'hesperia_city' ? CITY_HUB : AREAS.find((a) => a.id === areaId);
-  const diff = DIFFICULTIES.find((d) => d.key === difficulty) || DIFFICULTIES[0];
+  const diff = difficulty == null ? DIFFICULTIES[0] : DIFFICULTIES.find((d) => d.key === difficulty);
   if (!area || !diff) return res.status(400).json({ error: 'Área ou dificuldade inválida.' });
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
@@ -801,16 +802,21 @@ app.post('/api/area/select', requireAuth, async (req, res) => {
   const { data, error } = await updateCharacter(char, { current_area: area.id, difficulty: diff.key, ...(isHub ? { is_farming: false, last_claim_at: null } : {}) });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data) });
-});
-app.post('/api/farm/start', requireAuth, async (req, res) => {
+}));
+app.post('/api/farm/start', requireAuth, asyncHandler(async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
+  if (char.appearance?.combat_state?.knockoutLocked) return res.status(400).json({ error: 'Você está nocauteado. Recupere HP na estalagem antes de caçar.' });
   const nextArea = char.current_area === 'hesperia_city' ? 'f1' : char.current_area;
+  const area = AREAS.find((a) => a.id === nextArea);
+  if (!area) return res.status(400).json({ error: 'Área de caça inválida.' });
+  const killsByTome = normalizeBossKills(char.appearance?.boss_kills_by_tome);
+  if (!isTomeUnlockedForPlayer(area.tomoIndex, killsByTome)) return res.status(403).json({ error: `Tomo ${area.tomoIndex} bloqueado.` });
   const { data, error } = await updateCharacter(char, { current_area: nextArea, is_farming: true, last_claim_at: new Date().toISOString() });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data) });
-});
-app.post('/api/farm/claim', requireAuth, async (req, res) => {
+}));
+app.post('/api/farm/claim', requireAuth, asyncHandler(async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   if (!char.is_farming || !char.last_claim_at) return res.status(400).json({ error: 'Você não está caçando no momento.' });
@@ -826,20 +832,25 @@ app.post('/api/farm/claim', requireAuth, async (req, res) => {
   const xpGained = Math.max(1, Math.floor((dropResult.cappedSeconds / 10) * (10 + area.minLevel * 2) * diff.rewardMult * crMult));
   let newLevel = char.level, newXp = char.xp + xpGained;
   while (newXp >= newLevel * 100) { newXp -= newLevel * 100; newLevel += 1; }
-  let nextInventory = normChar.inventory;
-  for (const item of dropResult.items) nextInventory = addToStack(nextInventory, item);
-  nextInventory = nextInventory.slice(-250);
+  const invResult = appendInventoryWithLimit(normChar.inventory, dropResult.items, addToStack, 250);
   const baseUpdate = { level: newLevel, xp: newXp, gold: Number(char.gold) + dropResult.gold, essences: Number(char.essences) + dropResult.essences, last_claim_at: now.toISOString() };
-  const { data, error } = await updateCharacter(char, { ...baseUpdate, inventory: nextInventory });
+  const { data, error } = await updateCharacter(char, { ...baseUpdate, inventory: invResult.inventory });
   if (error) return sendCharacterUpdateError(res, error);
-  res.json({ character: normalizeCharacter(data), rewards: { seconds: dropResult.cappedSeconds, rolls: dropResult.rolls, mob: area.mob, tomo: area.tomoTitle, biome: area.biome, difficulty: diff.key, crMult, recommendedCR, gold: dropResult.gold, goldDrops: dropResult.goldDrops, xp: xpGained, essences: dropResult.essences, items: dropResult.items } });
-});
-app.post('/api/tomo/encounter', requireAuth, async (req, res) => {
+  res.json({ character: normalizeCharacter(data), rewards: { seconds: dropResult.cappedSeconds, rolls: dropResult.rolls, mob: area.mob, tomo: area.tomoTitle, biome: area.biome, difficulty: diff.key, crMult, recommendedCR, gold: dropResult.gold, goldDrops: dropResult.goldDrops, xp: xpGained, essences: dropResult.essences, items: invResult.added, droppedItems: invResult.dropped } });
+}));
+app.post('/api/tomo/encounter', requireAuth, asyncHandler(async (req, res) => {
   const { stage } = req.body || {};
   if (stage !== 'mini_boss' && stage !== 'boss') return res.status(400).json({ error: 'Estágio inválido.' });
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
-  const area = AREAS.find((a) => a.id === char.current_area) || AREAS[0];
+  if (char.appearance?.combat_state?.knockoutLocked) return res.status(400).json({ error: 'Você está nocauteado. Recupere HP na estalagem antes de desafiar chefes.' });
+  const area = AREAS.find((a) => a.id === char.current_area);
+  if (!area) return res.status(400).json({ error: 'Saia da cidade para enfrentar chefes de Tomo.' });
+  const killsByTome = normalizeBossKills(char.appearance?.boss_kills_by_tome);
+  if (!isTomeUnlockedForPlayer(area.tomoIndex, killsByTome)) return res.status(403).json({ error: `Tomo ${area.tomoIndex} bloqueado.` });
+  const nowMs = Date.now();
+  const lastEncounterMs = Number(char.appearance?.last_encounter_at) || 0;
+  if (lastEncounterMs && nowMs - lastEncounterMs < 5000) return res.status(429).json({ error: 'Aguarde alguns segundos antes de desafiar outro chefe.' });
   const diff = DIFFICULTIES.find((d) => d.key === char.difficulty) || DIFFICULTIES[0];
   const normChar = normalizeCharacter(char);
   const target = stage === 'mini_boss' ? area.miniBoss : area.boss;
@@ -853,35 +864,47 @@ app.post('/api/tomo/encounter', requireAuth, async (req, res) => {
   while (newXp >= newLevel * 100) { newXp -= newLevel * 100; newLevel += 1; }
   const nextBossKills = normalizeBossKills(char.appearance?.boss_kills_by_tome);
   if (stage === 'boss') { const key = String(area.tomoIndex || 1); nextBossKills[key] = Number(nextBossKills[key] || 0) + 1; }
-  const nextAppearance = { ...(char.appearance && typeof char.appearance === 'object' ? char.appearance : {}), boss_kills_by_tome: nextBossKills };
-  let nextInventory = normChar.inventory;
-  for (const item of [...dropResult.items, trophyItem]) nextInventory = addToStack(nextInventory, item);
-  nextInventory = nextInventory.slice(-250);
+  const nextAppearance = { ...(char.appearance && typeof char.appearance === 'object' ? char.appearance : {}), boss_kills_by_tome: nextBossKills, last_encounter_at: nowMs };
+  const invResult = appendInventoryWithLimit(normChar.inventory, [...dropResult.items, trophyItem], addToStack, 250);
   const baseUpdate = { level: newLevel, xp: newXp, gold: Number(char.gold) + dropResult.gold + (stage === 'boss' ? 250 : 100), essences: Number(char.essences) + dropResult.essences + (stage === 'boss' ? 8 : 3), appearance: nextAppearance };
-  const { data, error } = await updateCharacter(char, { ...baseUpdate, inventory: nextInventory });
+  const { data, error } = await updateCharacter(char, { ...baseUpdate, inventory: invResult.inventory });
   if (error) return sendCharacterUpdateError(res, error);
-  res.json({ character: normalizeCharacter(data), encounter: { stage, enemy: target.name, tomo: area.tomoTitle, biome: area.biome, crMult, recommendedCR }, rewards: { gold: dropResult.gold + (stage === 'boss' ? 250 : 100), xp: xpGained, essences: dropResult.essences + (stage === 'boss' ? 8 : 3), items: [...dropResult.items, trophyItem] } });
-});
-app.post('/api/farm/stop', requireAuth, async (req, res) => {
+  res.json({ character: normalizeCharacter(data), encounter: { stage, enemy: target.name, tomo: area.tomoTitle, biome: area.biome, crMult, recommendedCR }, rewards: { gold: dropResult.gold + (stage === 'boss' ? 250 : 100), xp: xpGained, essences: dropResult.essences + (stage === 'boss' ? 8 : 3), items: invResult.added, droppedItems: invResult.dropped } });
+}));
+app.post('/api/farm/stop', requireAuth, asyncHandler(async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   const { data, error } = await updateCharacter(char, { is_farming: false, last_claim_at: null });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data) });
-});
-app.post('/api/character/combat-state', requireAuth, async (req, res) => {
+}));
+app.post('/api/character/combat-state', requireAuth, asyncHandler(async (req, res) => {
   const { heroHp, heroMp, knockoutLocked } = req.body || {};
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   const norm = normalizeCharacter(char);
-  const maxHp = Math.round((100 + norm.level * 24 + norm.bonus_stats.vitality * 22) * (1 + norm.resonance * 0.03));
-  const maxMp = Math.round((50 + norm.level * 10 + norm.bonus_stats.intelligence * 12) * (1 + norm.resonance * 0.02));
-  const clampedHp = Math.max(0, Math.min(maxHp, Number(heroHp) || 0));
-  const clampedMp = Math.max(0, Math.min(maxMp, Number(heroMp) || 0));
-  const nextAppearance = { ...(char.appearance && typeof char.appearance === 'object' ? char.appearance : {}), combat_state: { heroHp: clampedHp, heroMp: clampedMp, knockoutLocked: Boolean(knockoutLocked), updatedAt: Date.now() } };
+  const b = norm.effective_bonus_stats || norm.bonus_stats;
+  const maxHp = Math.round((100 + norm.level * 24 + b.vitality * 22) * (1 + norm.resonance * 0.03));
+  const maxMp = Math.round((50 + norm.level * 10 + b.intelligence * 12) * (1 + norm.resonance * 0.02));
+  const prevState = char.appearance?.combat_state || {};
+  const nextHpRaw = Number.isFinite(Number(heroHp)) ? Number(heroHp) : (Number.isFinite(Number(prevState.heroHp)) ? Number(prevState.heroHp) : maxHp);
+  const nextMpRaw = Number.isFinite(Number(heroMp)) ? Number(heroMp) : (Number.isFinite(Number(prevState.heroMp)) ? Number(prevState.heroMp) : maxMp);
+  const clampedHp = Math.max(0, Math.min(maxHp, nextHpRaw));
+  const clampedMp = Math.max(0, Math.min(maxMp, nextMpRaw));
+  const nextAppearance = { ...(char.appearance && typeof char.appearance === 'object' ? char.appearance : {}), combat_state: { heroHp: clampedHp, heroMp: clampedMp, knockoutLocked: knockoutLocked === undefined ? Boolean(prevState.knockoutLocked) : Boolean(knockoutLocked), updatedAt: Date.now() } };
   const { data, error } = await updateCharacter(char, { appearance: nextAppearance });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data) });
+}));
+
+app.use((err, _req, res, _next) => {
+  console.error('Erro não tratado na API:', err);
+  const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+  res.status(status).json({ error: status >= 500 ? 'Erro interno do servidor.' : (err?.message || 'Erro na requisição.') });
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled Promise Rejection:', reason);
 });
 
 const PORT = process.env.PORT || 10000;
