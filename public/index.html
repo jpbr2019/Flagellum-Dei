@@ -225,6 +225,246 @@
     .facility-screen.open { display: block; }
     .facility-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
 
+    /* === VESPERA SANCTUM ISOMETRIC MAP & QUICK DOCK === */
+    body.in-game main { padding: 12px 16px 84px; gap: 10px; }
+    #game-shell { gap: 10px; }
+    #gtab-city { padding: 10px 14px 12px; }
+    .city-top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .city-top-bar h2 { font-size: 1.15rem; }
+    #city-msg:empty { display: none; margin: 0; }
+    #city-msg { margin: 6px 0; }
+    #dice-result-banner { margin: 6px 0; }
+    .city-hub-shell {
+      position: relative;
+      width: 100%;
+      max-width: min(100%, 960px, calc((100dvh - 258px) * 4 / 3));
+      min-width: min(100%, 560px);
+      margin: 0 auto;
+    }
+    .city-map-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(240, 180, 41, 0.45);
+      background: #08090e;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
+    .city-map-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      image-rendering: pixelated;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .city-map-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 56%, rgba(5,6,10,0.52) 100%);
+    }
+    .city-hotspots {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+    }
+    .city-hotspot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(22, 24, 34, 0.92), rgba(10, 11, 16, 0.94));
+      border: 1px solid rgba(240, 180, 41, 0.72);
+      color: #f6ead0;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.015em;
+      line-height: 1.15;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.78), 0 0 12px rgba(240, 180, 41, 0.14);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+    .city-hotspot:hover, .city-hotspot:focus-visible {
+      transform: translate(-50%, -56%) scale(1.045);
+      border-color: #ffe08a;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.86), 0 0 18px rgba(240, 180, 41, 0.35);
+      outline: none;
+      z-index: 7;
+    }
+    .city-hotspot .hs-ico {
+      width: 15px;
+      height: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold);
+      flex-shrink: 0;
+    }
+    .city-hotspot .hs-ico svg { width: 100%; height: 100%; display: block; }
+    .city-hotspot.hs-forge { border-color: rgba(249, 138, 60, 0.78); }
+    .city-hotspot.hs-forge .hs-ico { color: #ff9f4a; }
+    .city-hotspot.hs-reliquary { border-color: rgba(176, 114, 255, 0.78); }
+    .city-hotspot.hs-reliquary .hs-ico { color: #c79bff; }
+    .city-hotspot.hs-inn { border-color: rgba(240, 180, 41, 0.75); }
+    .city-hotspot.hs-inn.hs-alert { border-color: #ff6b6b; box-shadow: 0 0 0 2px rgba(255,107,107,0.3), 0 8px 20px rgba(0,0,0,0.8); }
+    .city-hotspot.hs-market { border-color: rgba(224, 178, 84, 0.78); }
+    .city-hotspot.hs-locked { border-color: rgba(145, 152, 168, 0.58); color: #cfd5e3; }
+    .city-hotspot.hs-locked .hs-ico { color: #aeb6c7; }
+    .hs-badge {
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(240, 180, 41, 0.16);
+      border: 1px solid rgba(240, 180, 41, 0.45);
+      color: #f6d57a;
+    }
+    .city-hotspot.hs-locked .hs-badge {
+      background: rgba(15, 17, 24, 0.9);
+      border-color: rgba(145, 152, 168, 0.5);
+      color: #bfc7d8;
+    }
+
+    /* Compact Hero HUD overlay (desktop top-left; static bar above map on mobile) */
+    .city-hero-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 6;
+      width: min(246px, 33%);
+      min-width: 196px;
+      padding: 8px 9px;
+      border-radius: 11px;
+      background: linear-gradient(180deg, rgba(16, 18, 26, 0.90), rgba(10, 11, 16, 0.92));
+      border: 1px solid rgba(240, 180, 41, 0.48);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .chud-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .chud-portrait {
+      width: 46px;
+      height: 46px;
+      border-radius: 8px;
+      border: 1px solid rgba(240, 180, 41, 0.55);
+      background: #10131b;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .chud-portrait img, .chud-portrait svg { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; display: block; }
+    .chud-id { min-width: 0; flex: 1; display: grid; gap: 2px; }
+    .chud-name-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .chud-name { font-size: 0.88rem; font-weight: 800; color: #f6ead0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chud-lv { font-size: 0.7rem; font-weight: 700; color: var(--gold); white-space: nowrap; background: rgba(240, 180, 41, 0.14); border: 1px solid rgba(240, 180, 41, 0.4); border-radius: 999px; padding: 1px 6px; }
+    .chud-class { font-size: 0.73rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chud-bars { display: grid; gap: 4px; }
+    .chud-bar { position: relative; height: 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.72); border: 1px solid rgba(255, 255, 255, 0.14); overflow: hidden; }
+    .chud-bar-fill { height: 100%; transition: width 0.18s ease; }
+    .chud-bar-fill.hp { background: linear-gradient(90deg, #9e1b1d, var(--hp)); }
+    .chud-bar-fill.mp { background: linear-gradient(90deg, #1b4b9e, var(--mp)); }
+    .chud-bar-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.62rem; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.95); }
+    .chud-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; font-size: 0.7rem; padding-top: 2px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .chud-stat { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; white-space: nowrap; }
+    .chud-stat.gold { color: var(--gold); }
+    .chud-stat.ess { color: #d3a6ff; }
+    .chud-stat.bar { color: #7cd4ff; }
+
+    /* Sticky/fixed gothic quick-nav icon dock */
+    .quick-nav-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      display: none;
+      justify-content: center;
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      background: linear-gradient(180deg, rgba(16, 18, 25, 0.94), rgba(8, 9, 13, 0.98));
+      border-top: 1px solid rgba(240, 180, 41, 0.42);
+      box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(10px);
+    }
+    body.in-game .quick-nav-dock { display: flex; }
+    .quick-nav-inner {
+      width: 100%;
+      max-width: 760px;
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .dock-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 3px;
+      border-radius: 10px;
+      background: rgba(24, 27, 37, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #c2cadb;
+      font-size: 0.69rem;
+      font-weight: 600;
+      line-height: 1.05;
+      min-width: 0;
+      cursor: pointer;
+      transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+    }
+    .dock-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .dock-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    .dock-btn:hover { border-color: rgba(240, 180, 41, 0.5); color: #f6ead0; }
+    .dock-btn.active {
+      background: linear-gradient(180deg, rgba(143, 99, 8, 0.34), rgba(43, 29, 34, 0.92));
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 12px rgba(240, 180, 41, 0.22);
+    }
+
+    @media (max-width: 680px) {
+      main { padding: 10px; }
+      body.in-game main { padding: 10px 10px 76px; }
+      #gtab-city { padding: 10px; }
+      .city-hub-shell { max-width: 100%; min-width: 0; }
+      .city-hero-hud {
+        position: static;
+        width: 100%;
+        min-width: 0;
+        margin-bottom: 8px;
+        padding: 8px 9px;
+        gap: 6px;
+      }
+      .chud-portrait { width: 42px; height: 42px; }
+      .chud-name { font-size: 0.84rem; }
+      .chud-class { font-size: 0.7rem; }
+      .chud-foot { justify-content: flex-start; gap: 6px 12px; }
+      .city-map-wrap { border-radius: 10px; }
+      .city-hotspot {
+        padding: 3px 6px;
+        gap: 3px;
+        border-radius: 7px;
+        font-size: 0.62rem;
+      }
+      .city-hotspot .hs-ico { width: 11px; height: 11px; }
+      .hs-badge { font-size: 0.54rem; padding: 0 4px; }
+      .quick-nav-dock { padding: 5px 4px calc(5px + env(safe-area-inset-bottom, 0px)); }
+      .quick-nav-inner { gap: 2px; }
+      .dock-btn { padding: 5px 0; gap: 2px; font-size: 0.5rem; letter-spacing: -0.02em; border-radius: 8px; }
+      .dock-btn svg { width: 15px; height: 15px; }
+    }
+
     .crawl-backdrop { --crawl-bg-image: none; position: fixed; inset: 0; z-index: 80; display: none; flex-direction: column; justify-content: space-between; background-color: #050608; background-image: linear-gradient(180deg, rgba(5, 6, 8, 0.90) 0%, rgba(5, 6, 8, 0.42) 28%, rgba(5, 6, 8, 0.50) 72%, rgba(5, 6, 8, 0.94) 100%), var(--crawl-bg-image); background-size: cover; background-position: center; overflow: hidden; }
     .crawl-backdrop.open { display: flex; }
     .crawl-topbar, .crawl-bottombar { position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: linear-gradient(180deg, rgba(5,6,8,0.88), rgba(5,6,8,0.35)); }
@@ -322,10 +562,10 @@
       </div>
 
       <section class="card" id="gtab-city">
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+        <div class="city-top-bar">
           <div>
             <h2 style="margin:0;" id="city-title">Vespera Sanctum</h2>
-            <div class="bag-meta" id="city-subtitle">Escolha um local para abrir a tela correspondente.</div>
+            <div class="bag-meta" id="city-subtitle">Toque em um prédio no mapa ou use a barra rápida abaixo.</div>
           </div>
           <span class="pill gold">Acesso Total Liberado</span>
         </div>
@@ -339,7 +579,40 @@
         </div>
 
         <div id="city-hub-view">
-          <div class="status-grid" id="hesperia-facilities"></div>
+          <div class="city-hub-shell">
+            <aside class="city-hero-hud" id="city-hero-hud" aria-label="Resumo do Herói">
+              <div class="chud-head">
+                <div class="chud-portrait" id="city-hud-portrait"></div>
+                <div class="chud-id">
+                  <div class="chud-name-row">
+                    <span class="chud-name" id="city-hud-name">Herói</span>
+                    <span class="chud-lv" id="city-hud-level">Nv. 1</span>
+                  </div>
+                  <div class="chud-class" id="city-hud-class">-</div>
+                </div>
+              </div>
+              <div class="chud-bars">
+                <div class="chud-bar">
+                  <div class="chud-bar-fill hp" id="city-hud-hp-fill" style="width:100%;"></div>
+                  <div class="chud-bar-text" id="city-hud-hp-text">HP 0 / 0</div>
+                </div>
+                <div class="chud-bar">
+                  <div class="chud-bar-fill mp" id="city-hud-mp-fill" style="width:100%;"></div>
+                  <div class="chud-bar-text" id="city-hud-mp-text">MP 0 / 0</div>
+                </div>
+              </div>
+              <div class="chud-foot">
+                <span class="chud-stat gold" id="city-hud-gold">0 Ouro</span>
+                <span class="chud-stat ess" id="city-hud-essences">0 Ess.</span>
+                <span class="chud-stat bar" id="city-hud-barrier">Esc. 0</span>
+              </div>
+            </aside>
+            <div class="city-map-wrap" id="city-map-wrap">
+              <img class="city-map-img" src="/assets/vespera-sanctum-map.png" alt="Mapa isométrico de Vespera Sanctum" />
+              <div class="city-map-vignette" aria-hidden="true"></div>
+              <div class="city-hotspots" id="hesperia-facilities"></div>
+            </div>
+          </div>
         </div>
 
         <div class="facility-screen" id="facility-inn">
@@ -513,6 +786,43 @@
       </section>
     </section>
   </main>
+
+  <nav class="quick-nav-dock" id="quick-nav-dock" aria-label="Navegação rápida">
+    <div class="quick-nav-inner">
+      <button type="button" class="dock-btn active" data-dock="city" title="Vespera Sanctum">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/></svg>
+        <span>Cidade</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="hero" title="Herói & Equipamentos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Herói</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="status" title="Status & Atributos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M7 16v-5"/><path d="M12 16V7"/><path d="M17 16v-8"/></svg>
+        <span>Status</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="farm" title="Tomos & Auto Farm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>Tomos</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="forge" title="Forja do Ferreiro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-2 2-6-6 2-2z"/><path d="M12 8L4 16l4 4 8-8"/><path d="M3 21h18"/></svg>
+        <span>Forja</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="market" title="Mercado do Ferreiro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5"/><path d="M4 9v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 20v-6h6v6"/></svg>
+        <span>Mercado</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="inn" title="Estalagem / Hotel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 14h18"/><path d="M6 11V8a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3"/></svg>
+        <span>Estalagem</span>
+      </button>
+      <button type="button" class="dock-btn" data-dock="reliquary" title="Relicário Profano">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 19 9 12 22 5 9 12 2"/><path d="M5 9h14"/></svg>
+        <span>Relicário</span>
+      </button>
+    </div>
+  </nav>
 
   <div class="modal-backdrop" id="market-buy-modal">
     <div class="modal small-modal">
@@ -1028,8 +1338,10 @@
       state.activeFacility = screenId;
       $('city-hub-view').style.display = screenId ? 'none' : 'block';
       document.querySelectorAll('.facility-screen').forEach((el) => el.classList.toggle('open', el.id === screenId));
-      $('city-subtitle').textContent = screenId ? 'Tela do local aberta · use "← Voltar" para retornar ao hub.' : 'Escolha um local para abrir a tela correspondente.';
+      $('city-subtitle').textContent = screenId ? 'Tela do local aberta · use "← Voltar" para retornar ao hub.' : 'Toque em um prédio no mapa ou use a barra rápida abaixo.';
+      $('gtab-city')?.classList.toggle('city-card-hub', !screenId);
       if (screenId === 'facility-forge') loadForgeData();
+      updateQuickDockActive();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1256,7 +1568,60 @@
       }
       const facWrap = $('hesperia-facilities');
       if (hub && facWrap) {
-        facWrap.innerHTML = hub.facilities.map((f) => `<div class="stat-box open-hub"><div><h3>🔓 ${escapeHtml(f.name)}</h3><div class="bag-meta">${escapeHtml(f.description)}</div></div><div class="actions"><button type="button" class="gold-btn" data-facility="${escapeHtml(f.id)}">Ir para o Local</button></div></div>`).join('');
+        const minPrestigeLv = Number(state.config?.prestigeMinLevel) || 15;
+        const heroLv = Number(c?.level) || 1;
+        const altarLocked = heroLv < minPrestigeLv;
+        const koAlert = Boolean(state.knockoutLocked || state.hotelHealingActive);
+        const HOTSPOT_META = {
+          altar: {
+            label: 'Altar de Prestígio',
+            left: '55%',
+            top: '39%',
+            cls: altarLocked ? 'hs-altar hs-locked' : 'hs-altar',
+            badge: altarLocked ? `Nv. ${minPrestigeLv}+` : '',
+            icon: altarLocked
+              ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`
+              : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.3L22 9.2l-5 4.9 1.2 6.9L12 17.8 5.8 21l1.2-6.9-5-4.9 7.1-.9L12 2z"/></svg>`
+          },
+          blacksmith: {
+            label: 'Forja',
+            left: '19%',
+            top: '58%',
+            cls: 'hs-forge',
+            badge: '',
+            icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-2 2-6-6 2-2z"/><path d="M12 8L4 16l4 4 8-8"/><path d="M3 21h18"/></svg>`
+          },
+          reliquary: {
+            label: 'Relicário',
+            left: '81%',
+            top: '61%',
+            cls: 'hs-reliquary',
+            badge: '',
+            icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 19 9 12 22 5 9 12 2"/><path d="M5 9h14"/></svg>`
+          },
+          blacksmith_market: {
+            label: 'Mercado',
+            left: '31%',
+            top: '75%',
+            cls: 'hs-market',
+            badge: '',
+            icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5"/><path d="M4 9v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 20v-6h6v6"/></svg>`
+          },
+          inn: {
+            label: 'Estalagem',
+            left: '65%',
+            top: '84%',
+            cls: koAlert ? 'hs-inn hs-alert' : 'hs-inn',
+            badge: koAlert ? 'Cura' : '',
+            icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 14h18"/><path d="M6 11V8a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3"/></svg>`
+          }
+        };
+        facWrap.innerHTML = hub.facilities.map((f) => {
+          const hs = HOTSPOT_META[f.id] || { label: f.name, left: '50%', top: '50%', cls: '', badge: '', icon: '' };
+          const badgeHtml = hs.badge ? `<span class="hs-badge">${escapeHtml(hs.badge)}</span>` : '';
+          const titleTxt = f.id === 'altar' && altarLocked ? `${f.name} — requer nível ${minPrestigeLv}` : f.description;
+          return `<button type="button" class="city-hotspot ${hs.cls}" data-facility="${escapeHtml(f.id)}" style="left:${hs.left};top:${hs.top};" title="${escapeHtml(titleTxt)}" aria-label="${escapeHtml(f.name)}"><span class="hs-ico" aria-hidden="true">${hs.icon}</span><span>${escapeHtml(hs.label)}</span>${badgeHtml}</button>`;
+        }).join('');
         facWrap.querySelectorAll('[data-facility]').forEach((btn) => {
           btn.onclick = () => {
             const id = btn.dataset.facility;
@@ -1269,6 +1634,7 @@
           };
         });
       }
+      renderCityHeroHud();
       const catWrap = $('market-catalog');
       if (catWrap) {
         catWrap.innerHTML = catalog.length
@@ -1425,6 +1791,7 @@
     function renderBars() {
       const cb = state.combat; $('hero-hp-bar').style.width = `${Math.max(0, Math.min(100, (cb.heroHp / cb.heroMaxHp) * 100))}%`; $('hero-mp-bar').style.width = `${Math.max(0, Math.min(100, (cb.heroMp / cb.heroMaxMp) * 100))}%`; $('mob-hp-bar').style.width = `${Math.max(0, Math.min(100, (cb.mobHp / cb.mobMaxHp) * 100))}%`;
       $('hero-hp-text').textContent = `${Math.ceil(cb.heroHp)} / ${cb.heroMaxHp} HP`; $('hero-mp-text').textContent = `${Math.ceil(cb.heroMp)} / ${cb.heroMaxMp} MP`; $('mob-hp-text').textContent = `${Math.ceil(cb.mobHp)} / ${cb.mobMaxHp} HP`; $('arena-kills-label').textContent = `Abates: ${cb.kills}`;
+      renderCityHeroHud();
     }
     function tickCombat() {
       const c = state.character; if (!c || !c.is_farming || state.deathLock || state.knockoutLocked) return; const s = getDerivedStats(); const cb = state.combat;
@@ -1475,6 +1842,43 @@
     function updateHud() {
       const c = state.character; if (!c) { $('hud').style.display = 'none'; return; } const meta = resolveClassMeta(c.class_name, c.gender || state.creator.gender);
       $('hud').style.display = 'flex'; $('hud-name').textContent = c.name || 'Herói'; $('hud-class').textContent = `Classe: ${meta.displayName}`; $('hud-level').textContent = `Nv. ${c.level} (${c.xp} XP)`; $('hud-cr').textContent = `CR ${c.combat_rating || 0}`; $('hud-gold').textContent = `${Number(c.gold || 0).toLocaleString('pt-BR')} Ouro`; $('hud-potions').textContent = `${Number(c.hp_potion_count || 0)} HP | ${Number(c.mp_potion_count || 0)} MP`; $('hud-essences').textContent = `${Number(c.essences || 0).toLocaleString('pt-BR')} Essências`; $('bag-count').textContent = state.bagItems.reduce((n, item) => n + Math.max(1, Number(item.quantity || 1)), 0);
+      renderCityHeroHud();
+    }
+    function renderCityHeroHud() {
+      const box = $('city-hero-hud'); const c = state.character; if (!box || !c) return;
+      const gender = c.gender || state.creator.gender || 'Masculino';
+      const meta = resolveClassMeta(c.class_name, gender);
+      const cb = state.combat;
+      const maxHp = Math.max(1, Number(cb.heroMaxHp) || 1);
+      const maxMp = Math.max(1, Number(cb.heroMaxMp) || 1);
+      const hp = Math.max(0, Math.min(maxHp, Math.ceil(Number(cb.heroHp) || 0)));
+      const mp = Math.max(0, Math.min(maxMp, Math.ceil(Number(cb.heroMp) || 0)));
+      const barrier = Math.max(0, Math.round(Number(cb.barrier) || 0));
+      $('city-hud-name').textContent = c.name || 'Herói';
+      $('city-hud-class').textContent = meta.displayName;
+      $('city-hud-level').textContent = `Nv. ${c.level || 1}`;
+      $('city-hud-hp-fill').style.width = `${Math.max(0, Math.min(100, (hp / maxHp) * 100))}%`;
+      $('city-hud-mp-fill').style.width = `${Math.max(0, Math.min(100, (mp / maxMp) * 100))}%`;
+      $('city-hud-hp-text').textContent = `HP ${hp}/${maxHp}`;
+      $('city-hud-mp-text').textContent = `MP ${mp}/${maxMp}`;
+      $('city-hud-gold').textContent = `${Number(c.gold || 0).toLocaleString('pt-BR')} Ouro`;
+      $('city-hud-essences').textContent = `${Number(c.essences || 0).toLocaleString('pt-BR')} Ess.`;
+      $('city-hud-barrier').textContent = `Esc. ${barrier}`;
+      const pKey = `${getGenderFolder(gender)}:${resolveClassSpriteId(c.class_name)}`;
+      if (state.cityHudPortraitKey !== pKey) {
+        state.cityHudPortraitKey = pKey;
+        renderStaticPortrait($('city-hud-portrait'), { ...c, gender });
+      }
+    }
+    function updateQuickDockActive() {
+      const tab = state.activeTab || 'city';
+      const fac = tab === 'city' ? state.activeFacility : null;
+      const activeKey = fac === 'facility-forge' ? 'forge'
+        : fac === 'facility-market' ? 'market'
+        : fac === 'facility-inn' ? 'inn'
+        : fac === 'facility-reliquary' ? 'reliquary'
+        : tab;
+      document.querySelectorAll('.dock-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.dock === activeKey));
     }
     function appendLog(html) { const div = document.createElement('div'); div.className = 'log-entry'; div.innerHTML = html; $('drop-log').prepend(div); }
     async function claimDrops(silent = false) {
@@ -1531,6 +1935,7 @@
       $('bag-sell').disabled = state.selectedIds.size === 0; renderBagInspector();
     }
     function switchGameTab(t) {
+      state.activeTab = t;
       document.querySelectorAll('.game-tab-btn').forEach((x) => x.classList.toggle('active', x.dataset.gtab === t));
       $('gtab-city').style.display = t === 'city' ? 'block' : 'none'; $('gtab-hero').style.display = t === 'hero' ? 'block' : 'none'; $('gtab-status').style.display = t === 'status' ? 'block' : 'none'; $('gtab-farm').style.display = t === 'farm' ? 'grid' : 'none';
       if (t !== 'farm') destroyHuntAnimators();
@@ -1538,6 +1943,7 @@
       if (t === 'hero') renderHeroTab();
       if (t === 'status') renderStatusTab();
       if (t === 'farm') { applyAutoHealConfigToUI(); renderAreaSelect(); renderTomoEncounterBox(); syncCombat(false); }
+      updateQuickDockActive();
     }
     async function loadCharacter(justCreated = false) {
       if (state.loadingChar) return;
@@ -1548,14 +1954,15 @@
         state.character = merged; state.bagItems = merged?.inventory || [];
         loadAutoHealConfig(merged); loadUsageLog(merged); loadTelemetry(merged);
         if (!merged) {
-          destroyHuntAnimators(); $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview();
+          destroyHuntAnimators(); document.body.classList.remove('in-game'); $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview();
           await splashDone;
           if (!state.character && state.session) showPrologueBeforeCreate();
           return;
         }
-        $('create-section').style.display = 'none'; $('game-shell').style.display = 'grid';
+        $('create-section').style.display = 'none'; $('game-shell').style.display = 'grid'; document.body.classList.add('in-game');
         renderAreaSelect(); $('area-select').value = justCreated ? 'hesperia_city' : (merged.current_area || 'hesperia_city'); $('difficulty-select').value = merged.difficulty || 'normal';
         updateHud(); openFacilityScreen(null); renderHesperiaCity(); renderHeroTab(); syncCombat(true, { initialFull: true }); updateFarmStatus(); await loadForgeData();
+        updateQuickDockActive();
         if (justCreated) { switchGameTab('city'); await playBaptismAfterCreate(merged); }
       } finally {
         state.loadingChar = false;
@@ -1581,6 +1988,7 @@
           state.autoClaimEnabled = false; state.knockoutLocked = false; state.hotelHealingActive = false; state.combat.barrier = 0;
           if ($('drop-log')) $('drop-log').innerHTML = '';
           if ($('btn-auto-claim')) $('btn-auto-claim').textContent = 'Auto-Coletar: OFF';
+          document.body.classList.remove('in-game'); state.cityHudPortraitKey = null;
           $('auth-section').style.display = 'block'; $('create-section').style.display = 'none'; $('game-shell').style.display = 'none'; $('hud').style.display = 'none';
         } else if (state.authInitialized && (event === 'SIGNED_IN' || event === 'USER_UPDATED') && !state.character) {
           $('auth-section').style.display = 'none';
@@ -1637,6 +2045,16 @@
       } catch (e) { $('city-msg').textContent = e.message; $('city-msg').className = 'status-msg err'; showTopAnnounce('Erro', e.message, true); }
     };
     document.querySelectorAll('.game-tab-btn').forEach((b) => b.onclick = () => switchGameTab(b.dataset.gtab));
+    document.querySelectorAll('.dock-btn').forEach((b) => b.onclick = () => {
+      const k = b.dataset.dock;
+      if (k === 'city') { switchGameTab('city'); return; }
+      if (k === 'hero' || k === 'status' || k === 'farm') { switchGameTab(k); return; }
+      switchGameTab('city');
+      if (k === 'forge') openFacilityScreen('facility-forge');
+      if (k === 'market') openFacilityScreen('facility-market');
+      if (k === 'inn') openFacilityScreen('facility-inn');
+      if (k === 'reliquary') openFacilityScreen('facility-reliquary');
+    });
     $('forge-class-filter').onchange = () => { state.selectedRecipeId = null; renderForgeRecipes(); };
     $('btn-reliquary-open-bag')?.addEventListener('click', () => $('btn-bag').click());
     $('btn-reliquary-to-status')?.addEventListener('click', () => switchGameTab('status'));
