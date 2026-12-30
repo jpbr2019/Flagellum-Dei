@@ -597,7 +597,7 @@
     .city-walker.is-painted.is-walking .cw-sprite-wrap { animation: none; }
     .city-walker.is-painted.is-walking .cw-sprite-wrap.facing-left { animation: none; transform: scaleX(-1); }
     .city-walker.is-painted.is-walking .cw-sprite-wrap canvas { animation: paintedWalkStride 0.38s ease-in-out infinite; }
-    .city-walker.is-painted.is-walking .cw-sprite-wrap.has-walk-strip canvas { animation: paintedWalkStrideReal 0.56s ease-in-out infinite; }
+    .city-walker.is-painted.is-walking .cw-sprite-wrap.has-walk-strip canvas { animation: paintedWalkStrideReal 1.23s ease-in-out infinite; }
     .city-walker.is-painted .cw-shadow {
       position: absolute;
       bottom: -4px;
@@ -1363,10 +1363,10 @@
     const SLOT_LABELS = { head: 'Cabeça', chest: 'Torso', mainHand: 'Mão Principal', neck: 'Amuleto', ring1: 'Anel 1' };
     const CLASS_SPRITE_ID_MAP = { valkyrie: 'valkyrie', rune_architect: 'rune_architect', hidden_blade: 'hidden_blades', hidden_blades: 'hidden_blades', blood_raider: 'blood_raider', tracker: 'tracker', noctivago: 'nightstalker', nightstalker: 'nightstalker', inquisitor: 'inquisitor', grove_warden: 'grove_warden', aether_mage: 'ether_mage', ether_mage: 'ether_mage', ash_knight: 'ash_knight', shadow_hunter: 'shadow_hunter', basalt_pilgrim: 'basalt_pilgrim', totem_warden: 'totem_warden', ossuary: 'ossuary', sacred_warden: 'sacred_warden', lightning_reaper: 'lightning_reaper', vodouist: 'vodouist' };
     const CLASS_HOOKS = { valkyrie: 'Os céus aguardam o peso da sua lança.', rune_architect: 'Onde a fé falha, a geometria proibida segura o céu.', hidden_blades: 'Nas sombras de Vespera Sanctum, o silêncio é a única moeda.', blood_raider: 'A fúria não pede permissão — ela só cobra o preço em sangue.', tracker: 'Nenhuma criatura dos Tomos se esconde para sempre.', nightstalker: 'Quando as tochas apagam, é você quem decide quem respira.', inquisitor: 'Heresia se responde com aço frio e sentença curta.', grove_warden: 'Mesmo entre cinzas, a raiz mais antiga reclama seu território.', ether_mage: 'A corrente do éter ainda obedece a quem ousa dobrá-la.', ash_knight: 'Se o mundo vai quebrar, que quebre contra o seu escudo.', shadow_hunter: 'Mire no vazio entre as batidas do coração.', basalt_pilgrim: 'Passo firme sobre a pedra queimada.', totem_warden: 'Os espíritos antigos falam através de você.', ossuary: 'Até os mortos guardam dívidas.', sacred_warden: 'Enquanto houver uma chama acesa, a noite não vence.', lightning_reaper: 'A tempestade escolhe o próximo alvo.', vodouist: 'Os sussurros do outro lado já sabem o nome dos seus inimigos.' };
-    const HUNT_ANIMS = { idle: { frames: 4, fps: 6, loop: true }, walk: { frames: 8, fps: 10, loop: true }, attack: { frames: 4, fps: 12, loop: false }, hurt: { frames: 2, fps: 10, loop: false } };
+    const HUNT_ANIMS = { idle: { frames: 4, fps: 6, loop: true }, walk: { frames: 8, fps: 6.5, loop: true }, attack: { frames: 4, fps: 12, loop: false }, hurt: { frames: 2, fps: 10, loop: false } };
     const HUNT_STRIP_OVERRIDES = {
       '/sprites/classes/female/hunt/ossuary_idle.png': { frames: 8, fps: 6, loop: true, pingPong: true, painted: true },
-      '/sprites/classes/female/hunt/ossuary_walk.png': { frames: 8, fps: 10, loop: true, pingPong: false, painted: true, isWalk: true }
+      '/sprites/classes/female/hunt/ossuary_walk.png': { frames: 8, fps: 6.5, loop: true, pingPong: false, painted: true, isWalk: true }
     };
 
     const state = {
@@ -2804,7 +2804,7 @@
         if (cityWorld.keys.has('arrowdown') || cityWorld.keys.has('s')) ky += 1;
         if (kx !== 0 || ky !== 0) {
           const mag = Math.hypot(kx, ky);
-          const spd = 11.5 * dt;
+          const spd = 6.0 * dt;
           const nx = cityWorld.x + (kx / mag) * spd;
           const ny = cityWorld.y + (ky / mag) * spd;
           cityWorld.path = []; cityWorld.target = null; cityWorld.idleTimer = 3.2;
@@ -2821,7 +2821,7 @@
           const dx = cityWorld.target.x - cityWorld.x;
           const dy = cityWorld.target.y - cityWorld.y;
           const dist = Math.hypot(dx, dy);
-          const spd = 8.4 * dt;
+          const spd = 5.2 * dt;
           if (Math.abs(dx) > 0.15) cityWorld.facingLeft = dx < 0;
           if (dist <= spd) {
             cityWorld.x = cityWorld.target.x;
