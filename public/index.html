@@ -234,8 +234,9 @@
     .crawl-track { position: absolute; left: 50%; top: 100%; width: min(760px, 92vw); transform: translateX(-50%) rotateX(16deg); transform-origin: 50% 100%; display: grid; gap: 24px; text-align: center; font-size: clamp(1.35rem, 3.4vw, 2.05rem); line-height: 1.7; color: #f4efe2; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95); animation: crawlUp var(--crawl-duration, 36s) linear forwards; }
     .crawl-track.paused { animation-play-state: paused; }
     .crawl-track h3 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.5rem); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+    .crawl-track p { margin: 0; }
     .crawl-track .crawl-callout { color: var(--gold); font-style: italic; font-size: 1.05em; }
-    @keyframes crawlUp { 0% { top: 100%; opacity: 0.9; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { top: -140%; opacity: 0; } }
+    @keyframes crawlUp { 0% { top: 100%; transform: translateX(-50%) rotateX(16deg) translateY(0%); opacity: 0.9; } 6% { opacity: 1; } 94% { opacity: 1; } 100% { top: 0%; transform: translateX(-50%) rotateX(16deg) translateY(-100%); opacity: 0; } }
     .crawl-bg-popover { display: none; position: fixed; right: 16px; bottom: 64px; z-index: 90; width: min(360px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; padding: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.65); }
     .crawl-bg-popover.open { display: block; }
   </style>
@@ -424,7 +425,7 @@
       <section class="card" id="gtab-status" style="display:none;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
           <div><h2 style="margin:0;">Status Completo</h2><div class="bag-meta" id="status-subtitle">-</div></div>
-          <div class="actions" style="margin:0;"><span class="pill gold" id="st-paragon-pill">Excelência (Paragon): 0</span><button type="button" id="btn-prestige" class="gold-btn">Prestígio (Livre)</button></div>
+          <div class="actions" style="margin:0;"><span class="pill gold" id="st-paragon-pill">Excelência (Paragon): 0</span><button type="button" id="btn-prestige" class="gold-btn">Prestígio (Nv. 15+)</button></div>
         </div>
         <p class="status-msg" id="status-msg"></p>
         <div class="status-grid">
@@ -596,12 +597,12 @@
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-    (function startSplashScreen() {
+    const splashDone = new Promise((resolve) => {
       const splash = document.getElementById('splash-screen');
       const fill = document.getElementById('splash-bar-fill');
       const percent = document.getElementById('splash-percent');
       const status = document.getElementById('splash-status');
-      if (!splash || !fill || !percent || !status) return;
+      if (!splash || !fill || !percent || !status) { resolve(); return; }
 
       const durationMs = 5000;
       const start = performance.now();
@@ -631,13 +632,14 @@
         } else {
           setTimeout(() => {
             splash.classList.add('hidden');
+            resolve();
             setTimeout(() => splash.remove(), 650);
           }, 200);
         }
       }
 
       requestAnimationFrame(tick);
-    })();
+    });
 
     const DEFAULT_PROLOGUE_BG_URL = '/assets/prologue-bg.jpg';
     const DEFAULT_BAPTISM_BG_URL = '/assets/baptism-bg.gif';
@@ -680,7 +682,7 @@
     const RARITY_RANK = { comum: 0, magico: 1, raro: 2, epico: 3, lendario: 4, ancestral: 5 };
     const IAS_BREAKPOINTS = [{ pct: 0, mult: 1.0 }, { pct: 15, mult: 1.15 }, { pct: 35, mult: 1.35 }, { pct: 60, mult: 1.6 }, { pct: 95, mult: 1.95 }];
     const SLOT_LABELS = { head: 'Cabeça', chest: 'Torso', mainHand: 'Mão Principal', neck: 'Amuleto', ring1: 'Anel 1' };
-    const CLASS_SPRITE_ID_MAP = { valkyrie: 'valkyrie', rune_architect: 'rune_architect', hidden_blades: 'hidden_blades', blood_raider: 'blood_raider', tracker: 'tracker', nightstalker: 'nightstalker', inquisitor: 'inquisitor', grove_warden: 'grove_warden', ether_mage: 'ether_mage', ash_knight: 'ash_knight', shadow_hunter: 'shadow_hunter', basalt_pilgrim: 'basalt_pilgrim', totem_warden: 'totem_warden', ossuary: 'ossuary', sacred_warden: 'sacred_warden', lightning_reaper: 'lightning_reaper', vodouist: 'vodouist' };
+    const CLASS_SPRITE_ID_MAP = { valkyrie: 'valkyrie', rune_architect: 'rune_architect', hidden_blade: 'hidden_blades', hidden_blades: 'hidden_blades', blood_raider: 'blood_raider', tracker: 'tracker', noctivago: 'nightstalker', nightstalker: 'nightstalker', inquisitor: 'inquisitor', grove_warden: 'grove_warden', aether_mage: 'ether_mage', ether_mage: 'ether_mage', ash_knight: 'ash_knight', shadow_hunter: 'shadow_hunter', basalt_pilgrim: 'basalt_pilgrim', totem_warden: 'totem_warden', ossuary: 'ossuary', sacred_warden: 'sacred_warden', lightning_reaper: 'lightning_reaper', vodouist: 'vodouist' };
     const CLASS_HOOKS = { valkyrie: 'Os céus aguardam o peso da sua lança.', rune_architect: 'Onde a fé falha, a geometria proibida segura o céu.', hidden_blades: 'Nas sombras de Vespera Sanctum, o silêncio é a única moeda.', blood_raider: 'A fúria não pede permissão — ela só cobra o preço em sangue.', tracker: 'Nenhuma criatura dos Tomos se esconde para sempre.', nightstalker: 'Quando as tochas apagam, é você quem decide quem respira.', inquisitor: 'Heresia se responde com aço frio e sentença curta.', grove_warden: 'Mesmo entre cinzas, a raiz mais antiga reclama seu território.', ether_mage: 'A corrente do éter ainda obedece a quem ousa dobrá-la.', ash_knight: 'Se o mundo vai quebrar, que quebre contra o seu escudo.', shadow_hunter: 'Mire no vazio entre as batidas do coração.', basalt_pilgrim: 'Passo firme sobre a pedra queimada.', totem_warden: 'Os espíritos antigos falam através de você.', ossuary: 'Até os mortos guardam dívidas.', sacred_warden: 'Enquanto houver uma chama acesa, a noite não vence.', lightning_reaper: 'A tempestade escolhe o próximo alvo.', vodouist: 'Os sussurros do outro lado já sabem o nome dos seus inimigos.' };
     const HUNT_ANIMS = { idle: { frames: 4, fps: 6, loop: true }, attack: { frames: 4, fps: 12, loop: false }, hurt: { frames: 2, fps: 10, loop: false } };
 
@@ -694,6 +696,7 @@
       activeFacility: null, pendingMarketItem: null,
       autoClaimEnabled: false, autoClaimCountdown: 30,
       potionLock: { hp: false, mp: false },
+      charQueue: Promise.resolve(), loadingChar: false, authInitialized: false,
       deathLock: false, knockoutLocked: false, hotelHealingActive: false, hotelClockSec: 0,
       combatInitialized: false, huntHeroAnim: null, huntMobAnim: null, huntHeroKey: '', huntMobKey: '',
       combat: { heroHp: 120, heroMaxHp: 120, heroMp: 60, heroMaxMp: 60, barrier: 0, fortify: 0, mobHp: 100, mobMaxHp: 100, kills: 0, turn: 0 },
@@ -773,7 +776,12 @@
     }
     function isItemEquipped(item) {
       if (!item || !state.character?.equipped_gear) return false;
-      return Object.values(state.character.equipped_gear).some((eq) => eq && (eq.id === item.id || (item.slot && eq.slot === item.slot && eq.name === item.name)));
+      return Object.values(state.character.equipped_gear).some((eq) => eq && eq.id === item.id);
+    }
+    function enqueueCharMutation(fn) {
+      const run = state.charQueue.then(fn, fn);
+      state.charQueue = run.catch(() => {});
+      return run;
     }
 
     function getUsageLogKey(character) {
@@ -1020,7 +1028,7 @@
       return `Relíquia / material de fabricação da forja.`;
     }
     function getDerivedStats() {
-      const c = state.character || {}; const lv = Number(c.level || 1); const b = c.bonus_stats || {}; const res = Number(c.resonance || 0);
+      const c = state.character || {}; const lv = Number(c.level || 1); const b = c.effective_bonus_stats || c.bonus_stats || {}; const res = Number(c.resonance || 0);
       const diff = state.config?.difficulties?.find((d) => d.key === c.difficulty) || { resistPenalty: 0, crMult: 1 };
       const allAreas = [state.config?.cityHub, ...(state.config?.areas || [])].filter(Boolean);
       const area = allAreas.find((a) => a.id === c.current_area) || allAreas[0] || { id: 'hesperia_city', name: getCityName(), mob: `Guarda de ${getCityName()}` };
@@ -1145,7 +1153,7 @@
       const curLv = Number(item.upgradeLevel) || 0;
       if (curLv >= 12) { box.textContent = `${item.name} já está no máximo (+12).`; $('btn-roll-upgrade').disabled = true; return; }
       const rule = state.upgradeRules.find((r) => r.level === curLv + 1) || { level: curLv + 1, success: 50, downgrade: 0, gold: 200, essences: 5 };
-      const riskText = curLv < 7 ? `<span class="mat-ok">Sem downgrade (+1 a +7)</span>` : `<span class="mat-miss">Risco de downgrade: ${rule.downgrade}% (piso +7)</span>`;
+      const riskText = curLv <= 7 ? `<span class="mat-ok">Sem downgrade (+1 a +8)</span>` : `<span class="mat-miss">Risco de downgrade: ${rule.downgrade}% (piso +7)</span>`;
       box.innerHTML = `<strong>${escapeHtml(item.name)} (+${curLv} → +${rule.level})</strong> · Dado 1d100: <strong>${rule.success}% sucesso</strong> · ${riskText}<br/>Custo: ${rule.gold} ouro · ${rule.essences} essências`;
       $('btn-roll-upgrade').disabled = false;
     }
@@ -1194,8 +1202,17 @@
       const box = $('forge-recipe-detail'); const r = state.forgeRecipes.find((x) => x.id === state.selectedRecipeId);
       if (!r) { box.innerHTML = '<div class="bag-meta">Clique em um item à esquerda para ver a receita.</div>'; return; }
       const statsTxt = Object.entries(r.stats || {}).map(([k, v]) => `<div class="stat-line"><span>${escapeHtml(k)}</span><strong>+${v}</strong></div>`).join('');
-      const matsTxt = (r.plan?.breakdown || []).map((m) => `<div class="stat-line"><span class="${m.ok === false ? 'mat-miss' : m.ok === true ? 'mat-ok' : ''}">${escapeHtml(m.label)}</span></div>`).join('');
-      box.innerHTML = `<div class="item-row-head"><img class="item-icon" src="${itemIconUrl(r)}" alt="" style="width:56px;height:56px;"/><div><strong class="rarity-${escapeHtml(r.rarity)}">${escapeHtml(r.name)}</strong><div class="bag-meta">${escapeHtml(r.classAffinity)} · ${escapeHtml(SLOT_LABELS[r.slot] || r.slot)}</div></div></div><div class="bag-meta">${escapeHtml(r.desc || '')}</div><div><strong>Atributos</strong>${statsTxt}</div><div><strong>Receita</strong>${matsTxt}</div><button type="button" class="primary" id="btn-craft-selected" ${r.plan?.canCraft ? '' : 'disabled'}>Forjar Item</button>`;
+      const curEss = Number(state.character?.essences) || 0;
+      const curGold = Number(state.character?.gold) || 0;
+      let canPayCosts = true;
+      const matsTxt = (r.plan?.breakdown || []).map((m) => {
+        let ok = m.ok;
+        if (m.essences) { ok = curEss >= m.essences; if (!ok) canPayCosts = false; }
+        if (m.gold) { ok = curGold >= m.gold; if (!ok) canPayCosts = false; }
+        return `<div class="stat-line"><span class="${ok === false ? 'mat-miss' : ok === true ? 'mat-ok' : ''}">${escapeHtml(m.label)}</span></div>`;
+      }).join('');
+      const craftable = Boolean(r.plan?.canCraft && canPayCosts);
+      box.innerHTML = `<div class="item-row-head"><img class="item-icon" src="${itemIconUrl(r)}" alt="" style="width:56px;height:56px;"/><div><strong class="rarity-${escapeHtml(r.rarity)}">${escapeHtml(r.name)}</strong><div class="bag-meta">${escapeHtml(r.classAffinity)} · ${escapeHtml(SLOT_LABELS[r.slot] || r.slot)}</div></div></div><div class="bag-meta">${escapeHtml(r.desc || '')}</div><div><strong>Atributos</strong>${statsTxt}</div><div><strong>Receita</strong>${matsTxt}</div><button type="button" class="primary" id="btn-craft-selected" ${craftable ? '' : 'disabled'}>Forjar Item</button>`;
       $('btn-craft-selected')?.addEventListener('click', async () => {
         try {
           const d = await api('/api/forge/craft', { method: 'POST', body: JSON.stringify({ recipeId: r.id }) });
@@ -1314,13 +1331,21 @@
       const slotBox = (slot, label) => { const it = eq[slot]; return `<div class="equip-slot"><div class="equip-slot-title">${label}</div>${it ? `<div class="item-row-head"><img class="item-icon" src="${itemIconUrl(it)}" alt=""/><strong class="rarity-${escapeHtml(it.rarity)}">${escapeHtml(it.name)} +${it.upgradeLevel || 0}</strong></div><button type="button" data-unequip="${slot}">Desequipar</button>` : `<div class="equip-slot-sub">Vazio</div>`}</div>`; };
       $('hero-paperdoll').innerHTML = `${slotBox('head', 'Cabeça (Elmo)')}${slotBox('chest', 'Torso (Peitoral)')}<div class="equip-slot"><div class="equip-slot-title">Ombreiras</div><div class="equip-slot-sub">Vazio</div></div><div class="equip-slot"><div class="equip-slot-title">Mãos (Luvas)</div><div class="equip-slot-sub">Vazio</div></div><div class="equip-slot"><div class="equip-slot-title">Pernas (Calças)</div><div class="equip-slot-sub">Vazio</div></div><div class="hero-center-frame"><div id="hero-portrait-frame" style="width:140px;height:148px;"></div><strong>${escapeHtml(c.name || 'Herói')}</strong><span class="bag-meta">${escapeHtml(meta.displayName)}</span></div><div class="equip-slot"><div class="equip-slot-title">Pés (Botas)</div><div class="equip-slot-sub">Vazio</div></div><div class="equip-slot"><div class="equip-slot-title">Cinto</div><div class="equip-slot-sub">Vazio</div></div>${slotBox('neck', 'Pescoço (Amuleto)')}${slotBox('ring1', 'Anel 1')}<div class="equip-slot"><div class="equip-slot-title">Anel 2</div><div class="equip-slot-sub">Vazio</div></div>${slotBox('mainHand', 'Mão Principal')}<div class="equip-slot"><div class="equip-slot-title">Mão Secundária</div><div class="equip-slot-sub">Vazio</div></div>`;
       renderStaticPortrait($('hero-portrait-frame'), { ...c, gender });
-      $('hero-paperdoll').querySelectorAll('[data-unequip]').forEach((btn) => { btn.onclick = async () => { try { const slot = btn.dataset.unequip; const prevItem = state.character?.equipped_gear?.[slot]; const d = await api('/api/equipment/toggle', { method: 'POST', body: JSON.stringify({ unequipSlot: slot }) }); state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character); recordItemUsage('Deseqipou', prevItem?.name || SLOT_LABELS[slot] || slot, 'Bolsa'); updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets(); } catch (e) { appendLog(e.message); } }; });
+      $('hero-paperdoll').querySelectorAll('[data-unequip]').forEach((btn) => { btn.onclick = async () => { try { const slot = btn.dataset.unequip; const prevItem = state.character?.equipped_gear?.[slot]; const d = await api('/api/equipment/toggle', { method: 'POST', body: JSON.stringify({ unequipSlot: slot }) }); state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character); recordItemUsage('Desequipou', prevItem?.name || SLOT_LABELS[slot] || slot, 'Bolsa'); updateHud(); syncCombat(false); renderHeroTab(); renderUpgradeTargets(); } catch (e) { appendLog(e.message); } }; });
       $('hero-class-details').innerHTML = `<div><strong>Classe (${escapeHtml(gender)}):</strong> ${escapeHtml(meta.displayName)}</div><div class="bag-meta" style="margin-top:4px;"><strong>Armas Principais:</strong> ${escapeHtml(formatWeaponsDisplay(meta.mainWeapons) || '-')}</div><div class="bag-meta"><strong>Habilidades:</strong> ${escapeHtml((meta.skills || []).join(' · '))}</div><div class="bag-meta" style="margin-top:4px;">${escapeHtml(meta.desc || '')}</div>`;
     }
 
     function renderStatusTab() {
       const c = state.character; if (!c) return; const s = getDerivedStats(); const meta = resolveClassMeta(c.class_name, c.gender || state.creator.gender);
       $('status-subtitle').textContent = `${meta.displayName} · Nv. ${s.lv} · Prestígio ${c.prestige_count || 0}`; $('st-paragon-pill').textContent = `Excelência (Paragon): ${c.paragon_points || 0}`;
+      const minPrestigeLv = Number(state.config?.prestigeMinLevel) || 15;
+      const btnPrestige = $('btn-prestige');
+      if (btnPrestige) {
+        const unlocked = s.lv >= minPrestigeLv;
+        btnPrestige.disabled = !unlocked;
+        btnPrestige.textContent = unlocked ? `Prestígio (Nv. ${minPrestigeLv}+)` : `Prestígio (Nv. ${minPrestigeLv})`;
+        btnPrestige.title = unlocked ? 'Reinicia nível para ganhar Ressonância e Excelência (Paragon).' : `Requer nível ${minPrestigeLv} (faltam ${minPrestigeLv - s.lv}).`;
+      }
       $('st-armor').textContent = s.armor; $('st-phys-mit').textContent = `${s.physMit}%`; $('st-res').textContent = `${s.elemRes}%`; $('st-barrier').textContent = `${Math.round(state.combat.barrier)} / ${Math.round(state.combat.fortify)}`; $('st-dodge').textContent = `${s.dodge}% / ${s.block}%`; $('st-pot').textContent = `${s.potency} / ${s.ccRes}`; $('st-cr').textContent = `${s.cr} / ${s.recCR}`; $('st-cr-mult').textContent = `${s.crMult.toFixed(2)}x`; $('st-res-mult').textContent = `${s.res} (+${s.res * 3}%)`; $('st-bp').textContent = `${s.bpMult.toFixed(2)}x`; $('st-gf').textContent = `+${s.gf}%`; $('st-mf').textContent = `+${s.mf}%`;
       $('b-str').textContent = s.b.strength || 0; $('b-dex').textContent = s.b.dexterity || 0; $('b-int').textContent = s.b.intelligence || 0; $('b-vit').textContent = s.b.vitality || 0; $('b-gf').textContent = s.b.goldFind || 0; $('b-mf').textContent = s.b.magicFind || 0;
     }
@@ -1342,14 +1367,16 @@
       box.classList.add('active'); $('hotel-recovery-text').textContent = `HP atual: ${pct}% · Relógio: ${state.hotelClockSec}s`; $('btn-return-farm-hotel').disabled = pct < 20;
     }
     async function persistCombatState() {
-      const c = state.character; if (!c || !state.session) return;
-      try {
-        const d = await api('/api/character/combat-state', { method: 'POST', body: JSON.stringify({ heroHp: Math.max(0, Math.round(state.combat.heroHp)), heroMp: Math.max(0, Math.round(state.combat.heroMp)), knockoutLocked: Boolean(state.knockoutLocked) }) });
-        if (d.character) { state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character); }
-      } catch (e) {
-        $('farm-status').textContent = `Estado de combate não salvo: ${e.message}`;
-        $('farm-status').className = 'status-msg err';
-      }
+      return enqueueCharMutation(async () => {
+        const c = state.character; if (!c || !state.session) return;
+        try {
+          const d = await api('/api/character/combat-state', { method: 'POST', body: JSON.stringify({ heroHp: Math.max(0, Math.round(state.combat.heroHp)), heroMp: Math.max(0, Math.round(state.combat.heroMp)), knockoutLocked: Boolean(state.knockoutLocked) }) });
+          if (d.character) { state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character); }
+        } catch (e) {
+          $('farm-status').textContent = `Estado de combate não salvo: ${e.message}`;
+          $('farm-status').className = 'status-msg err';
+        }
+      });
     }
 
     async function consumeTypedPotion(type, sourceLabel = 'Auto Cura', preferredItemId = null) {
@@ -1365,28 +1392,31 @@
       state.potionLock[type] = true;
       const cb = state.combat;
       try {
-        const fallbackPct = Number(type === 'hp' ? (usedPotion.healPct || 0.3) : (usedPotion.manaPct || 0.3));
-        let d;
-        try {
-          d = await api('/api/potions/consume', { method: 'POST', body: JSON.stringify({ type, itemId: usedPotion.id }) });
-        } catch (err) {
-          if ($('bag-warning')) {
-            $('bag-warning').textContent = err.message;
-            $('bag-warning').className = 'status-msg err';
+        await enqueueCharMutation(async () => {
+          const fallbackPct = Number(type === 'hp' ? (usedPotion.healPct || 0.3) : (usedPotion.manaPct || 0.3));
+          let d;
+          try {
+            d = await api('/api/potions/consume', { method: 'POST', body: JSON.stringify({ type, itemId: usedPotion.id }) });
+          } catch (err) {
+            if ($('bag-warning')) {
+              $('bag-warning').textContent = err.message;
+              $('bag-warning').className = 'status-msg err';
+            }
+            showTopAnnounce('Poção não consumida', err.message, true);
+            return;
           }
-          showTopAnnounce('Poção não consumida', err.message, true);
-          return;
-        }
-        state.character = d.character; state.bagItems = d.character.inventory || [];
-        const pct = Number(type === 'hp' ? (d.potion?.healPct ?? fallbackPct) : (d.potion?.manaPct ?? fallbackPct));
+          state.character = d.character; state.bagItems = d.character.inventory || [];
+          const pct = Number(type === 'hp' ? (d.potion?.healPct ?? fallbackPct) : (d.potion?.manaPct ?? fallbackPct));
 
-        if (type === 'hp') cb.heroHp = Math.min(cb.heroMaxHp, cb.heroHp + Math.round(cb.heroMaxHp * pct));
-        else cb.heroMp = Math.min(cb.heroMaxMp, cb.heroMp + Math.round(cb.heroMaxMp * pct));
+          if (type === 'hp') cb.heroHp = Math.min(cb.heroMaxHp, cb.heroHp + Math.round(cb.heroMaxHp * pct));
+          else cb.heroMp = Math.min(cb.heroMaxMp, cb.heroMp + Math.round(cb.heroMaxMp * pct));
 
-        if (getHeroHpPct() >= 20) state.knockoutLocked = false;
-        saveLocalCharacterMirror(state.character);
-        recordItemUsage(`Usou Poção (${sourceLabel})`, usedPotion.name || (type === 'hp' ? 'Poção de HP' : 'Poção de MP'), type === 'hp' ? `+${Math.round(pct * 100)}% HP` : `+${Math.round(pct * 100)}% MP`);
-        updateHud(); renderBars(); updateHotelRecoveryUI(); await persistCombatState();
+          if (getHeroHpPct() >= 20) state.knockoutLocked = false;
+          saveLocalCharacterMirror(state.character);
+          recordItemUsage(`Usou Poção (${sourceLabel})`, usedPotion.name || (type === 'hp' ? 'Poção de HP' : 'Poção de MP'), type === 'hp' ? `+${Math.round(pct * 100)}% HP` : `+${Math.round(pct * 100)}% MP`);
+          updateHud(); renderBars(); updateHotelRecoveryUI();
+        });
+        await persistCombatState();
       } finally { state.potionLock[type] = false; }
     }
 
@@ -1424,7 +1454,7 @@
     function pulse(id, cls) { const el = $(id); if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 220); }
     function syncCombat(reset = false, options = {}) {
       const s = getDerivedStats(); const cb = state.combat; cb.heroMaxHp = s.maxHp; cb.heroMaxMp = s.maxMp; cb.mobMaxHp = Math.round((80 + s.lv * 24) * (s.diff.rewardMult || 1));
-      if (options.initialFull) { const saved = state.character?.appearance?.combat_state; if (saved) { cb.heroHp = Math.max(0, Math.min(cb.heroMaxHp, saved.heroHp || 0)); cb.heroMp = Math.max(0, Math.min(cb.heroMaxMp, saved.heroMp || 0)); state.knockoutLocked = Boolean(saved.knockoutLocked) && getHeroHpPct() < 20; } else { cb.heroHp = cb.heroMaxHp; cb.heroMp = cb.heroMaxMp; } cb.barrier = Math.round(cb.heroMaxHp * 0.15); state.combatInitialized = true; }
+      if (options.initialFull) { const saved = state.character?.appearance?.combat_state; if (saved) { cb.heroHp = Math.max(0, Math.min(cb.heroMaxHp, saved.heroHp || 0)); cb.heroMp = Math.max(0, Math.min(cb.heroMaxMp, saved.heroMp || 0)); state.knockoutLocked = (Boolean(saved.knockoutLocked) || cb.heroHp <= 0) && getHeroHpPct() < 20; state.hotelHealingActive = cb.heroHp <= 0 || state.knockoutLocked; } else { cb.heroHp = cb.heroMaxHp; cb.heroMp = cb.heroMaxMp; } cb.barrier = Math.round(cb.heroMaxHp * 0.15); state.combatInitialized = true; }
       if (reset) cb.mobHp = cb.mobMaxHp;
       $('arena-area-label').textContent = `${s.area.name || 'Área'} · ${s.diff.name || 'Normal'}`; $('hero-battle-name').textContent = `${state.character?.name || 'Herói'} (CR ${s.cr})`; $('mob-battle-name').textContent = `${s.area.mob || 'Mob'} (CR ${s.recCR})`;
       syncHuntSprites(s.area); renderBars(); renderStatusTab(); renderTomoEncounterBox(); updateHotelRecoveryUI(); renderTelemetryUI();
@@ -1437,6 +1467,8 @@
       const c = state.character; if (!c || !c.is_farming || state.deathLock || state.knockoutLocked) return; const s = getDerivedStats(); const cb = state.combat;
       const healCfg = state.autoHealConfig || { autoHp: true, hpThreshold: 0.7, autoMp: true, mpThreshold: 0.5 };
       const dmgOut = Math.max(1, Math.round(s.dmg * s.bpMult * s.crMult));
+      const mpCost = Math.max(1, Math.round(cb.heroMaxMp * 0.03));
+      cb.heroMp = Math.max(0, cb.heroMp - mpCost);
       cb.mobHp = Math.max(0, cb.mobHp - dmgOut);
       recordDamageDealt(dmgOut);
       pulse('hero-sprite', 'hero-attack'); state.huntHeroAnim?.play('attack'); state.huntMobAnim?.play('hurt');
@@ -1445,13 +1477,16 @@
         appendLog(`[COMBATE] Você causou <strong>${dmgOut}</strong> de dano e abateu o alvo.`);
       } else {
         const dmgIn = Math.max(2, Math.round((8 + s.lv * 3) * (1 - s.physMit / 100)));
-        cb.heroHp = Math.max(0, cb.heroHp - dmgIn);
+        const absorbed = Math.min(cb.barrier || 0, dmgIn);
+        cb.barrier = Math.max(0, (cb.barrier || 0) - absorbed);
+        const netDmg = dmgIn - absorbed;
+        cb.heroHp = Math.max(0, cb.heroHp - netDmg);
         recordDamageTaken(dmgIn);
         pulse('mob-sprite', 'mob-attack'); state.huntMobAnim?.play('attack'); state.huntHeroAnim?.play('hurt');
-        appendLog(`[COMBATE] Você tirou <strong>${dmgOut}</strong> · Recebeu <strong>${dmgIn}</strong> de dano.`);
+        appendLog(`[COMBATE] Você tirou <strong>${dmgOut}</strong> · Recebeu <strong>${netDmg}</strong> de dano${absorbed > 0 ? ` (${absorbed} absorvido)` : ''}.`);
         if (cb.heroHp <= 0) { renderBars(); evacuateToCityOnDeath(); return; }
         if (healCfg.autoHp && cb.heroHp <= cb.heroMaxHp * sanitizeThreshold(healCfg.hpThreshold, 0.7)) consumeTypedPotion('hp', 'Auto Cura');
-        if (healCfg.autoMp && cb.heroMp <= cb.heroMaxMp * sanitizeThreshold(healCfg.mpThreshold, 0.5)) consumeTypedPotion('mp', 'Auto Cura');
+        else if (healCfg.autoMp && cb.heroMp <= cb.heroMaxMp * sanitizeThreshold(healCfg.mpThreshold, 0.5)) consumeTypedPotion('mp', 'Auto Cura');
       }
       renderBars();
     }
@@ -1479,14 +1514,17 @@
     }
     function appendLog(html) { const div = document.createElement('div'); div.className = 'log-entry'; div.innerHTML = html; $('drop-log').prepend(div); }
     async function claimDrops(silent = false) {
-      try {
-        const data = await api('/api/farm/claim', { method: 'POST', body: '{}' });
-        state.character = mergeCharacterWithMirror(data.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character);
-        const xp = Number(data.rewards?.xp || 0);
-        recordXpGained(xp);
-        updateHud(); syncCombat(false);
-        appendLog(`${silent ? '[AUTO] ' : ''}+${data.rewards.gold} ouro, +${data.rewards.essences} essências, <strong class="metric-value xp">+${xp} XP</strong>`);
-      } catch (err) { $('farm-status').textContent = err.message; }
+      return enqueueCharMutation(async () => {
+        try {
+          const data = await api('/api/farm/claim', { method: 'POST', body: '{}' });
+          state.character = mergeCharacterWithMirror(data.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character);
+          const xp = Number(data.rewards?.xp || 0);
+          const overflowNote = data.rewards?.droppedItems ? ` · ${data.rewards.droppedItems} item(ns) perdido(s): bolsa cheia` : '';
+          recordXpGained(xp);
+          updateHud(); syncCombat(false);
+          appendLog(`${silent ? '[AUTO] ' : ''}+${data.rewards.gold} ouro, +${data.rewards.essences} essências, <strong class="metric-value xp">+${xp} XP</strong>${overflowNote}`);
+        } catch (err) { $('farm-status').textContent = err.message; }
+      });
     }
     async function fightEncounter(stage) {
       try {
@@ -1538,15 +1576,26 @@
       if (t === 'farm') { applyAutoHealConfigToUI(); renderAreaSelect(); renderTomoEncounterBox(); syncCombat(false); }
     }
     async function loadCharacter(justCreated = false) {
-      const { character } = await api('/api/character');
-      const merged = character ? mergeCharacterWithMirror(character) : null;
-      state.character = merged; state.bagItems = merged?.inventory || [];
-      loadAutoHealConfig(merged); loadUsageLog(merged); loadTelemetry(merged);
-      if (!merged) { destroyHuntAnimators(); $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview(); showPrologueBeforeCreate(); return; }
-      $('create-section').style.display = 'none'; $('game-shell').style.display = 'grid';
-      renderAreaSelect(); $('area-select').value = justCreated ? 'hesperia_city' : (merged.current_area || 'hesperia_city'); $('difficulty-select').value = merged.difficulty || 'normal';
-      updateHud(); openFacilityScreen(null); renderHesperiaCity(); renderHeroTab(); syncCombat(true, { initialFull: true }); updateFarmStatus(); await loadForgeData();
-      if (justCreated) { switchGameTab('city'); await playBaptismAfterCreate(merged); }
+      if (state.loadingChar) return;
+      state.loadingChar = true;
+      try {
+        const { character } = await api('/api/character');
+        const merged = character ? mergeCharacterWithMirror(character) : null;
+        state.character = merged; state.bagItems = merged?.inventory || [];
+        loadAutoHealConfig(merged); loadUsageLog(merged); loadTelemetry(merged);
+        if (!merged) {
+          destroyHuntAnimators(); $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview();
+          await splashDone;
+          if (!state.character && state.session) showPrologueBeforeCreate();
+          return;
+        }
+        $('create-section').style.display = 'none'; $('game-shell').style.display = 'grid';
+        renderAreaSelect(); $('area-select').value = justCreated ? 'hesperia_city' : (merged.current_area || 'hesperia_city'); $('difficulty-select').value = merged.difficulty || 'normal';
+        updateHud(); openFacilityScreen(null); renderHesperiaCity(); renderHeroTab(); syncCombat(true, { initialFull: true }); updateFarmStatus(); await loadForgeData();
+        if (justCreated) { switchGameTab('city'); await playBaptismAfterCreate(merged); }
+      } finally {
+        state.loadingChar = false;
+      }
     }
     async function init() {
       state.config = await api('/api/config'); state.upgradeRules = state.config.upgradeRules || []; state.runeSocketChance = state.config.runeSocketChance || {};
@@ -1559,7 +1608,21 @@
       renderInnTiers(state.config.innTiers || []); renderHesperiaCity(); renderCreatorPreview();
       const { data: { session } } = await state.supabase.auth.getSession(); state.session = session;
       if (session) { $('auth-section').style.display = 'none'; await loadCharacter(); }
-      state.supabase.auth.onAuthStateChange(async (_e, s) => { state.session = s; if (!s) { destroyHuntAnimators(); $('auth-section').style.display = 'block'; $('game-shell').style.display = 'none'; $('hud').style.display = 'none'; } else { $('auth-section').style.display = 'none'; await loadCharacter(); } });
+      state.authInitialized = true;
+      state.supabase.auth.onAuthStateChange(async (event, s) => {
+        state.session = s;
+        if (!s) {
+          destroyHuntAnimators();
+          state.character = null; state.bagItems = []; state.selectedIds.clear(); state.inspectedItemId = null;
+          state.autoClaimEnabled = false; state.knockoutLocked = false; state.hotelHealingActive = false;
+          if ($('drop-log')) $('drop-log').innerHTML = '';
+          if ($('btn-auto-claim')) $('btn-auto-claim').textContent = 'Auto-Coletar: OFF';
+          $('auth-section').style.display = 'block'; $('create-section').style.display = 'none'; $('game-shell').style.display = 'none'; $('hud').style.display = 'none';
+        } else if (state.authInitialized && (event === 'SIGNED_IN' || event === 'USER_UPDATED') && !state.character) {
+          $('auth-section').style.display = 'none';
+          await loadCharacter();
+        }
+      });
       setInterval(updateFarmStatus, 1000); setInterval(tickCombat, 1200); setInterval(tickHotelClock, 3000);
     }
 
@@ -1633,7 +1696,7 @@
       try {
         const d = await api('/api/prestige', { method: 'POST', body: '{}' });
         state.character = mergeCharacterWithMirror(d.character); saveLocalCharacterMirror(state.character);
-        updateHud(); syncCombat(true, { initialFull: true }); showTopAnnounce('Prestígio', 'Você realizou Prestígio!', false);
+        updateHud(); syncCombat(true, { initialFull: true }); showTopAnnounce('Prestígio', `Você realizou Prestígio! +${d.gainedParagon || 0} Excelência, +${d.gainedResonance || 1} Ressonância.`, false);
       } catch (e) {
         $('status-msg').textContent = e.message; $('status-msg').className = 'status-msg err';
         showTopAnnounce('Erro', e.message, true);
