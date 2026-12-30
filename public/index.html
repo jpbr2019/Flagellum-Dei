@@ -347,7 +347,7 @@
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      transform: scale(var(--city-env-scale, 1.18));
+      transform: scale(var(--city-env-scale, 1.4));
       transform-origin: var(--city-env-origin-x, 48.8%) var(--city-env-origin-y, 56.5%);
     }
     .city-map-img {
@@ -381,7 +381,7 @@
       inset: 0;
       z-index: 120;
       pointer-events: none;
-      transform: scale(var(--city-env-scale, 1.18));
+      transform: scale(var(--city-env-scale, 1.4));
       transform-origin: var(--city-env-origin-x, 48.8%) var(--city-env-origin-y, 56.5%);
     }
     .city-hotspot {
@@ -2578,7 +2578,7 @@
       lastWalking: false,
       lastAction: 'idle'
     };
-    const CITY_ENV_SCALE = 1.18;
+    const CITY_ENV_SCALE = 1.4;
     function cityMapLogicalPoint(x, y) {
       return {
         x: cityWorld.x + (Number(x) - cityWorld.x) / CITY_ENV_SCALE,
