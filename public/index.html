@@ -1288,6 +1288,7 @@
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, cityMapLogicalPoint, cityMapVisualPoint } from './city-map-geometry.mjs';
 
     const splashDone = new Promise((resolve) => {
       const splash = document.getElementById('splash-screen');
@@ -2580,12 +2581,12 @@
       lastWalking: false,
       lastAction: 'idle'
     };
-    const CITY_ENV_SCALE = 1.18;
-    function cityMapLogicalPoint(x, y) {
-      return {
-        x: cityWorld.x + (Number(x) - cityWorld.x) / CITY_ENV_SCALE,
-        y: cityWorld.y + (Number(y) - cityWorld.y) / CITY_ENV_SCALE
-      };
+    function syncCityEnvironmentTransform() {
+      const mapWrap = $('city-map-wrap');
+      if (!mapWrap) return;
+      mapWrap.style.setProperty('--city-env-scale', String(CITY_ENV_SCALE));
+      mapWrap.style.setProperty('--city-env-origin-x', `${CITY_ENV_ORIGIN.x}%`);
+      mapWrap.style.setProperty('--city-env-origin-y', `${CITY_ENV_ORIGIN.y}%`);
     }
 
     function syncCityFullscreenState() {
@@ -2785,15 +2786,10 @@
     function renderWalkerPosition() {
       const el = $('city-walker'); const sp = $('city-walker-sprite');
       if (!el) return;
-      const mapWrap = $('city-map-wrap');
-      if (mapWrap) {
-        mapWrap.style.setProperty('--city-env-scale', String(CITY_ENV_SCALE));
-        mapWrap.style.setProperty('--city-env-origin-x', `${cityWorld.x.toFixed(2)}%`);
-        mapWrap.style.setProperty('--city-env-origin-y', `${cityWorld.y.toFixed(2)}%`);
-      }
-      el.style.left = `${cityWorld.x.toFixed(2)}%`;
-      el.style.top = `${cityWorld.y.toFixed(2)}%`;
-      el.style.zIndex = String(20 + Math.round(cityWorld.y));
+      const visualPosition = cityMapVisualPoint(cityWorld.x, cityWorld.y);
+      el.style.left = `${visualPosition.x.toFixed(2)}%`;
+      el.style.top = `${visualPosition.y.toFixed(2)}%`;
+      el.style.zIndex = String(20 + Math.round(visualPosition.y));
       el.classList.toggle('is-walking', cityWorld.walking);
       const desiredAction = cityWorld.walking ? (cityWorld.facingBack ? 'walk_back' : 'walk') : 'idle';
       if (sp) sp.classList.toggle('facing-left', desiredAction === 'walk_back' ? false : cityWorld.facingLeft);
@@ -2821,8 +2817,9 @@
       const dockH = $('quick-nav-dock')?.offsetHeight || 66;
       const focusY = (b.vh - dockH) * 0.5;
       if (performance.now() > cityWorld.manualPanUntil && !cityWorld.dragging) {
-        const wx = (cityWorld.x / 100) * b.stageW;
-        const wy = (cityWorld.y / 100) * b.stageH;
+        const visualPosition = cityMapVisualPoint(cityWorld.x, cityWorld.y);
+        const wx = (visualPosition.x / 100) * b.stageW;
+        const wy = (visualPosition.y / 100) * b.stageH;
         cityWorld.targetCamX = Math.max(0, Math.min(b.maxX, wx - b.vw * 0.5));
         cityWorld.targetCamY = Math.max(0, Math.min(b.maxY, wy - focusY));
       } else {
@@ -2847,7 +2844,7 @@
         if (cityWorld.keys.has('arrowdown') || cityWorld.keys.has('s')) ky += 1;
         if (kx !== 0 || ky !== 0) {
           const mag = Math.hypot(kx, ky);
-          const spd = 6.0 * dt;
+          const spd = (6.0 / CITY_ENV_SCALE) * dt;
           const nx = cityWorld.x + (kx / mag) * spd;
           const ny = cityWorld.y + (ky / mag) * spd;
           cityWorld.path = []; cityWorld.target = null; cityWorld.idleTimer = 3.2;
@@ -2867,7 +2864,7 @@
           const dx = cityWorld.target.x - cityWorld.x;
           const dy = cityWorld.target.y - cityWorld.y;
           const dist = Math.hypot(dx, dy);
-          const spd = 5.2 * dt;
+          const spd = (5.2 / CITY_ENV_SCALE) * dt;
           const wantBack = Math.abs(dy) > Math.abs(dx) * 0.65 && dy < 0;
           cityWorld.facingBack = wantBack;
           if (wantBack) cityWorld.facingLeft = false;
@@ -3180,6 +3177,7 @@
     function initCityWorld() {
       if (cityWorld.inited) return;
       cityWorld.inited = true;
+      syncCityEnvironmentTransform();
       initCityAmbientFx();
       const vp = $('city-viewport');
       if (vp) {
