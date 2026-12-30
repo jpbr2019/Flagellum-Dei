@@ -227,6 +227,73 @@
 
     /* === VESPERA SANCTUM ISOMETRIC MAP & QUICK DOCK === */
     body.in-game main { padding: 12px 16px 84px; gap: 10px; }
+    body.city-fullscreen { overflow: hidden; height: 100dvh; }
+    body.city-fullscreen header,
+    body.city-fullscreen .game-tabs,
+    body.city-fullscreen .city-top-bar { display: none !important; }
+    body.city-fullscreen main {
+      max-width: none;
+      width: 100vw;
+      height: 100dvh;
+      padding: 0 !important;
+      margin: 0;
+      gap: 0;
+    }
+    body.city-fullscreen #game-shell { display: block !important; width: 100%; height: 100%; gap: 0; }
+    body.city-fullscreen #gtab-city {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      margin: 0;
+      padding: 0 !important;
+      border: none;
+      border-radius: 0;
+      background: #06070c;
+      box-shadow: none;
+    }
+    body.city-fullscreen .top-announce-banner {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 46;
+      width: min(520px, calc(100vw - 24px));
+    }
+    body.city-fullscreen #city-msg {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 33;
+      margin: 0;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: rgba(12, 14, 21, 0.92);
+      border: 1px solid rgba(240, 180, 41, 0.45);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72);
+      max-width: min(460px, calc(100vw - 32px));
+    }
+    body.city-fullscreen #dice-result-banner {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 33;
+      margin: 0;
+      max-width: min(480px, calc(100vw - 32px));
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72);
+    }
+    body.city-fullscreen #hotel-recovery-box.active {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 34;
+      width: min(420px, calc(100vw - 24px));
+      margin: 0;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.82);
+    }
+
     #game-shell { gap: 10px; }
     #gtab-city { padding: 10px 14px 12px; }
     .city-top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
@@ -234,22 +301,38 @@
     #city-msg:empty { display: none; margin: 0; }
     #city-msg { margin: 6px 0; }
     #dice-result-banner { margin: 6px 0; }
+
     .city-hub-shell {
       position: relative;
       width: 100%;
-      max-width: min(100%, 960px, calc((100dvh - 258px) * 4 / 3));
-      min-width: min(100%, 560px);
-      margin: 0 auto;
+      height: 100%;
+    }
+    .city-viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #06070c;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .city-viewport.is-dragging { cursor: grabbing; }
+    .city-world-stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1280px;
+      height: 960px;
+      transform-origin: 0 0;
+      will-change: transform;
     }
     .city-map-wrap {
       position: relative;
       width: 100%;
-      aspect-ratio: 4 / 3;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid rgba(240, 180, 41, 0.45);
-      background: #08090e;
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+      height: 100%;
     }
     .city-map-img {
       display: block;
@@ -259,21 +342,24 @@
       image-rendering: pixelated;
       user-select: none;
       -webkit-user-drag: none;
+      pointer-events: none;
     }
     .city-map-vignette {
       position: absolute;
       inset: 0;
       pointer-events: none;
       z-index: 2;
-      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 56%, rgba(5,6,10,0.52) 100%);
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(5,6,10,0.46) 100%);
     }
     .city-hotspots {
       position: absolute;
       inset: 0;
-      z-index: 4;
+      z-index: 120;
+      pointer-events: none;
     }
     .city-hotspot {
       position: absolute;
+      pointer-events: auto;
       transform: translate(-50%, -50%);
       display: inline-flex;
       align-items: center;
@@ -297,7 +383,7 @@
       border-color: #ffe08a;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.86), 0 0 18px rgba(240, 180, 41, 0.35);
       outline: none;
-      z-index: 7;
+      z-index: 130;
     }
     .city-hotspot .hs-ico {
       width: 15px;
@@ -333,13 +419,150 @@
       color: #bfc7d8;
     }
 
-    /* Compact Hero HUD overlay (desktop top-left; static bar above map on mobile) */
-    .city-hero-hud {
+    /* Walkable hero token inside .city-world-stage */
+    .city-move-marker {
       position: absolute;
+      width: 28px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid rgba(240, 180, 41, 0.9);
+      box-shadow: 0 0 12px rgba(240, 180, 41, 0.65);
+      transform: translate(-50%, -50%) scale(0.5);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 18;
+    }
+    .city-move-marker.pulse {
+      animation: moveRipple 0.55s ease-out forwards;
+    }
+    @keyframes moveRipple {
+      0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.35); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.45); }
+    }
+    .city-walker {
+      position: absolute;
+      left: 47%;
+      top: 57%;
+      transform: translate(-50%, -92%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      z-index: 57;
+      will-change: left, top;
+    }
+    .cw-name {
+      margin-bottom: 3px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(9, 11, 17, 0.88);
+      border: 1px solid rgba(240, 180, 41, 0.65);
+      color: #f9efda;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px #000;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.72);
+    }
+    .cw-sprite-wrap {
+      position: relative;
+      width: 48px;
+      height: 54px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transform-origin: 50% 90%;
+      transition: filter 0.14s ease;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.85));
+    }
+    .cw-sprite-wrap.facing-left { transform: scaleX(-1); }
+    .city-walker.is-walking .cw-sprite-wrap { animation: walkerBob 0.34s ease-in-out infinite; }
+    .city-walker.is-walking .cw-sprite-wrap.facing-left { animation: walkerBobLeft 0.34s ease-in-out infinite; }
+    @keyframes walkerBob {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      25% { transform: translateY(-4px) rotate(-3deg); }
+      75% { transform: translateY(-3px) rotate(3deg); }
+    }
+    @keyframes walkerBobLeft {
+      0%, 100% { transform: scaleX(-1) translateY(0px) rotate(0deg); }
+      25% { transform: scaleX(-1) translateY(-4px) rotate(-3deg); }
+      75% { transform: scaleX(-1) translateY(-3px) rotate(3deg); }
+    }
+    .cw-token {
+      position: relative;
+      width: 44px;
+      height: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .cw-token-frame {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid #f0b429;
+      background: radial-gradient(circle at 50% 35%, #2a2f42, #0d0f17);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px rgba(240, 180, 41, 0.38), inset 0 0 6px rgba(0, 0, 0, 0.8);
+    }
+    .cw-token-frame img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; display: block; }
+    .cw-token-frame svg { width: 100%; height: 100%; display: block; }
+    .cw-token-cloak {
+      width: 24px;
+      height: 11px;
+      margin-top: -3px;
+      border-radius: 4px 4px 8px 8px;
+      background: linear-gradient(180deg, #3c3552, #171522);
+      border: 1px solid rgba(240, 180, 41, 0.55);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+    .cw-shadow {
+      width: 34px;
+      height: 11px;
+      margin-top: -5px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.25) 65%, rgba(0, 0, 0, 0) 100%);
+    }
+    .city-walker.is-walking .cw-shadow { animation: shadowPulse 0.34s ease-in-out infinite; }
+    @keyframes shadowPulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(0.84); opacity: 0.65; }
+    }
+    .cw-dust {
+      position: absolute;
+      bottom: 2px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(212, 200, 178, 0.45);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .city-walker.is-walking .cw-dust { animation: dustPuff 0.48s ease-out infinite; }
+    @keyframes dustPuff {
+      0% { opacity: 0.5; transform: translate(0, 0) scale(0.6); }
+      100% { opacity: 0; transform: translate(-8px, -6px) scale(1.6); }
+    }
+    .city-walker canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      display: block;
+    }
+
+    /* Floating Compact Hero HUD & Top-Right Micro-Actions */
+    .city-hero-hud {
+      position: fixed;
       top: 10px;
       left: 10px;
-      z-index: 6;
-      width: min(246px, 33%);
+      z-index: 32;
+      width: min(252px, calc(100vw - 148px));
       min-width: 196px;
       padding: 8px 9px;
       border-radius: 11px;
@@ -349,8 +572,46 @@
       backdrop-filter: blur(6px);
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
+    .city-top-actions {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 32;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .city-micro-btn {
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(20, 22, 31, 0.90), rgba(10, 11, 16, 0.92));
+      border: 1px solid rgba(240, 180, 41, 0.48);
+      color: #f6ead0;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .city-micro-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .city-hint-pill {
+      position: fixed;
+      right: 10px;
+      bottom: 72px;
+      z-index: 31;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.67rem;
+      color: #cbd3e3;
+      background: rgba(10, 12, 18, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+    .city-hint-pill .hint-mobile { display: none; }
     .chud-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .chud-portrait {
       width: 46px;
@@ -381,6 +642,7 @@
     .chud-stat.gold { color: var(--gold); }
     .chud-stat.ess { color: #d3a6ff; }
     .chud-stat.bar { color: #7cd4ff; }
+    .chud-stat.cr { color: #f6ead0; }
 
     /* Sticky/fixed gothic quick-nav icon dock */
     .quick-nav-dock {
@@ -437,28 +699,35 @@
       main { padding: 10px; }
       body.in-game main { padding: 10px 10px 76px; }
       #gtab-city { padding: 10px; }
-      .city-hub-shell { max-width: 100%; min-width: 0; }
       .city-hero-hud {
-        position: static;
-        width: 100%;
-        min-width: 0;
-        margin-bottom: 8px;
-        padding: 8px 9px;
-        gap: 6px;
+        top: 8px;
+        left: 8px;
+        width: min(230px, calc(100vw - 128px));
+        min-width: 170px;
+        padding: 6px 7px;
+        gap: 5px;
       }
-      .chud-portrait { width: 42px; height: 42px; }
-      .chud-name { font-size: 0.84rem; }
-      .chud-class { font-size: 0.7rem; }
-      .chud-foot { justify-content: flex-start; gap: 6px 12px; }
-      .city-map-wrap { border-radius: 10px; }
+      .city-top-actions { top: 8px; right: 8px; flex-direction: column; align-items: flex-end; gap: 5px; }
+      .city-micro-btn { padding: 5px 8px; font-size: 0.68rem; border-radius: 8px; }
+      .city-hint-pill { bottom: 64px; right: 8px; font-size: 0.6rem; padding: 3px 7px; }
+      .city-hint-pill .hint-desktop { display: none; }
+      .city-hint-pill .hint-mobile { display: inline; }
+      .chud-portrait { width: 34px; height: 34px; border-radius: 6px; }
+      .chud-name { font-size: 0.76rem; }
+      .chud-lv { font-size: 0.6rem; padding: 0 5px; }
+      .chud-class { font-size: 0.64rem; }
+      .chud-bar { height: 10px; }
+      .chud-bar-text { font-size: 0.56rem; }
+      .chud-foot { justify-content: flex-start; gap: 3px 7px; font-size: 0.6rem; }
       .city-hotspot {
-        padding: 3px 6px;
-        gap: 3px;
-        border-radius: 7px;
-        font-size: 0.62rem;
+        padding: 4px 8px;
+        gap: 4px;
+        border-radius: 8px;
+        font-size: 0.68rem;
       }
-      .city-hotspot .hs-ico { width: 11px; height: 11px; }
-      .hs-badge { font-size: 0.54rem; padding: 0 4px; }
+      .city-hotspot .hs-ico { width: 13px; height: 13px; }
+      .hs-badge { font-size: 0.58rem; padding: 0 4px; }
+      .cw-name { font-size: 0.62rem; }
       .quick-nav-dock { padding: 5px 4px calc(5px + env(safe-area-inset-bottom, 0px)); }
       .quick-nav-inner { gap: 2px; }
       .dock-btn { padding: 5px 0; gap: 2px; font-size: 0.5rem; letter-spacing: -0.02em; border-radius: 8px; }
@@ -502,7 +771,7 @@
       <span class="pill" id="hud-level">Nv. 1 (0 XP)</span>
       <span class="pill gold" id="hud-cr">CR 0</span>
       <span class="pill gold" id="hud-gold">0 Ouro</span>
-      <span class="pill" id="hud-potions">0 HP | 0 MP</span>
+      <span class="pill" id="hud-potions" title="Poções de HP e MP disponíveis na bolsa">Poções: 0 HP | 0 MP</span>
       <span class="pill" id="hud-essences">0 Essências</span>
       <button id="btn-bag" type="button">Bolsa (<span id="bag-count">0</span>)</button>
       <button id="btn-logout" type="button">Sair</button>
@@ -580,6 +849,23 @@
 
         <div id="city-hub-view">
           <div class="city-hub-shell">
+            <div class="city-viewport" id="city-viewport" aria-label="Mapa interativo de Vespera Sanctum">
+              <div class="city-world-stage" id="city-world-stage">
+                <div class="city-map-wrap" id="city-map-wrap">
+                  <img class="city-map-img" src="/assets/vespera-sanctum-map.png" alt="Mapa isométrico de Vespera Sanctum" />
+                  <div class="city-map-vignette" aria-hidden="true"></div>
+                  <div class="city-move-marker" id="city-move-marker" aria-hidden="true"></div>
+                  <div class="city-walker" id="city-walker" aria-label="Seu personagem">
+                    <div class="cw-name" id="city-walker-name">Herói</div>
+                    <div class="cw-sprite-wrap" id="city-walker-sprite"></div>
+                    <div class="cw-shadow" aria-hidden="true"></div>
+                    <div class="cw-dust" aria-hidden="true"></div>
+                  </div>
+                  <div class="city-hotspots" id="hesperia-facilities"></div>
+                </div>
+              </div>
+            </div>
+
             <aside class="city-hero-hud" id="city-hero-hud" aria-label="Resumo do Herói">
               <div class="chud-head">
                 <div class="chud-portrait" id="city-hud-portrait"></div>
@@ -602,16 +888,18 @@
                 </div>
               </div>
               <div class="chud-foot">
+                <span class="chud-stat cr" id="city-hud-cr">CR 0</span>
                 <span class="chud-stat gold" id="city-hud-gold">0 Ouro</span>
                 <span class="chud-stat ess" id="city-hud-essences">0 Ess.</span>
                 <span class="chud-stat bar" id="city-hud-barrier">Esc. 0</span>
               </div>
             </aside>
-            <div class="city-map-wrap" id="city-map-wrap">
-              <img class="city-map-img" src="/assets/vespera-sanctum-map.png" alt="Mapa isométrico de Vespera Sanctum" />
-              <div class="city-map-vignette" aria-hidden="true"></div>
-              <div class="city-hotspots" id="hesperia-facilities"></div>
+
+            <div class="city-top-actions" aria-label="Ações rápidas">
+              <button type="button" class="city-micro-btn" id="city-btn-bag">Bolsa (<span id="city-bag-count">0</span>)</button>
+              <button type="button" class="city-micro-btn" id="city-btn-logout">Sair</button>
             </div>
+            <div class="city-hint-pill" aria-hidden="true"><span class="hint-desktop">Toque no chão · WASD / Setas · Arraste</span><span class="hint-mobile">Toque no chão · Arraste</span></div>
           </div>
         </div>
 
@@ -1342,6 +1630,8 @@
       $('gtab-city')?.classList.toggle('city-card-hub', !screenId);
       if (screenId === 'facility-forge') loadForgeData();
       updateQuickDockActive();
+      syncCityFullscreenState();
+      if (!screenId) { requestAnimationFrame(() => updateCityCamera(true)); }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1625,6 +1915,8 @@
         facWrap.querySelectorAll('[data-facility]').forEach((btn) => {
           btn.onclick = () => {
             const id = btn.dataset.facility;
+            const entryNode = CITY_FACILITY_ENTRY[id];
+            if (entryNode) walkCityToNode(entryNode, false);
             if (id === 'blacksmith_market') return openFacilityScreen('facility-market');
             if (id === 'inn') return openFacilityScreen('facility-inn');
             if (id === 'blacksmith') return openFacilityScreen('facility-forge');
@@ -1841,7 +2133,9 @@
     }
     function updateHud() {
       const c = state.character; if (!c) { $('hud').style.display = 'none'; return; } const meta = resolveClassMeta(c.class_name, c.gender || state.creator.gender);
-      $('hud').style.display = 'flex'; $('hud-name').textContent = c.name || 'Herói'; $('hud-class').textContent = `Classe: ${meta.displayName}`; $('hud-level').textContent = `Nv. ${c.level} (${c.xp} XP)`; $('hud-cr').textContent = `CR ${c.combat_rating || 0}`; $('hud-gold').textContent = `${Number(c.gold || 0).toLocaleString('pt-BR')} Ouro`; $('hud-potions').textContent = `${Number(c.hp_potion_count || 0)} HP | ${Number(c.mp_potion_count || 0)} MP`; $('hud-essences').textContent = `${Number(c.essences || 0).toLocaleString('pt-BR')} Essências`; $('bag-count').textContent = state.bagItems.reduce((n, item) => n + Math.max(1, Number(item.quantity || 1)), 0);
+      const bagTotal = state.bagItems.reduce((n, item) => n + Math.max(1, Number(item.quantity || 1)), 0);
+      $('hud').style.display = 'flex'; $('hud-name').textContent = c.name || 'Herói'; $('hud-class').textContent = `Classe: ${meta.displayName}`; $('hud-level').textContent = `Nv. ${c.level} (${c.xp} XP)`; $('hud-cr').textContent = `CR ${c.combat_rating || 0}`; $('hud-gold').textContent = `${Number(c.gold || 0).toLocaleString('pt-BR')} Ouro`; $('hud-potions').textContent = `Poções: ${Number(c.hp_potion_count || 0)} HP | ${Number(c.mp_potion_count || 0)} MP`; $('hud-essences').textContent = `${Number(c.essences || 0).toLocaleString('pt-BR')} Essências`; $('bag-count').textContent = bagTotal;
+      if ($('city-bag-count')) $('city-bag-count').textContent = bagTotal;
       renderCityHeroHud();
     }
     function renderCityHeroHud() {
@@ -1861,14 +2155,370 @@
       $('city-hud-mp-fill').style.width = `${Math.max(0, Math.min(100, (mp / maxMp) * 100))}%`;
       $('city-hud-hp-text').textContent = `HP ${hp}/${maxHp}`;
       $('city-hud-mp-text').textContent = `MP ${mp}/${maxMp}`;
+      if ($('city-hud-cr')) $('city-hud-cr').textContent = `CR ${Number(c.combat_rating || 0)}`;
       $('city-hud-gold').textContent = `${Number(c.gold || 0).toLocaleString('pt-BR')} Ouro`;
       $('city-hud-essences').textContent = `${Number(c.essences || 0).toLocaleString('pt-BR')} Ess.`;
       $('city-hud-barrier').textContent = `Esc. ${barrier}`;
+      if ($('city-walker-name')) $('city-walker-name').textContent = c.name || 'Herói';
       const pKey = `${getGenderFolder(gender)}:${resolveClassSpriteId(c.class_name)}`;
       if (state.cityHudPortraitKey !== pKey) {
         state.cityHudPortraitKey = pKey;
         renderStaticPortrait($('city-hud-portrait'), { ...c, gender });
       }
+      syncCityWalkerSprite();
+    }
+
+    /* === VESPERA SANCTUM WALKABLE WORLD & CAMERA === */
+    const CITY_STAGE_W = 1280;
+    const CITY_STAGE_H = 960;
+    const CITY_WALK_NODES = {
+      plaza_c:         { x: 47, y: 57 },
+      plaza_n:         { x: 44, y: 52 },
+      altar_front:     { x: 41, y: 46 },
+      plaza_nw:        { x: 36, y: 48 },
+      forge_front:     { x: 27, y: 56 },
+      plaza_sw:        { x: 32, y: 57 },
+      mkt_nw:          { x: 28, y: 65 },
+      market_front:    { x: 34, y: 74 },
+      mkt_se:          { x: 44, y: 75 },
+      plaza_s:         { x: 49, y: 64 },
+      south_road:      { x: 47, y: 83 },
+      inn_front:       { x: 57, y: 87 },
+      plaza_ne:        { x: 56, y: 52 },
+      plaza_mid_e:     { x: 63, y: 55 },
+      plaza_e:         { x: 68, y: 59 },
+      reliquary_front: { x: 79, y: 65 }
+    };
+    const CITY_WALK_EDGES = [
+      ['plaza_c', 'plaza_n'],
+      ['plaza_n', 'altar_front'],
+      ['plaza_n', 'plaza_nw'],
+      ['plaza_nw', 'forge_front'],
+      ['forge_front', 'plaza_sw'],
+      ['plaza_sw', 'plaza_c'],
+      ['plaza_sw', 'mkt_nw'],
+      ['mkt_nw', 'market_front'],
+      ['market_front', 'mkt_se'],
+      ['plaza_c', 'plaza_s'],
+      ['plaza_s', 'mkt_se'],
+      ['mkt_se', 'south_road'],
+      ['south_road', 'inn_front'],
+      ['plaza_c', 'plaza_ne'],
+      ['plaza_ne', 'plaza_mid_e'],
+      ['plaza_mid_e', 'plaza_e'],
+      ['plaza_e', 'reliquary_front']
+    ];
+    const CITY_FACILITY_ENTRY = {
+      altar: 'altar_front',
+      blacksmith: 'forge_front',
+      blacksmith_market: 'market_front',
+      inn: 'inn_front',
+      reliquary: 'reliquary_front'
+    };
+    const CITY_ADJ = (() => {
+      const adj = {};
+      Object.keys(CITY_WALK_NODES).forEach((k) => { adj[k] = []; });
+      CITY_WALK_EDGES.forEach(([a, b]) => { adj[a].push(b); adj[b].push(a); });
+      return adj;
+    })();
+    const cityWorld = {
+      inited: false,
+      x: 47, y: 57,
+      facingLeft: false,
+      walking: false,
+      currentNode: 'plaza_c',
+      path: [],
+      target: null,
+      idleTimer: 1.4,
+      keys: new Set(),
+      lastTs: 0,
+      rafId: null,
+      camX: 0, camY: 0,
+      targetCamX: 0, targetCamY: 0,
+      manualPanUntil: 0,
+      dragging: false,
+      dragMoved: false,
+      dragStartX: 0, dragStartY: 0,
+      dragCamStartX: 0, dragCamStartY: 0,
+      scale: 1,
+      walkerSpriteKey: '',
+      walkerAnim: null
+    };
+
+    function syncCityFullscreenState() {
+      const isFull = document.body.classList.contains('in-game') && (state.activeTab || 'city') === 'city' && !state.activeFacility;
+      document.body.classList.toggle('city-fullscreen', isFull);
+      if (isFull) {
+        initCityWorld();
+        requestAnimationFrame(() => updateCityCamera(true));
+      } else {
+        cityWorld.keys.clear();
+      }
+    }
+
+    function buildWalkerFallbackSvg(classId) {
+      const accent = classId === 'ossuary' ? '#8ef5c4' : classId === 'arcanist' ? '#c79bff' : classId === 'shadow_blade' ? '#ff7c9c' : '#f0b429';
+      const cloak = classId === 'ossuary' ? '#243038' : classId === 'arcanist' ? '#2d2347' : '#2d2a38';
+      return `<div class="cw-token"><div class="cw-token-frame"><svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg"><rect width="36" height="36" fill="#12141e"/><path d="M8 34c1-11 20-11 20 0z" fill="${cloak}"/><path d="M11 24L18 6l7 18z" fill="${cloak}" stroke="${accent}" stroke-width="1.3"/><ellipse cx="18" cy="18" rx="5" ry="5.5" fill="#0d0e15"/><circle cx="16" cy="17.5" r="1.2" fill="${accent}"/><circle cx="20" cy="17.5" r="1.2" fill="${accent}"/><path d="M18 8l1.6 3.5H16.4z" fill="${accent}" opacity="0.85"/></svg></div><div class="cw-token-cloak"></div></div>`;
+    }
+
+    function syncCityWalkerSprite() {
+      const wrap = $('city-walker-sprite'); const c = state.character;
+      if (!wrap || !c) return;
+      const gender = c.gender || state.creator.gender || 'Masculino';
+      const classId = resolveClassSpriteId(c.class_name);
+      const key = `${getGenderFolder(gender)}:${classId}`;
+      if (cityWorld.walkerSpriteKey === key) return;
+      cityWorld.walkerSpriteKey = key;
+      cityWorld.walkerAnim?.destroy(); cityWorld.walkerAnim = null;
+      const fallbackSvg = buildWalkerFallbackSvg(classId);
+      const baseUrl = `/sprites/classes/${getGenderFolder(gender)}/hunt/${classId}`;
+      const portraitUrl = getStaticClassPortraitUrl(c.class_name, gender);
+      const idleTest = new Image();
+      idleTest.onload = () => {
+        if (cityWorld.walkerSpriteKey !== key) return;
+        cityWorld.walkerAnim = createHuntAnimator(wrap, baseUrl, portraitUrl, fallbackSvg);
+      };
+      idleTest.onerror = () => {
+        if (cityWorld.walkerSpriteKey !== key) return;
+        const pImg = new Image();
+        pImg.onload = () => {
+          if (cityWorld.walkerSpriteKey !== key) return;
+          wrap.innerHTML = `<div class="cw-token"><div class="cw-token-frame"><img src="${escapeHtml(portraitUrl)}" alt="" /></div><div class="cw-token-cloak"></div></div>`;
+        };
+        pImg.onerror = () => {
+          if (cityWorld.walkerSpriteKey !== key) return;
+          wrap.innerHTML = fallbackSvg;
+        };
+        pImg.src = portraitUrl;
+      };
+      idleTest.src = `${baseUrl}_idle.png`;
+    }
+
+    function nearestCityNode(x, y) {
+      let best = 'plaza_c', bestD = Infinity;
+      for (const [id, pt] of Object.entries(CITY_WALK_NODES)) {
+        const d = Math.hypot(pt.x - x, pt.y - y);
+        if (d < bestD) { bestD = d; best = id; }
+      }
+      return best;
+    }
+
+    function distToSegment(px, py, ax, ay, bx, by) {
+      const dx = bx - ax, dy = by - ay;
+      const lenSq = dx * dx + dy * dy;
+      const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+      return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+    }
+
+    function isPointWalkable(x, y) {
+      if (x < 22 || x > 82 || y < 44 || y > 89) return false;
+      for (const [a, b] of CITY_WALK_EDGES) {
+        const na = CITY_WALK_NODES[a], nb = CITY_WALK_NODES[b];
+        if (distToSegment(x, y, na.x, na.y, nb.x, nb.y) <= 6.2) return true;
+      }
+      return false;
+    }
+
+    function findCityPath(fromId, toId) {
+      if (fromId === toId) return [];
+      const q = [[fromId]]; const seen = new Set([fromId]);
+      while (q.length) {
+        const p = q.shift();
+        const last = p[p.length - 1];
+        for (const nxt of (CITY_ADJ[last] || [])) {
+          if (nxt === toId) return p.slice(1).concat(nxt);
+          if (!seen.has(nxt)) { seen.add(nxt); q.push(p.concat(nxt)); }
+        }
+      }
+      return [];
+    }
+
+    function showMoveMarker(x, y) {
+      const m = $('city-move-marker'); if (!m) return;
+      m.style.left = `${x}%`; m.style.top = `${y}%`;
+      m.classList.remove('pulse'); void m.offsetWidth; m.classList.add('pulse');
+    }
+
+    function walkCityToNode(nodeId, showMarker = true) {
+      const dest = CITY_WALK_NODES[nodeId]; if (!dest) return;
+      const startNode = nearestCityNode(cityWorld.x, cityWorld.y);
+      const chain = findCityPath(startNode, nodeId);
+      cityWorld.path = chain.map((id) => ({ id, x: CITY_WALK_NODES[id].x, y: CITY_WALK_NODES[id].y }));
+      if (!cityWorld.path.length) cityWorld.path.push({ id: nodeId, x: dest.x, y: dest.y });
+      cityWorld.target = cityWorld.path[0];
+      cityWorld.manualPanUntil = 0;
+      cityWorld.idleTimer = 3.2;
+      if (showMarker) showMoveMarker(dest.x, dest.y);
+    }
+
+    function renderWalkerPosition() {
+      const el = $('city-walker'); const sp = $('city-walker-sprite');
+      if (!el) return;
+      el.style.left = `${cityWorld.x.toFixed(2)}%`;
+      el.style.top = `${cityWorld.y.toFixed(2)}%`;
+      el.style.zIndex = String(20 + Math.round(cityWorld.y));
+      el.classList.toggle('is-walking', cityWorld.walking);
+      if (sp) sp.classList.toggle('facing-left', cityWorld.facingLeft);
+    }
+
+    function getCityCameraBounds() {
+      const vp = $('city-viewport');
+      const vw = vp?.clientWidth || window.innerWidth;
+      const vh = vp?.clientHeight || window.innerHeight;
+      const scale = Math.max(vw / CITY_STAGE_W, vh / CITY_STAGE_H);
+      const stageW = CITY_STAGE_W * scale;
+      const stageH = CITY_STAGE_H * scale;
+      return { vw, vh, scale, stageW, stageH, maxX: Math.max(0, stageW - vw), maxY: Math.max(0, stageH - vh) };
+    }
+
+    function updateCityCamera(instant = false) {
+      const stage = $('city-world-stage'); if (!stage) return;
+      const b = getCityCameraBounds();
+      cityWorld.scale = b.scale;
+      const dockH = $('quick-nav-dock')?.offsetHeight || 66;
+      const focusY = (b.vh - dockH) * 0.5;
+      if (performance.now() > cityWorld.manualPanUntil && !cityWorld.dragging) {
+        const wx = (cityWorld.x / 100) * b.stageW;
+        const wy = (cityWorld.y / 100) * b.stageH;
+        cityWorld.targetCamX = Math.max(0, Math.min(b.maxX, wx - b.vw * 0.5));
+        cityWorld.targetCamY = Math.max(0, Math.min(b.maxY, wy - focusY));
+      } else {
+        cityWorld.targetCamX = Math.max(0, Math.min(b.maxX, cityWorld.targetCamX));
+        cityWorld.targetCamY = Math.max(0, Math.min(b.maxY, cityWorld.targetCamY));
+      }
+      const lerp = instant ? 1 : 0.14;
+      cityWorld.camX += (cityWorld.targetCamX - cityWorld.camX) * lerp;
+      cityWorld.camY += (cityWorld.targetCamY - cityWorld.camY) * lerp;
+      stage.style.transform = `translate3d(${(-cityWorld.camX).toFixed(1)}px, ${(-cityWorld.camY).toFixed(1)}px, 0) scale(${b.scale.toFixed(4)})`;
+    }
+
+    function stepCityWorld(ts) {
+      if (!cityWorld.lastTs) cityWorld.lastTs = ts;
+      const dt = Math.min(0.05, Math.max(0.001, (ts - cityWorld.lastTs) / 1000));
+      cityWorld.lastTs = ts;
+      if (document.body.classList.contains('city-fullscreen')) {
+        let kx = 0, ky = 0;
+        if (cityWorld.keys.has('arrowleft') || cityWorld.keys.has('a')) kx -= 1;
+        if (cityWorld.keys.has('arrowright') || cityWorld.keys.has('d')) kx += 1;
+        if (cityWorld.keys.has('arrowup') || cityWorld.keys.has('w')) ky -= 1;
+        if (cityWorld.keys.has('arrowdown') || cityWorld.keys.has('s')) ky += 1;
+        if (kx !== 0 || ky !== 0) {
+          const mag = Math.hypot(kx, ky);
+          const spd = 11.5 * dt;
+          const nx = cityWorld.x + (kx / mag) * spd;
+          const ny = cityWorld.y + (ky / mag) * spd;
+          cityWorld.path = []; cityWorld.target = null; cityWorld.idleTimer = 3.2;
+          cityWorld.manualPanUntil = 0;
+          if (kx < 0) cityWorld.facingLeft = true;
+          else if (kx > 0) cityWorld.facingLeft = false;
+          let moved = false;
+          if (isPointWalkable(nx, ny)) { cityWorld.x = nx; cityWorld.y = ny; moved = true; }
+          else if (isPointWalkable(nx, cityWorld.y)) { cityWorld.x = nx; moved = true; }
+          else if (isPointWalkable(cityWorld.x, ny)) { cityWorld.y = ny; moved = true; }
+          cityWorld.walking = moved;
+          if (moved) cityWorld.currentNode = nearestCityNode(cityWorld.x, cityWorld.y);
+        } else if (cityWorld.target) {
+          const dx = cityWorld.target.x - cityWorld.x;
+          const dy = cityWorld.target.y - cityWorld.y;
+          const dist = Math.hypot(dx, dy);
+          const spd = 8.4 * dt;
+          if (Math.abs(dx) > 0.15) cityWorld.facingLeft = dx < 0;
+          if (dist <= spd) {
+            cityWorld.x = cityWorld.target.x;
+            cityWorld.y = cityWorld.target.y;
+            cityWorld.currentNode = cityWorld.target.id || nearestCityNode(cityWorld.x, cityWorld.y);
+            cityWorld.path.shift();
+            cityWorld.target = cityWorld.path[0] || null;
+            cityWorld.walking = Boolean(cityWorld.target);
+            if (!cityWorld.target) cityWorld.idleTimer = 2.6 + Math.random() * 2.2;
+          } else {
+            cityWorld.x += (dx / dist) * spd;
+            cityWorld.y += (dy / dist) * spd;
+            cityWorld.walking = true;
+          }
+        } else {
+          cityWorld.walking = false;
+          cityWorld.idleTimer -= dt;
+          if (cityWorld.idleTimer <= 0) {
+            const neighbors = CITY_ADJ[cityWorld.currentNode] || ['plaza_c'];
+            const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+            walkCityToNode(pick, false);
+            cityWorld.idleTimer = 3.2 + Math.random() * 2.0;
+          }
+        }
+        renderWalkerPosition();
+        updateCityCamera(false);
+      }
+      cityWorld.rafId = requestAnimationFrame(stepCityWorld);
+    }
+
+    function initCityWorld() {
+      if (cityWorld.inited) return;
+      cityWorld.inited = true;
+      const vp = $('city-viewport');
+      if (vp) {
+        vp.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('.city-hotspot')) return;
+          cityWorld.dragging = true;
+          cityWorld.dragMoved = false;
+          cityWorld.dragStartX = e.clientX;
+          cityWorld.dragStartY = e.clientY;
+          cityWorld.dragCamStartX = cityWorld.targetCamX;
+          cityWorld.dragCamStartY = cityWorld.targetCamY;
+          try { vp.setPointerCapture?.(e.pointerId); } catch {}
+        });
+        vp.addEventListener('pointermove', (e) => {
+          if (!cityWorld.dragging) return;
+          const dx = e.clientX - cityWorld.dragStartX;
+          const dy = e.clientY - cityWorld.dragStartY;
+          if (!cityWorld.dragMoved && Math.hypot(dx, dy) > 8) {
+            cityWorld.dragMoved = true;
+            vp.classList.add('is-dragging');
+          }
+          if (cityWorld.dragMoved) {
+            const b = getCityCameraBounds();
+            cityWorld.targetCamX = Math.max(0, Math.min(b.maxX, cityWorld.dragCamStartX - dx));
+            cityWorld.targetCamY = Math.max(0, Math.min(b.maxY, cityWorld.dragCamStartY - dy));
+            cityWorld.manualPanUntil = performance.now() + 4500;
+          }
+        });
+        const endDrag = (e) => {
+          if (!cityWorld.dragging) return;
+          const wasDrag = cityWorld.dragMoved;
+          cityWorld.dragging = false;
+          cityWorld.dragMoved = false;
+          vp.classList.remove('is-dragging');
+          if (!wasDrag && !e.target.closest('.city-hotspot') && e.type === 'pointerup') {
+            const stage = $('city-world-stage');
+            const r = stage.getBoundingClientRect();
+            const px = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
+            const py = Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100));
+            const targetNode = nearestCityNode(px, py);
+            walkCityToNode(targetNode, true);
+          }
+        };
+        vp.addEventListener('pointerup', endDrag);
+        vp.addEventListener('pointercancel', endDrag);
+      }
+      window.addEventListener('resize', () => {
+        if (document.body.classList.contains('city-fullscreen')) updateCityCamera(true);
+      });
+      window.addEventListener('keydown', (e) => {
+        if (!document.body.classList.contains('city-fullscreen')) return;
+        const tag = (e.target?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (document.querySelector('.modal-backdrop.open')) return;
+        const k = e.key.toLowerCase();
+        if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'w', 'a', 's', 'd'].includes(k)) {
+          cityWorld.keys.add(k);
+          e.preventDefault();
+        }
+      });
+      window.addEventListener('keyup', (e) => cityWorld.keys.delete(e.key.toLowerCase()));
+      renderWalkerPosition();
+      updateCityCamera(true);
+      cityWorld.rafId = requestAnimationFrame(stepCityWorld);
     }
     function updateQuickDockActive() {
       const tab = state.activeTab || 'city';
@@ -1944,6 +2594,7 @@
       if (t === 'status') renderStatusTab();
       if (t === 'farm') { applyAutoHealConfigToUI(); renderAreaSelect(); renderTomoEncounterBox(); syncCombat(false); }
       updateQuickDockActive();
+      syncCityFullscreenState();
     }
     async function loadCharacter(justCreated = false) {
       if (state.loadingChar) return;
@@ -1954,7 +2605,7 @@
         state.character = merged; state.bagItems = merged?.inventory || [];
         loadAutoHealConfig(merged); loadUsageLog(merged); loadTelemetry(merged);
         if (!merged) {
-          destroyHuntAnimators(); document.body.classList.remove('in-game'); $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview();
+          destroyHuntAnimators(); document.body.classList.remove('in-game', 'city-fullscreen'); $('create-section').style.display = 'block'; $('game-shell').style.display = 'none'; renderCreatorPreview();
           await splashDone;
           if (!state.character && state.session) showPrologueBeforeCreate();
           return;
@@ -1963,6 +2614,7 @@
         renderAreaSelect(); $('area-select').value = justCreated ? 'hesperia_city' : (merged.current_area || 'hesperia_city'); $('difficulty-select').value = merged.difficulty || 'normal';
         updateHud(); openFacilityScreen(null); renderHesperiaCity(); renderHeroTab(); syncCombat(true, { initialFull: true }); updateFarmStatus(); await loadForgeData();
         updateQuickDockActive();
+        syncCityFullscreenState();
         if (justCreated) { switchGameTab('city'); await playBaptismAfterCreate(merged); }
       } finally {
         state.loadingChar = false;
@@ -1988,7 +2640,7 @@
           state.autoClaimEnabled = false; state.knockoutLocked = false; state.hotelHealingActive = false; state.combat.barrier = 0;
           if ($('drop-log')) $('drop-log').innerHTML = '';
           if ($('btn-auto-claim')) $('btn-auto-claim').textContent = 'Auto-Coletar: OFF';
-          document.body.classList.remove('in-game'); state.cityHudPortraitKey = null;
+          document.body.classList.remove('in-game', 'city-fullscreen'); state.cityHudPortraitKey = null; cityWorld.walkerSpriteKey = ''; cityWorld.walkerAnim?.destroy(); cityWorld.walkerAnim = null;
           $('auth-section').style.display = 'block'; $('create-section').style.display = 'none'; $('game-shell').style.display = 'none'; $('hud').style.display = 'none';
         } else if (state.authInitialized && (event === 'SIGNED_IN' || event === 'USER_UPDATED') && !state.character) {
           $('auth-section').style.display = 'none';
@@ -2084,6 +2736,7 @@
     $('btn-login').onclick = async () => { const { error } = await state.supabase.auth.signInWithPassword({ email: $('auth-email').value.trim(), password: $('auth-password').value }); if (error) $('auth-msg').textContent = error.message; };
     $('btn-signup').onclick = async () => { const { error } = await state.supabase.auth.signUp({ email: $('auth-email').value.trim(), password: $('auth-password').value }); if (error) $('auth-msg').textContent = error.message; };
     $('btn-logout').onclick = () => state.supabase.auth.signOut();
+    $('city-btn-logout')?.addEventListener('click', () => state.supabase.auth.signOut());
     $('char-name').oninput = renderCreatorPreview;
     $('class-select').onchange = renderCreatorPreview;
     document.querySelectorAll('.gender-btn').forEach((b) => b.onclick = () => { state.creator.gender = b.dataset.gender; document.querySelectorAll('.gender-btn').forEach((x) => x.classList.toggle('active', x === b)); renderCreatorPreview(); });
@@ -2149,6 +2802,7 @@
       renderBag(); $('bag-modal').classList.add('open');
     };
     $('btn-bag').onclick = openBag; $('btn-market-open-bag').onclick = openBag;
+    $('city-btn-bag')?.addEventListener('click', openBag);
     $('bag-close').onclick = () => $('bag-modal').classList.remove('open');
     $('bag-select-all').onclick = () => { state.selectedIds = new Set(state.bagItems.map((i) => i.id)); renderBag(); };
     $('bag-clear-sel').onclick = () => { state.selectedIds.clear(); renderBag(); };
