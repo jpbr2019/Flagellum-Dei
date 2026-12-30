@@ -11,6 +11,9 @@ const {
   PRESTIGE_MIN_LEVEL,
   canPrestige,
   getPrestigeGainedParagon,
+  getHeroMaxVitals,
+  resolveInnRest,
+  resolveCombatStateUpdate,
   asyncHandler
 } = require('../lib/game-rules');
 
@@ -106,4 +109,75 @@ test('prestige requires minimum level 15 and rewards scaled Paragon points', () 
   assert.equal(getPrestigeGainedParagon(1), 2);
   assert.equal(getPrestigeGainedParagon(15), 7);
   assert.equal(getPrestigeGainedParagon(30), 15);
+});
+
+const BENCH = { id: 'inn_bench', hpPct: 0.4, mpPct: 0.4, barrierPct: 0, clearsKnockout: false };
+const ROOM = { id: 'inn_room', hpPct: 0.8, mpPct: 0.8, barrierPct: 0.05, clearsKnockout: true };
+const SUITE = { id: 'hotel_suite', hpPct: 1.0, mpPct: 1.0, barrierPct: 0.15, clearsKnockout: true };
+
+test('getHeroMaxVitals uses effective_bonus_stats and resonance', () => {
+  const vitals = getHeroMaxVitals({
+    level: 10,
+    resonance: 2,
+    bonus_stats: { vitality: 0, intelligence: 0 },
+    effective_bonus_stats: { vitality: 5, intelligence: 3 }
+  });
+  assert.equal(vitals.maxHp, Math.round((100 + 240 + 110) * 1.06));
+  assert.equal(vitals.maxMp, Math.round((50 + 100 + 36) * 1.04));
+});
+
+test('resolveInnRest blocks charging when there is no real gain', () => {
+  const fullNoBenefit = resolveInnRest({ heroHp: 200, heroMp: 100, barrier: 0, knockoutLocked: false }, BENCH, 200, 100, 123);
+  assert.equal(fullNoBenefit.hasBenefit, false);
+  assert.equal(fullNoBenefit.hpGain, 0);
+  assert.equal(fullNoBenefit.mpGain, 0);
+  assert.equal(fullNoBenefit.barrierGain, 0);
+  assert.equal(fullNoBenefit.clearedKnockout, false);
+
+  const aboveFloor = resolveInnRest({ heroHp: 120, heroMp: 60, barrier: 30, knockoutLocked: false }, SUITE, 200, 100, 123);
+  assert.equal(aboveFloor.hasBenefit, true);
+  assert.equal(aboveFloor.hpGain, 80);
+  assert.equal(aboveFloor.mpGain, 40);
+  assert.equal(aboveFloor.barrierGain, 0);
+
+  const alreadyMaxedWithBarrier = resolveInnRest({ heroHp: 200, heroMp: 100, barrier: 30, knockoutLocked: false }, SUITE, 200, 100, 123);
+  assert.equal(alreadyMaxedWithBarrier.hasBenefit, false);
+
+  const lowerTierBarrierBlocked = resolveInnRest({ heroHp: 200, heroMp: 100, barrier: 30, knockoutLocked: false }, ROOM, 200, 100, 123);
+  assert.equal(lowerTierBarrierBlocked.hasBenefit, false);
+});
+
+test('resolveInnRest applies partial healing, knockout clear, and preserves higher barrier', () => {
+  const benchPartial = resolveInnRest({ heroHp: 10, heroMp: 60, barrier: 12, knockoutLocked: true }, BENCH, 200, 100, 500);
+  assert.equal(benchPartial.hasBenefit, true);
+  assert.equal(benchPartial.hpGain, 70);
+  assert.equal(benchPartial.mpGain, 0);
+  assert.equal(benchPartial.barrierGain, 0);
+  assert.equal(benchPartial.clearedKnockout, false);
+  assert.deepEqual(benchPartial.combatState, { heroHp: 80, heroMp: 60, barrier: 12, knockoutLocked: true, updatedAt: 500 });
+
+  const roomClearKoOnly = resolveInnRest({ heroHp: 200, heroMp: 100, barrier: 30, knockoutLocked: true }, ROOM, 200, 100, 600);
+  assert.equal(roomClearKoOnly.hasBenefit, true);
+  assert.equal(roomClearKoOnly.clearedKnockout, true);
+  assert.equal(roomClearKoOnly.combatState.barrier, 30);
+  assert.equal(roomClearKoOnly.combatState.knockoutLocked, false);
+
+  const suiteGrantBarrier = resolveInnRest({ heroHp: 200, heroMp: 100, barrier: 10, knockoutLocked: false }, SUITE, 200, 100, 700);
+  assert.equal(suiteGrantBarrier.hasBenefit, true);
+  assert.equal(suiteGrantBarrier.barrierGain, 20);
+  assert.equal(suiteGrantBarrier.combatState.barrier, 30);
+});
+
+test('resolveCombatStateUpdate clamps barrier so client cannot increase it', () => {
+  const raised = resolveCombatStateUpdate({ heroHp: 100, heroMp: 50, barrier: 20, knockoutLocked: false }, { heroHp: 90, heroMp: 45, barrier: 999 }, 200, 100, 900);
+  assert.deepEqual(raised, { heroHp: 90, heroMp: 45, barrier: 20, knockoutLocked: false, updatedAt: 900 });
+
+  const reduced = resolveCombatStateUpdate({ heroHp: 100, heroMp: 50, barrier: 20, knockoutLocked: false }, { heroHp: 90, heroMp: 45, barrier: 8 }, 200, 100, 901);
+  assert.equal(reduced.barrier, 8);
+
+  const omitted = resolveCombatStateUpdate({ heroHp: 100, heroMp: 50, barrier: 20, knockoutLocked: true }, {}, 200, 100, 902);
+  assert.deepEqual(omitted, { heroHp: 100, heroMp: 50, barrier: 20, knockoutLocked: true, updatedAt: 902 });
+
+  const fromZero = resolveCombatStateUpdate({}, { heroHp: 50, heroMp: 25, barrier: 50 }, 200, 100, 903);
+  assert.equal(fromZero.barrier, 0);
 });

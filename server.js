@@ -13,6 +13,9 @@ const {
   PRESTIGE_MIN_LEVEL,
   canPrestige,
   getPrestigeGainedParagon,
+  getHeroMaxVitals,
+  resolveInnRest,
+  resolveCombatStateUpdate,
   asyncHandler
 } = require('./lib/game-rules');
 
@@ -611,10 +614,26 @@ app.post('/api/inn/rest', requireAuth, asyncHandler(async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   const curGold = Number(char.gold) || 0;
+  const norm = normalizeCharacter(char);
+  const { maxHp, maxMp } = getHeroMaxVitals(norm);
+  const prevState = char.appearance?.combat_state || {};
+  const rest = resolveInnRest(prevState, tier, maxHp, maxMp);
+  if (!rest.hasBenefit) {
+    return res.status(400).json({ error: `Nenhum benefício ao descansar em ${tier.name}: HP, MP, nocaute e barreira já atendem ou superam este plano.` });
+  }
   if (curGold < tier.costGold) return res.status(400).json({ error: `Ouro insuficiente para ${tier.name} (${tier.costGold} ouro).` });
-  const { data, error } = await updateCharacter(char, { gold: curGold - tier.costGold, current_area: 'hesperia_city', is_farming: false, last_claim_at: null });
+  const nextAppearance = {
+    ...(char.appearance && typeof char.appearance === 'object' ? char.appearance : {}),
+    combat_state: rest.combatState
+  };
+  const { data, error } = await updateCharacter(char, { gold: curGold - tier.costGold, current_area: 'hesperia_city', is_farming: false, last_claim_at: null, appearance: nextAppearance });
   if (error) return sendCharacterUpdateError(res, error);
-  res.json({ character: normalizeCharacter(data), tier });
+  res.json({
+    character: normalizeCharacter(data),
+    tier,
+    combatState: rest.combatState,
+    gained: { hp: rest.hpGain, mp: rest.mpGain, barrier: rest.barrierGain, clearedKnockout: rest.clearedKnockout }
+  });
 }));
 
 app.post('/api/market/buy', requireAuth, asyncHandler(async (req, res) => {
@@ -640,50 +659,6 @@ app.post('/api/market/buy', requireAuth, asyncHandler(async (req, res) => {
   const { data, error } = await updateCharacter(char, updatePayload);
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data), purchased: entry, quantity, totalPrice });
-}));
-
-app.post('/api/codes/redeem', requireAuth, asyncHandler(async (req, res) => {
-  const code = String(req.body?.code || '').trim().toLowerCase();
-  const rewards = {
-    testemoedas: { gold: 1000000, message: 'Você recebeu 1.000.000 de ouro.' },
-    potvida: { hpPotions: 5000, message: 'Você recebeu 5.000 Poções de Vida Suprema.' },
-    hpsuprema: { hpPotions: 5000, message: 'Você recebeu 5.000 Poções de Vida Suprema.' },
-    potmana: { mpPotions: 5000, message: 'Você recebeu 5.000 Poções de Mana Suprema.' },
-    mpsuprema: { mpPotions: 5000, message: 'Você recebeu 5.000 Poções de Mana Suprema.' },
-    testepotions: { hpPotions: 5000, mpPotions: 5000, message: 'Você recebeu 5.000 Poções de Vida e 5.000 de Mana.' },
-    testeforja: { forgeMaterials: 500, essences: 500, message: 'Você recebeu materiais de forja e 500 essências.' }
-  };
-  const reward = rewards[code];
-  if (!reward) return res.status(400).json({ error: 'Código inválido.' });
-
-  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
-  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
-  let inventory = normalizeInventory(char.inventory);
-  if (reward.hpPotions) {
-    inventory = addToStack(inventory, { id: crypto.randomUUID(), kind: 'potion_hp', potionType: 'hp', imageId: 'm_hp_100', healPct: 1, manaPct: 0, areaId: 'hesperia_city', mob: 'Resgate de Código', difficulty: 'normal', name: 'Poção de Vida Suprema (100% HP)', rarity: 'lendario', value: 50 }, reward.hpPotions);
-  }
-  if (reward.mpPotions) {
-    inventory = addToStack(inventory, { id: crypto.randomUUID(), kind: 'potion_mp', potionType: 'mp', imageId: 'm_mp_100', healPct: 0, manaPct: 1, areaId: 'hesperia_city', mob: 'Resgate de Código', difficulty: 'normal', name: 'Poção de Mana Suprema (100% MP)', rarity: 'lendario', value: 50 }, reward.mpPotions);
-  }
-  if (reward.forgeMaterials) {
-    const materials = new Map();
-    for (const recipe of FORGE_RECIPES) {
-      for (const material of recipe.materials || []) {
-        if (material.name) materials.set(material.name, material);
-      }
-    }
-    for (const name of materials.keys()) {
-      inventory = addToStack(inventory, { id: crypto.randomUUID(), kind: 'item', imageId: 'item_drop', areaId: 'hesperia_city', mob: 'Resgate de Código', difficulty: 'normal', name, rarity: 'raro', value: 25 }, reward.forgeMaterials);
-    }
-  }
-  if (inventory.length > 250) return res.status(400).json({ error: 'A bolsa está cheia. Libere espaço antes de resgatar o código.' });
-  const { data, error } = await updateCharacter(char, {
-    gold: (Number(char.gold) || 0) + (reward.gold || 0),
-    essences: (Number(char.essences) || 0) + (reward.essences || 0),
-    inventory
-  });
-  if (error) return sendCharacterUpdateError(res, error);
-  res.json({ character: normalizeCharacter(data), message: reward.message });
 }));
 
 app.post('/api/potions/consume', requireAuth, asyncHandler(async (req, res) => {
@@ -885,19 +860,14 @@ app.post('/api/farm/stop', requireAuth, asyncHandler(async (req, res) => {
   res.json({ character: normalizeCharacter(data) });
 }));
 app.post('/api/character/combat-state', requireAuth, asyncHandler(async (req, res) => {
-  const { heroHp, heroMp, knockoutLocked } = req.body || {};
+  const { heroHp, heroMp, barrier, knockoutLocked } = req.body || {};
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   const norm = normalizeCharacter(char);
-  const b = norm.effective_bonus_stats || norm.bonus_stats;
-  const maxHp = Math.round((100 + norm.level * 24 + b.vitality * 22) * (1 + norm.resonance * 0.03));
-  const maxMp = Math.round((50 + norm.level * 10 + b.intelligence * 12) * (1 + norm.resonance * 0.02));
+  const { maxHp, maxMp } = getHeroMaxVitals(norm);
   const prevState = char.appearance?.combat_state || {};
-  const nextHpRaw = Number.isFinite(Number(heroHp)) ? Number(heroHp) : (Number.isFinite(Number(prevState.heroHp)) ? Number(prevState.heroHp) : maxHp);
-  const nextMpRaw = Number.isFinite(Number(heroMp)) ? Number(heroMp) : (Number.isFinite(Number(prevState.heroMp)) ? Number(prevState.heroMp) : maxMp);
-  const clampedHp = Math.max(0, Math.min(maxHp, nextHpRaw));
-  const clampedMp = Math.max(0, Math.min(maxMp, nextMpRaw));
-  const nextAppearance = { ...(char.appearance && typeof char.appearance === 'object' ? char.appearance : {}), combat_state: { heroHp: clampedHp, heroMp: clampedMp, knockoutLocked: knockoutLocked === undefined ? Boolean(prevState.knockoutLocked) : Boolean(knockoutLocked), updatedAt: Date.now() } };
+  const nextCombatState = resolveCombatStateUpdate(prevState, { heroHp, heroMp, barrier, knockoutLocked }, maxHp, maxMp);
+  const nextAppearance = { ...(char.appearance && typeof char.appearance === 'object' ? char.appearance : {}), combat_state: nextCombatState };
   const { data, error } = await updateCharacter(char, { appearance: nextAppearance });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data) });
