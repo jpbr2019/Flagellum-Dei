@@ -1363,10 +1363,11 @@
     const SLOT_LABELS = { head: 'Cabeça', chest: 'Torso', mainHand: 'Mão Principal', neck: 'Amuleto', ring1: 'Anel 1' };
     const CLASS_SPRITE_ID_MAP = { valkyrie: 'valkyrie', rune_architect: 'rune_architect', hidden_blade: 'hidden_blades', hidden_blades: 'hidden_blades', blood_raider: 'blood_raider', tracker: 'tracker', noctivago: 'nightstalker', nightstalker: 'nightstalker', inquisitor: 'inquisitor', grove_warden: 'grove_warden', aether_mage: 'ether_mage', ether_mage: 'ether_mage', ash_knight: 'ash_knight', shadow_hunter: 'shadow_hunter', basalt_pilgrim: 'basalt_pilgrim', totem_warden: 'totem_warden', ossuary: 'ossuary', sacred_warden: 'sacred_warden', lightning_reaper: 'lightning_reaper', vodouist: 'vodouist' };
     const CLASS_HOOKS = { valkyrie: 'Os céus aguardam o peso da sua lança.', rune_architect: 'Onde a fé falha, a geometria proibida segura o céu.', hidden_blades: 'Nas sombras de Vespera Sanctum, o silêncio é a única moeda.', blood_raider: 'A fúria não pede permissão — ela só cobra o preço em sangue.', tracker: 'Nenhuma criatura dos Tomos se esconde para sempre.', nightstalker: 'Quando as tochas apagam, é você quem decide quem respira.', inquisitor: 'Heresia se responde com aço frio e sentença curta.', grove_warden: 'Mesmo entre cinzas, a raiz mais antiga reclama seu território.', ether_mage: 'A corrente do éter ainda obedece a quem ousa dobrá-la.', ash_knight: 'Se o mundo vai quebrar, que quebre contra o seu escudo.', shadow_hunter: 'Mire no vazio entre as batidas do coração.', basalt_pilgrim: 'Passo firme sobre a pedra queimada.', totem_warden: 'Os espíritos antigos falam através de você.', ossuary: 'Até os mortos guardam dívidas.', sacred_warden: 'Enquanto houver uma chama acesa, a noite não vence.', lightning_reaper: 'A tempestade escolhe o próximo alvo.', vodouist: 'Os sussurros do outro lado já sabem o nome dos seus inimigos.' };
-    const HUNT_ANIMS = { idle: { frames: 4, fps: 6, loop: true }, walk: { frames: 8, fps: 6.5, loop: true }, attack: { frames: 4, fps: 12, loop: false }, hurt: { frames: 2, fps: 10, loop: false } };
+    const HUNT_ANIMS = { idle: { frames: 4, fps: 6, loop: true }, walk: { frames: 8, fps: 6.5, loop: true }, walk_back: { frames: 8, fps: 6.5, loop: true }, attack: { frames: 4, fps: 12, loop: false }, hurt: { frames: 2, fps: 10, loop: false } };
     const HUNT_STRIP_OVERRIDES = {
       '/sprites/classes/female/hunt/ossuary_idle.png': { frames: 8, fps: 6, loop: true, pingPong: true, painted: true },
-      '/sprites/classes/female/hunt/ossuary_walk.png': { frames: 8, fps: 6.5, loop: true, pingPong: false, painted: true, isWalk: true }
+      '/sprites/classes/female/hunt/ossuary_walk.png': { frames: 8, fps: 6.5, loop: true, pingPong: false, painted: true, isWalk: true },
+      '/sprites/classes/female/hunt/ossuary_walk_back.png': { frames: 8, fps: 6.5, loop: true, pingPong: false, painted: true, isWalk: true }
     };
 
     const state = {
@@ -1696,7 +1697,7 @@
         if (destroyed) return;
         container.classList.toggle('is-painted', mode === 'painted');
         container.classList.toggle('has-painted-strip', mode === 'painted' && isPaintedStrip);
-        container.classList.toggle('has-walk-strip', mode === 'painted' && isPaintedStrip && action === 'walk' && Boolean(sheetCfg?.isWalk));
+        container.classList.toggle('has-walk-strip', mode === 'painted' && isPaintedStrip && (action === 'walk' || action === 'walk_back') && Boolean(sheetCfg?.isWalk));
         canvas.style.imageRendering = mode === 'painted' ? 'auto' : 'pixelated';
         options.onModeChange?.(mode, img);
       };
@@ -1781,6 +1782,10 @@
         action = resolved;
         const url = `${baseUrl}_${resolved}.png`;
         if (resolved !== 'idle' && missingActions.has(url)) {
+          if (resolved === 'walk_back') {
+            loadAction('walk');
+            return;
+          }
           if (resolved === 'walk') {
             action = 'idle';
             const idleCached = actionCache.get(`${baseUrl}_idle.png`);
@@ -1809,6 +1814,10 @@
           if (destroyed) return;
           missingActions.add(url);
           if (resolved !== 'idle') {
+            if (resolved === 'walk_back') {
+              loadAction('walk');
+              return;
+            }
             if (resolved === 'walk') {
               action = 'idle';
               return;
@@ -1852,18 +1861,20 @@
         loadAction('idle');
       }
       if (options.prefetchWalk) {
-        const wUrl = `${baseUrl}_walk.png`;
-        if (HUNT_STRIP_OVERRIDES[wUrl]) {
-          const wImg = new Image();
-          wImg.onload = () => { if (!destroyed) actionCache.set(wUrl, wImg); };
-          wImg.onerror = () => { missingActions.add(wUrl); };
-          wImg.src = wUrl;
-        } else {
-          missingActions.add(wUrl);
+        for (const wAct of ['walk', 'walk_back']) {
+          const wUrl = `${baseUrl}_${wAct}.png`;
+          if (HUNT_STRIP_OVERRIDES[wUrl]) {
+            const wImg = new Image();
+            wImg.onload = () => { if (!destroyed) actionCache.set(wUrl, wImg); };
+            wImg.onerror = () => { missingActions.add(wUrl); };
+            wImg.src = wUrl;
+          } else {
+            missingActions.add(wUrl);
+          }
         }
       }
       rafId = requestAnimationFrame(loop);
-      return { play(a) { loadAction(a); }, getAction() { return action; }, hasWalk() { return actionCache.has(`${baseUrl}_walk.png`); }, destroy() { destroyed = true; if (rafId) cancelAnimationFrame(rafId); } };
+      return { play(a) { loadAction(a); }, getAction() { return action; }, hasWalk() { return actionCache.has(`${baseUrl}_walk.png`); }, hasWalkBack() { return actionCache.has(`${baseUrl}_walk_back.png`); }, destroy() { destroyed = true; if (rafId) cancelAnimationFrame(rafId); } };
     }
     function destroyHuntAnimators() { state.huntHeroAnim?.destroy(); state.huntMobAnim?.destroy(); state.huntHeroAnim = null; state.huntMobAnim = null; state.huntHeroKey = ''; state.huntMobKey = ''; }
     function showDiceBanner(text, isOk = true) { const el = $('dice-result-banner'); if (!el) return; el.style.display = 'block'; el.style.borderColor = isOk ? 'var(--ok)' : '#ff6b6b'; el.innerHTML = text; }
@@ -2532,6 +2543,7 @@
       inited: false,
       x: 48.8, y: 56.5,
       facingLeft: false,
+      facingBack: false,
       walking: false,
       currentNode: 'plaza_center_s',
       path: [],
@@ -2550,7 +2562,8 @@
       scale: 1,
       walkerSpriteKey: '',
       walkerAnim: null,
-      lastWalking: false
+      lastWalking: false,
+      lastAction: 'idle'
     };
 
     function syncCityFullscreenState() {
@@ -2754,10 +2767,12 @@
       el.style.top = `${cityWorld.y.toFixed(2)}%`;
       el.style.zIndex = String(20 + Math.round(cityWorld.y));
       el.classList.toggle('is-walking', cityWorld.walking);
-      if (sp) sp.classList.toggle('facing-left', cityWorld.facingLeft);
-      if (cityWorld.lastWalking !== cityWorld.walking) {
+      const desiredAction = cityWorld.walking ? (cityWorld.facingBack ? 'walk_back' : 'walk') : 'idle';
+      if (sp) sp.classList.toggle('facing-left', desiredAction === 'walk_back' ? false : cityWorld.facingLeft);
+      if (cityWorld.lastAction !== desiredAction) {
+        cityWorld.lastAction = desiredAction;
         cityWorld.lastWalking = cityWorld.walking;
-        cityWorld.walkerAnim?.play(cityWorld.walking ? 'walk' : 'idle');
+        cityWorld.walkerAnim?.play(desiredAction);
       }
     }
 
@@ -2809,7 +2824,10 @@
           const ny = cityWorld.y + (ky / mag) * spd;
           cityWorld.path = []; cityWorld.target = null; cityWorld.idleTimer = 3.2;
           cityWorld.manualPanUntil = 0;
-          if (kx < 0) cityWorld.facingLeft = true;
+          const wantBack = Math.abs(ky) > Math.abs(kx) * 0.65 && ky < 0;
+          cityWorld.facingBack = wantBack;
+          if (wantBack) cityWorld.facingLeft = false;
+          else if (kx < 0) cityWorld.facingLeft = true;
           else if (kx > 0) cityWorld.facingLeft = false;
           let moved = false;
           if (isPointWalkable(nx, ny)) { cityWorld.x = nx; cityWorld.y = ny; moved = true; }
@@ -2822,7 +2840,10 @@
           const dy = cityWorld.target.y - cityWorld.y;
           const dist = Math.hypot(dx, dy);
           const spd = 5.2 * dt;
-          if (Math.abs(dx) > 0.15) cityWorld.facingLeft = dx < 0;
+          const wantBack = Math.abs(dy) > Math.abs(dx) * 0.65 && dy < 0;
+          cityWorld.facingBack = wantBack;
+          if (wantBack) cityWorld.facingLeft = false;
+          else if (Math.abs(dx) > 0.15) cityWorld.facingLeft = dx < 0;
           if (dist <= spd) {
             cityWorld.x = cityWorld.target.x;
             cityWorld.y = cityWorld.target.y;
@@ -2847,6 +2868,7 @@
           }
         } else {
           cityWorld.walking = false;
+          cityWorld.facingBack = false;
           cityWorld.idleTimer -= dt;
           if (cityWorld.idleTimer <= 0) {
             const neighbors = CITY_ADJ[cityWorld.currentNode] || ['plaza_c'];
