@@ -1177,12 +1177,16 @@
           try {
             const d = await api('/api/inn/rest', { method: 'POST', body: JSON.stringify({ tierId: btn.dataset.inn }) });
             state.character = mergeCharacterWithMirror(d.character); const tier = d.tier; const cb = state.combat;
-            cb.heroHp = Math.min(cb.heroMaxHp, Math.max(cb.heroHp, Math.round(cb.heroMaxHp * (tier.hpPct || 1))));
-            cb.heroMp = Math.min(cb.heroMaxMp, Math.max(cb.heroMp, Math.round(cb.heroMaxMp * (tier.mpPct || 1))));
-            if (tier.barrierPct) cb.barrier = Math.max(cb.barrier, Math.round(cb.heroMaxHp * tier.barrierPct));
-            if (tier.clearsKnockout) { state.knockoutLocked = false; state.hotelHealingActive = false; }
+            const saved = d.character?.appearance?.combat_state || d.combatState;
+            if (saved) {
+              cb.heroHp = Number.isFinite(Number(saved.heroHp)) ? Math.max(0, Math.min(cb.heroMaxHp, Number(saved.heroHp))) : cb.heroHp;
+              cb.heroMp = Number.isFinite(Number(saved.heroMp)) ? Math.max(0, Math.min(cb.heroMaxMp, Number(saved.heroMp))) : cb.heroMp;
+              cb.barrier = Number.isFinite(Number(saved.barrier)) ? Math.max(0, Math.min(cb.heroMaxHp, Number(saved.barrier))) : 0;
+              state.knockoutLocked = Boolean(saved.knockoutLocked) && getHeroHpPct() < 20;
+              state.hotelHealingActive = cb.heroHp <= 0 || state.knockoutLocked;
+            }
             saveLocalCharacterMirror(state.character);
-            await persistCombatState(); updateHud(); renderBars(); updateHotelRecoveryUI();
+            updateHud(); renderBars(); renderStatusTab(); updateHotelRecoveryUI();
             const msg = `Descansou em ${tier.name} (-${tier.costGold} ouro).`;
             $('city-msg').textContent = msg; $('city-msg').className = 'status-msg ok';
             showTopAnnounce('Estalagem', msg, false);
@@ -1370,7 +1374,7 @@
       return enqueueCharMutation(async () => {
         const c = state.character; if (!c || !state.session) return;
         try {
-          const d = await api('/api/character/combat-state', { method: 'POST', body: JSON.stringify({ heroHp: Math.max(0, Math.round(state.combat.heroHp)), heroMp: Math.max(0, Math.round(state.combat.heroMp)), knockoutLocked: Boolean(state.knockoutLocked) }) });
+          const d = await api('/api/character/combat-state', { method: 'POST', body: JSON.stringify({ heroHp: Math.max(0, Math.round(state.combat.heroHp)), heroMp: Math.max(0, Math.round(state.combat.heroMp)), barrier: Math.max(0, Math.round(state.combat.barrier || 0)), knockoutLocked: Boolean(state.knockoutLocked) }) });
           if (d.character) { state.character = mergeCharacterWithMirror(d.character); state.bagItems = state.character.inventory || []; saveLocalCharacterMirror(state.character); }
         } catch (e) {
           $('farm-status').textContent = `Estado de combate não salvo: ${e.message}`;
@@ -1454,7 +1458,7 @@
     function pulse(id, cls) { const el = $(id); if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 220); }
     function syncCombat(reset = false, options = {}) {
       const s = getDerivedStats(); const cb = state.combat; cb.heroMaxHp = s.maxHp; cb.heroMaxMp = s.maxMp; cb.mobMaxHp = Math.round((80 + s.lv * 24) * (s.diff.rewardMult || 1));
-      if (options.initialFull) { const saved = state.character?.appearance?.combat_state; if (saved) { cb.heroHp = Math.max(0, Math.min(cb.heroMaxHp, saved.heroHp || 0)); cb.heroMp = Math.max(0, Math.min(cb.heroMaxMp, saved.heroMp || 0)); state.knockoutLocked = (Boolean(saved.knockoutLocked) || cb.heroHp <= 0) && getHeroHpPct() < 20; state.hotelHealingActive = cb.heroHp <= 0 || state.knockoutLocked; } else { cb.heroHp = cb.heroMaxHp; cb.heroMp = cb.heroMaxMp; } cb.barrier = Math.round(cb.heroMaxHp * 0.15); state.combatInitialized = true; }
+      if (options.initialFull) { const saved = state.character?.appearance?.combat_state; if (saved) { cb.heroHp = Number.isFinite(Number(saved.heroHp)) ? Math.max(0, Math.min(cb.heroMaxHp, Number(saved.heroHp))) : cb.heroMaxHp; cb.heroMp = Number.isFinite(Number(saved.heroMp)) ? Math.max(0, Math.min(cb.heroMaxMp, Number(saved.heroMp))) : cb.heroMaxMp; cb.barrier = Number.isFinite(Number(saved.barrier)) ? Math.max(0, Math.min(cb.heroMaxHp, Number(saved.barrier))) : 0; state.knockoutLocked = (Boolean(saved.knockoutLocked) || cb.heroHp <= 0) && getHeroHpPct() < 20; state.hotelHealingActive = cb.heroHp <= 0 || state.knockoutLocked; } else { cb.heroHp = cb.heroMaxHp; cb.heroMp = cb.heroMaxMp; cb.barrier = 0; } state.combatInitialized = true; }
       if (reset) cb.mobHp = cb.mobMaxHp;
       $('arena-area-label').textContent = `${s.area.name || 'Área'} · ${s.diff.name || 'Normal'}`; $('hero-battle-name').textContent = `${state.character?.name || 'Herói'} (CR ${s.cr})`; $('mob-battle-name').textContent = `${s.area.mob || 'Mob'} (CR ${s.recCR})`;
       syncHuntSprites(s.area); renderBars(); renderStatusTab(); renderTomoEncounterBox(); updateHotelRecoveryUI(); renderTelemetryUI();
@@ -1487,6 +1491,7 @@
         if (cb.heroHp <= 0) { renderBars(); evacuateToCityOnDeath(); return; }
         if (healCfg.autoHp && cb.heroHp <= cb.heroMaxHp * sanitizeThreshold(healCfg.hpThreshold, 0.7)) consumeTypedPotion('hp', 'Auto Cura');
         else if (healCfg.autoMp && cb.heroMp <= cb.heroMaxMp * sanitizeThreshold(healCfg.mpThreshold, 0.5)) consumeTypedPotion('mp', 'Auto Cura');
+        else if (absorbed > 0) persistCombatState();
       }
       renderBars();
     }
@@ -1614,7 +1619,7 @@
         if (!s) {
           destroyHuntAnimators();
           state.character = null; state.bagItems = []; state.selectedIds.clear(); state.inspectedItemId = null;
-          state.autoClaimEnabled = false; state.knockoutLocked = false; state.hotelHealingActive = false;
+          state.autoClaimEnabled = false; state.knockoutLocked = false; state.hotelHealingActive = false; state.combat.barrier = 0;
           if ($('drop-log')) $('drop-log').innerHTML = '';
           if ($('btn-auto-claim')) $('btn-auto-claim').textContent = 'Auto-Coletar: OFF';
           $('auth-section').style.display = 'block'; $('create-section').style.display = 'none'; $('game-shell').style.display = 'none'; $('hud').style.display = 'none';

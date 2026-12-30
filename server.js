@@ -13,6 +13,9 @@ const {
   PRESTIGE_MIN_LEVEL,
   canPrestige,
   getPrestigeGainedParagon,
+  getHeroMaxVitals,
+  resolveInnRest,
+  resolveCombatStateUpdate,
   asyncHandler
 } = require('./lib/game-rules');
 
@@ -611,10 +614,26 @@ app.post('/api/inn/rest', requireAuth, asyncHandler(async (req, res) => {
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   const curGold = Number(char.gold) || 0;
+  const norm = normalizeCharacter(char);
+  const { maxHp, maxMp } = getHeroMaxVitals(norm);
+  const prevState = char.appearance?.combat_state || {};
+  const rest = resolveInnRest(prevState, tier, maxHp, maxMp);
+  if (!rest.hasBenefit) {
+    return res.status(400).json({ error: `Nenhum benefício ao descansar em ${tier.name}: HP, MP, nocaute e barreira já atendem ou superam este plano.` });
+  }
   if (curGold < tier.costGold) return res.status(400).json({ error: `Ouro insuficiente para ${tier.name} (${tier.costGold} ouro).` });
-  const { data, error } = await updateCharacter(char, { gold: curGold - tier.costGold, current_area: 'hesperia_city', is_farming: false, last_claim_at: null });
+  const nextAppearance = {
+    ...(char.appearance && typeof char.appearance === 'object' ? char.appearance : {}),
+    combat_state: rest.combatState
+  };
+  const { data, error } = await updateCharacter(char, { gold: curGold - tier.costGold, current_area: 'hesperia_city', is_farming: false, last_claim_at: null, appearance: nextAppearance });
   if (error) return sendCharacterUpdateError(res, error);
-  res.json({ character: normalizeCharacter(data), tier });
+  res.json({
+    character: normalizeCharacter(data),
+    tier,
+    combatState: rest.combatState,
+    gained: { hp: rest.hpGain, mp: rest.mpGain, barrier: rest.barrierGain, clearedKnockout: rest.clearedKnockout }
+  });
 }));
 
 app.post('/api/market/buy', requireAuth, asyncHandler(async (req, res) => {
@@ -885,19 +904,14 @@ app.post('/api/farm/stop', requireAuth, asyncHandler(async (req, res) => {
   res.json({ character: normalizeCharacter(data) });
 }));
 app.post('/api/character/combat-state', requireAuth, asyncHandler(async (req, res) => {
-  const { heroHp, heroMp, knockoutLocked } = req.body || {};
+  const { heroHp, heroMp, barrier, knockoutLocked } = req.body || {};
   const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
   if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
   const norm = normalizeCharacter(char);
-  const b = norm.effective_bonus_stats || norm.bonus_stats;
-  const maxHp = Math.round((100 + norm.level * 24 + b.vitality * 22) * (1 + norm.resonance * 0.03));
-  const maxMp = Math.round((50 + norm.level * 10 + b.intelligence * 12) * (1 + norm.resonance * 0.02));
+  const { maxHp, maxMp } = getHeroMaxVitals(norm);
   const prevState = char.appearance?.combat_state || {};
-  const nextHpRaw = Number.isFinite(Number(heroHp)) ? Number(heroHp) : (Number.isFinite(Number(prevState.heroHp)) ? Number(prevState.heroHp) : maxHp);
-  const nextMpRaw = Number.isFinite(Number(heroMp)) ? Number(heroMp) : (Number.isFinite(Number(prevState.heroMp)) ? Number(prevState.heroMp) : maxMp);
-  const clampedHp = Math.max(0, Math.min(maxHp, nextHpRaw));
-  const clampedMp = Math.max(0, Math.min(maxMp, nextMpRaw));
-  const nextAppearance = { ...(char.appearance && typeof char.appearance === 'object' ? char.appearance : {}), combat_state: { heroHp: clampedHp, heroMp: clampedMp, knockoutLocked: knockoutLocked === undefined ? Boolean(prevState.knockoutLocked) : Boolean(knockoutLocked), updatedAt: Date.now() } };
+  const nextCombatState = resolveCombatStateUpdate(prevState, { heroHp, heroMp, barrier, knockoutLocked }, maxHp, maxMp);
+  const nextAppearance = { ...(char.appearance && typeof char.appearance === 'object' ? char.appearance : {}), combat_state: nextCombatState };
   const { data, error } = await updateCharacter(char, { appearance: nextAppearance });
   if (error) return sendCharacterUpdateError(res, error);
   res.json({ character: normalizeCharacter(data) });
