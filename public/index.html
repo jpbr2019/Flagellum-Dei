@@ -221,7 +221,6 @@
     .top-announce-banner.err { background: linear-gradient(90deg, rgba(158, 27, 29, 0.30), rgba(27, 31, 41, 0.96)); border-color: #ff6b6b; }
     .top-announce-close { padding: 4px 8px; font-size: 0.78rem; }
 
-    .status-footer-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
     .facility-screen { display: none; margin-top: 14px; }
     .facility-screen.open { display: block; }
     .facility-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
@@ -433,10 +432,6 @@
           <div class="stat-box"><div><h3>Breakpoints, CR &amp; Loot</h3><div class="stat-line"><span>Taxa de Combate (CR)</span><strong id="st-cr">0 / 0</strong></div><div class="stat-line"><span>Mult. de CR</span><strong id="st-cr-mult">1.00x</strong></div><div class="stat-line"><span>Ressonância</span><strong id="st-res-mult">0 (+0%)</strong></div><div class="stat-line"><span>Breakpoint (IAS Tier)</span><strong id="st-bp">1.00x</strong></div><div class="stat-line"><span>Gold Find (GF)</span><strong id="st-gf">+0%</strong></div><div class="stat-line"><span>Magic Find (MF)</span><strong id="st-mf">+0%</strong></div></div></div>
           <div class="stat-box"><div><h3>Atributos Base</h3><div class="upgrade-row"><span>Força (<strong id="b-str">0</strong>)</span><span><button data-stat="strength" data-p="0">+Ouro</button> <button data-stat="strength" data-p="1">+P</button></span></div><div class="upgrade-row"><span>Destreza (<strong id="b-dex">0</strong>)</span><span><button data-stat="dexterity" data-p="0">+Ouro</button> <button data-stat="dexterity" data-p="1">+P</button></span></div><div class="upgrade-row"><span>Inteligência (<strong id="b-int">0</strong>)</span><span><button data-stat="intelligence" data-p="0">+Ouro</button> <button data-stat="intelligence" data-p="1">+P</button></span></div><div class="upgrade-row"><span>Vitalidade (<strong id="b-vit">0</strong>)</span><span><button data-stat="vitality" data-p="0">+Ouro</button> <button data-stat="vitality" data-p="1">+P</button></span></div><div class="upgrade-row"><span>Gold Find (<strong id="b-gf">0</strong>)</span><span><button data-stat="goldFind" data-p="0">+Ouro</button> <button data-stat="goldFind" data-p="1">+P</button></span></div><div class="upgrade-row"><span>Magic Find (<strong id="b-mf">0</strong>)</span><span><button data-stat="magicFind" data-p="0">+Ouro</button> <button data-stat="magicFind" data-p="1">+P</button></span></div></div></div>
         </div>
-        <div class="status-footer-bar">
-          <span class="bag-meta">Resgate de recompensas promocionais e de teste.</span>
-          <button type="button" class="gold-btn" id="btn-open-codes">Códigos</button>
-        </div>
       </section>
 
       <section id="gtab-farm" style="display:none;" class="grid-2">
@@ -545,24 +540,6 @@
         </div>
         <p class="status-msg" id="market-buy-msg" style="margin-top:10px;"></p>
         <div class="actions"><button id="market-buy-confirm" class="primary" type="button">Confirmar Compra</button></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="codes-modal">
-    <div class="modal small-modal">
-      <div class="modal-header"><strong>Códigos de Recompensa</strong><button id="codes-close" type="button">Fechar</button></div>
-      <div style="padding:16px;">
-        <label for="code-input">Digite o código</label><input id="code-input" type="text" placeholder="Ex.: testemoedas" autocomplete="off" />
-        <div class="actions" style="margin-top:0;"><button id="btn-redeem-code" class="gold-btn" type="button">Resgatar Código</button></div>
-        <p class="status-msg" id="code-msg" style="margin-top:10px;"></p>
-        <div class="tomo-box">
-          <div class="bag-meta"><strong>testemoedas:</strong> 1.000.000 de ouro</div>
-          <div class="bag-meta"><strong>potvida / hpsuprema:</strong> 5.000 Poções de Vida Suprema (100% HP)</div>
-          <div class="bag-meta"><strong>potmana / mpsuprema:</strong> 5.000 Poções de Mana Suprema (100% MP)</div>
-          <div class="bag-meta"><strong>testepotions:</strong> 5.000 HP (100%) + 5.000 MP (100%)</div>
-          <div class="bag-meta"><strong>testeforja:</strong> 500 relíquias/materiais de fabricação de cada item necessário na forja + 500 essências</div>
-        </div>
       </div>
     </div>
   </div>
@@ -1117,24 +1094,6 @@
       state.pendingMarketItem = null;
     }
 
-    async function redeemCode(rawCode) {
-      const code = String(rawCode || '').trim().toLowerCase();
-      if (!code) { $('code-msg').textContent = 'Digite um código válido.'; $('code-msg').className = 'status-msg err'; return; }
-      if (!state.character) return;
-      try {
-        const d = await api('/api/codes/redeem', { method: 'POST', body: JSON.stringify({ code }) });
-        state.character = d.character; state.bagItems = d.character.inventory || [];
-        saveLocalCharacterMirror(state.character);
-        updateHud(); renderBag(); renderUpgradeTargets(); await loadForgeData();
-        $('code-msg').textContent = d.message; $('code-msg').className = 'status-msg ok';
-        showTopAnnounce('Código Resgatado', d.message, false);
-      } catch (e) {
-        $('code-msg').textContent = e.message; $('code-msg').className = 'status-msg err';
-        showTopAnnounce('Resgate não realizado', e.message, true);
-        return;
-      }
-    }
-
     function renderUpgradeTargets() {
       const sel = $('upgrade-target-select'); const prev = sel.value; const entries = [];
       const eq = state.character?.equipped_gear || {};
@@ -1662,10 +1621,6 @@
     $('market-buy-confirm').onclick = confirmMarketBuy;
 
     document.querySelectorAll('.btn-back-city').forEach((btn) => btn.onclick = () => openFacilityScreen(null));
-    $('btn-open-codes').onclick = () => { $('code-msg').textContent = ''; $('codes-modal').classList.add('open'); $('code-input').focus(); };
-    $('codes-close').onclick = () => $('codes-modal').classList.remove('open');
-    $('btn-redeem-code').onclick = () => redeemCode($('code-input').value);
-    $('code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') redeemCode($('code-input').value); });
 
     $('upgrade-target-select').onchange = renderUpgradePreview;
     $('btn-roll-upgrade').onclick = async () => {

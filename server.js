@@ -661,50 +661,6 @@ app.post('/api/market/buy', requireAuth, asyncHandler(async (req, res) => {
   res.json({ character: normalizeCharacter(data), purchased: entry, quantity, totalPrice });
 }));
 
-app.post('/api/codes/redeem', requireAuth, asyncHandler(async (req, res) => {
-  const code = String(req.body?.code || '').trim().toLowerCase();
-  const rewards = {
-    testemoedas: { gold: 1000000, message: 'Você recebeu 1.000.000 de ouro.' },
-    potvida: { hpPotions: 5000, message: 'Você recebeu 5.000 Poções de Vida Suprema.' },
-    hpsuprema: { hpPotions: 5000, message: 'Você recebeu 5.000 Poções de Vida Suprema.' },
-    potmana: { mpPotions: 5000, message: 'Você recebeu 5.000 Poções de Mana Suprema.' },
-    mpsuprema: { mpPotions: 5000, message: 'Você recebeu 5.000 Poções de Mana Suprema.' },
-    testepotions: { hpPotions: 5000, mpPotions: 5000, message: 'Você recebeu 5.000 Poções de Vida e 5.000 de Mana.' },
-    testeforja: { forgeMaterials: 500, essences: 500, message: 'Você recebeu materiais de forja e 500 essências.' }
-  };
-  const reward = rewards[code];
-  if (!reward) return res.status(400).json({ error: 'Código inválido.' });
-
-  const { data: char, error: fetchErr } = await supabaseAdmin.from('characters').select('*').eq('id', req.user.id).single();
-  if (fetchErr || !char) return res.status(404).json({ error: 'Personagem não encontrado.' });
-  let inventory = normalizeInventory(char.inventory);
-  if (reward.hpPotions) {
-    inventory = addToStack(inventory, { id: crypto.randomUUID(), kind: 'potion_hp', potionType: 'hp', imageId: 'm_hp_100', healPct: 1, manaPct: 0, areaId: 'hesperia_city', mob: 'Resgate de Código', difficulty: 'normal', name: 'Poção de Vida Suprema (100% HP)', rarity: 'lendario', value: 50 }, reward.hpPotions);
-  }
-  if (reward.mpPotions) {
-    inventory = addToStack(inventory, { id: crypto.randomUUID(), kind: 'potion_mp', potionType: 'mp', imageId: 'm_mp_100', healPct: 0, manaPct: 1, areaId: 'hesperia_city', mob: 'Resgate de Código', difficulty: 'normal', name: 'Poção de Mana Suprema (100% MP)', rarity: 'lendario', value: 50 }, reward.mpPotions);
-  }
-  if (reward.forgeMaterials) {
-    const materials = new Map();
-    for (const recipe of FORGE_RECIPES) {
-      for (const material of recipe.materials || []) {
-        if (material.name) materials.set(material.name, material);
-      }
-    }
-    for (const name of materials.keys()) {
-      inventory = addToStack(inventory, { id: crypto.randomUUID(), kind: 'item', imageId: 'item_drop', areaId: 'hesperia_city', mob: 'Resgate de Código', difficulty: 'normal', name, rarity: 'raro', value: 25 }, reward.forgeMaterials);
-    }
-  }
-  if (inventory.length > 250) return res.status(400).json({ error: 'A bolsa está cheia. Libere espaço antes de resgatar o código.' });
-  const { data, error } = await updateCharacter(char, {
-    gold: (Number(char.gold) || 0) + (reward.gold || 0),
-    essences: (Number(char.essences) || 0) + (reward.essences || 0),
-    inventory
-  });
-  if (error) return sendCharacterUpdateError(res, error);
-  res.json({ character: normalizeCharacter(data), message: reward.message });
-}));
-
 app.post('/api/potions/consume', requireAuth, asyncHandler(async (req, res) => {
   const { type, itemId } = req.body || {};
   if (type !== 'hp' && type !== 'mp') return res.status(400).json({ error: 'Tipo de poção inválido.' });
