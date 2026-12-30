@@ -341,6 +341,15 @@
       width: 100%;
       height: 100%;
     }
+    /* Enlarge only the city scene around the current avatar; the walker remains unscaled and unshifted. */
+    .city-map-art {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      transform: scale(var(--city-env-scale, 1.18));
+      transform-origin: var(--city-env-origin-x, 48.8%) var(--city-env-origin-y, 56.5%);
+    }
     .city-map-img {
       display: block;
       width: 100%;
@@ -372,6 +381,8 @@
       inset: 0;
       z-index: 120;
       pointer-events: none;
+      transform: scale(var(--city-env-scale, 1.18));
+      transform-origin: var(--city-env-origin-x, 48.8%) var(--city-env-origin-y, 56.5%);
     }
     .city-hotspot {
       position: absolute;
@@ -955,10 +966,12 @@
             <div class="city-viewport" id="city-viewport" aria-label="Mapa interativo de Vespera Sanctum">
               <div class="city-world-stage" id="city-world-stage">
                 <div class="city-map-wrap" id="city-map-wrap">
-                  <img class="city-map-img" src="/assets/vespera-sanctum-map.png" alt="Mapa isométrico de Vespera Sanctum" />
-                  <canvas class="city-ambient-fx" id="city-ambient-fx" width="960" height="720" aria-hidden="true"></canvas>
-                  <div class="city-map-vignette" aria-hidden="true"></div>
-                  <div class="city-move-marker" id="city-move-marker" aria-hidden="true"></div>
+                  <div class="city-map-art" id="city-map-art" aria-hidden="true">
+                    <img class="city-map-img" src="/assets/vespera-sanctum-map.png" alt="" />
+                    <canvas class="city-ambient-fx" id="city-ambient-fx" width="960" height="720"></canvas>
+                    <div class="city-map-vignette"></div>
+                    <div class="city-move-marker" id="city-move-marker"></div>
+                  </div>
                   <div class="city-walker" id="city-walker" aria-label="Seu personagem">
                     <div class="cw-name" id="city-walker-name">Herói</div>
                     <div class="cw-sprite-wrap" id="city-walker-sprite"></div>
@@ -2565,6 +2578,13 @@
       lastWalking: false,
       lastAction: 'idle'
     };
+    const CITY_ENV_SCALE = 1.18;
+    function cityMapLogicalPoint(x, y) {
+      return {
+        x: cityWorld.x + (Number(x) - cityWorld.x) / CITY_ENV_SCALE,
+        y: cityWorld.y + (Number(y) - cityWorld.y) / CITY_ENV_SCALE
+      };
+    }
 
     function syncCityFullscreenState() {
       const isFull = document.body.classList.contains('in-game') && (state.activeTab || 'city') === 'city' && !state.activeFacility;
@@ -2763,6 +2783,12 @@
     function renderWalkerPosition() {
       const el = $('city-walker'); const sp = $('city-walker-sprite');
       if (!el) return;
+      const mapWrap = $('city-map-wrap');
+      if (mapWrap) {
+        mapWrap.style.setProperty('--city-env-scale', String(CITY_ENV_SCALE));
+        mapWrap.style.setProperty('--city-env-origin-x', `${cityWorld.x.toFixed(2)}%`);
+        mapWrap.style.setProperty('--city-env-origin-y', `${cityWorld.y.toFixed(2)}%`);
+      }
       el.style.left = `${cityWorld.x.toFixed(2)}%`;
       el.style.top = `${cityWorld.y.toFixed(2)}%`;
       el.style.zIndex = String(20 + Math.round(cityWorld.y));
@@ -3189,9 +3215,10 @@
           if (!wasDrag && !e.target.closest('.city-hotspot') && e.type === 'pointerup') {
             const stage = $('city-world-stage');
             const r = stage.getBoundingClientRect();
-            const px = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
-            const py = Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100));
-            walkCityToPoint(px, py, true);
+            const visualX = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
+            const visualY = Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100));
+            const logicalPoint = cityMapLogicalPoint(visualX, visualY);
+            walkCityToPoint(logicalPoint.x, logicalPoint.y, true);
           }
         };
         vp.addEventListener('pointerup', endDrag);
