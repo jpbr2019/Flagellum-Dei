@@ -317,7 +317,12 @@ test('city graph nodes and segments keep access around buildings and behind the 
 });
 
 test('the house backstreet stays physically open while its roof occludes only the back passage', async () => {
-  const { isCityMapPointBlocked, isCityMapFootprintBlocked, isHouseBackOccluded } = await geometry;
+  const {
+    getHouseBackOcclusionMode,
+    isCityMapPointBlocked,
+    isCityMapFootprintBlocked,
+    isHouseBackOccluded
+  } = await geometry;
   const route = [
     { x: 48.8, y: 60 },
     { x: 52.5, y: 62.5 },
@@ -335,9 +340,12 @@ test('the house backstreet stays physically open while its roof occludes only th
   }
 
   assert.equal(isHouseBackOccluded(58, 64.5), true, 'the walker should be covered behind the house roof');
+  assert.equal(getHouseBackOcclusionMode(58, 64.5), 'full', 'the old house route keeps its original foreground');
   assert.equal(isHouseBackOccluded(63, 61.5), true);
   assert.equal(isHouseBackOccluded(64.194, 58.913), true,
     'the original backstreet remains occluded where it crosses the new corridor');
+  assert.equal(getHouseBackOcclusionMode(64.194, 58.913), 'full',
+    'the original backstreet keeps its foreground before the yellow roof-only window');
   assert.equal(isHouseBackOccluded(48.8, 60), false, 'the plaza approach should remain visible');
   assert.equal(isHouseBackOccluded(66, 55), false, 'the plaza exit should remain visible');
   assert.equal(isHouseBackOccluded(58, 61), false, 'the street approach should remain visible');
@@ -348,6 +356,7 @@ test('the owner-marked house street stays narrow and switches roof occlusion at 
   const {
     CITY_HOUSE_MARKED_PASSAGE,
     CITY_HOUSE_MARKED_PASSAGE_HALF_WIDTH,
+    getHouseBackOcclusionMode,
     isCityMapFootprintBlocked,
     isCityMapPointBlocked,
     isHouseBackOccluded
@@ -380,8 +389,11 @@ test('the owner-marked house street stays narrow and switches roof occlusion at 
 
   assert.equal(isHouseBackOccluded(60.9, 57.9), false,
     'the house foreground must stay behind the character before the yellow crossing and old backstreet');
+  assert.equal(getHouseBackOcclusionMode(60.9, 57.9), null);
   assert.equal(isHouseBackOccluded(64.8, 59.2), true,
     'the old backstreet keeps its occlusion where it overlaps the new passage');
+  assert.equal(getHouseBackOcclusionMode(64.8, 59.2), 'tiles',
+    'the marked yellow window uses the roof-tile-only layer even at the backstreet junction');
   for (let x = 64.8; x <= 66.7; x += 0.05) {
     const y = 59.2 + (x - 64.8) * (1.1 / 1.9);
     assert.equal(isHouseBackOccluded(x, y), true,
@@ -389,12 +401,16 @@ test('the owner-marked house street stays narrow and switches roof occlusion at 
   }
   assert.equal(isHouseBackOccluded(66.7, 60.3), true,
     'the roof foreground must cover the character just after the first yellow crossing');
+  assert.equal(getHouseBackOcclusionMode(66.7, 60.3), 'tiles');
   assert.equal(isHouseBackOccluded(70.6, 63.2), true,
     'the roof foreground must remain over the character between the yellow boundaries');
+  assert.equal(getHouseBackOcclusionMode(70.6, 63.2), 'tiles');
   assert.equal(isHouseBackOccluded(72.3, 65.3), true,
     'the character remains covered through the second crossing');
+  assert.equal(getHouseBackOcclusionMode(72.3, 65.3), 'tiles');
   assert.equal(isHouseBackOccluded(74, 67.5), false,
     'the roof foreground must stop after the second yellow crossing');
+  assert.equal(getHouseBackOcclusionMode(74, 67.5), null);
 });
 
 test('foreground occlusion follows the rear route only where it overlaps the Obelisk or Reliquary', async () => {
