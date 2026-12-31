@@ -179,6 +179,43 @@ export function isCityMapPointBlocked(x, y, bounds, polygons = CITY_COLLISION_PO
   return !walkBehindHouse && !walkBehindReliquary;
 }
 
+function doesCircleIntersectPolygon(x, y, radius, points) {
+  if (isPointInPolygon(x, y, points)) return true;
+  if (radius <= 0) return false;
+  for (let index = 0; index < points.length; index += 1) {
+    if (pointToSegmentDistance(x, y, points[index], points[(index + 1) % points.length]) <= radius) return true;
+  }
+  return false;
+}
+
+function isWalkerFootprintInsidePassage(x, y, radius, points, halfWidth) {
+  const centerlineClearance = halfWidth - radius;
+  return centerlineClearance >= 0 && isWithinPolyline(x, y, points, centerlineClearance);
+}
+
+export function isCityMapFootprintBlocked(x, y, radius, bounds, polygons = CITY_COLLISION_POLYGONS) {
+  const px = Number(x);
+  const py = Number(y);
+  const r = Number(radius);
+  const minX = Number(bounds?.minX);
+  const maxX = Number(bounds?.maxX);
+  const minY = Number(bounds?.minY);
+  const maxY = Number(bounds?.maxY);
+  if (![px, py, r, minX, maxX, minY, maxY].every(Number.isFinite) || r < 0) return true;
+  if (px - r < minX || px + r > maxX || py - r < minY || py + r > maxY) return true;
+  if (polygons.some(({ points }) => doesCircleIntersectPolygon(px, py, r, points))) return true;
+
+  for (const surface of CITY_SURFACE_COLLISION_POLYGONS) {
+    if (!doesCircleIntersectPolygon(px, py, r, surface.points)) continue;
+    const insideHouseBackstreet = surface.id === 'house-roof-surface'
+      && isWalkerFootprintInsidePassage(px, py, r, HOUSE_BACK_WALK_PASSAGE, HOUSE_BACK_WALK_HALF_WIDTH);
+    const insideReliquaryBackstreet = ['obelisk-surface', 'reliquary-roof-surface'].includes(surface.id)
+      && isWalkerFootprintInsidePassage(px, py, r, RELIQUARY_BACK_WALK_PASSAGE, RELIQUARY_BACK_WALK_HALF_WIDTH);
+    if (!insideHouseBackstreet && !insideReliquaryBackstreet) return true;
+  }
+  return false;
+}
+
 export function cityMapVisualPoint(x, y) {
   const px = Number(x);
   const py = Number(y);

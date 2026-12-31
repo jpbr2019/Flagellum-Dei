@@ -7,25 +7,18 @@ const CITY_MAP_BOUNDS = { minX: 13, maxX: 87, minY: 34, maxY: 92 };
 const CITY_WALK_RADIUS = 0.75;
 const FULL_MAP_BOUNDS = { minX: 0, maxX: 100, minY: 0, maxY: 100 };
 
-function isWalkerFootprintBlocked(isCityMapPointBlocked, x, y) {
-  const samples = [
-    [x, y],
-    [x + CITY_WALK_RADIUS, y],
-    [x - CITY_WALK_RADIUS, y],
-    [x, y + CITY_WALK_RADIUS],
-    [x, y - CITY_WALK_RADIUS]
-  ];
-  return samples.some(([sampleX, sampleY]) => isCityMapPointBlocked(sampleX, sampleY, CITY_MAP_BOUNDS));
+function isWalkerFootprintBlocked(isCityMapFootprintBlocked, x, y) {
+  return isCityMapFootprintBlocked(x, y, CITY_WALK_RADIUS, CITY_MAP_BOUNDS);
 }
 
-function assertWalkableSegment(isCityMapPointBlocked, start, end, label) {
+function assertWalkableSegment(isCityMapFootprintBlocked, start, end, label) {
   const distance = Math.hypot(end.x - start.x, end.y - start.y);
   const steps = Math.max(1, Math.ceil(distance / 0.5));
   for (let step = 0; step <= steps; step += 1) {
     const ratio = step / steps;
     const x = start.x + (end.x - start.x) * ratio;
     const y = start.y + (end.y - start.y) * ratio;
-    assert.equal(isWalkerFootprintBlocked(isCityMapPointBlocked, x, y), false,
+    assert.equal(isWalkerFootprintBlocked(isCityMapFootprintBlocked, x, y), false,
       `${label} should remain clear at (${x.toFixed(2)}, ${y.toFixed(2)})`);
   }
 }
@@ -126,6 +119,28 @@ test('separate roof and obelisk surfaces block their upper footprint without cha
     'the obelisk roof outside the narrow backstreet must remain blocked');
 });
 
+test('the complete circular footprint blocks diagonal roof contact and respects map bounds', async () => {
+  const { isCityMapFootprintBlocked, isCityMapPointBlocked } = await geometry;
+  const radius = CITY_WALK_RADIUS;
+  const diagonalCorner = { x: 20.4, y: 34.76 };
+  const oldCardinalSamples = [
+    [diagonalCorner.x, diagonalCorner.y],
+    [diagonalCorner.x + radius, diagonalCorner.y],
+    [diagonalCorner.x - radius, diagonalCorner.y],
+    [diagonalCorner.x, diagonalCorner.y + radius],
+    [diagonalCorner.x, diagonalCorner.y - radius]
+  ];
+
+  assert.ok(oldCardinalSamples.every(([x, y]) => !isCityMapPointBlocked(x, y, CITY_MAP_BOUNDS)),
+    'the regression point must be clear under the former cardinal-only stencil');
+  assert.equal(isCityMapFootprintBlocked(diagonalCorner.x, diagonalCorner.y, radius, CITY_MAP_BOUNDS), true,
+    'the circle must not graze the Forge roof at a diagonal');
+  assert.equal(isCityMapFootprintBlocked(13, 70, radius, CITY_MAP_BOUNDS), true,
+    'the full footprint must remain inside the left edge');
+  assert.equal(isCityMapFootprintBlocked(13.75, 70, radius, CITY_MAP_BOUNDS), false,
+    'the footprint should still use the open lane right up to the safe edge');
+});
+
 test('every walkable roof or obelisk sample is covered by its matching foreground mask', async () => {
   const {
     CITY_SURFACE_COLLISION_POLYGONS,
@@ -182,7 +197,7 @@ test('polygon collisions preserve exterior map bounds and open plaza space', asy
 });
 
 test('city graph nodes and segments keep access around buildings and behind the Reliquary', async () => {
-  const { isCityMapPointBlocked } = await geometry;
+  const { isCityMapFootprintBlocked } = await geometry;
   const nodes = {
     plaza_c: { x: 50, y: 53 },
     plaza_n: { x: 43, y: 52 },
@@ -212,7 +227,7 @@ test('city graph nodes and segments keep access around buildings and behind the 
     reliquary_back_exit: { x: 85.8, y: 34.8 },
     reliquary_front: { x: 74, y: 66 },
     reliquary_front_bend_w: { x: 65, y: 56.25 },
-    reliquary_front_bend_e: { x: 73, y: 64.25 },
+    reliquary_front_bend_e: { x: 73, y: 63.75 },
     east_lane: { x: 78, y: 74 },
     east_road: { x: 82, y: 75 }
   };
@@ -238,18 +253,18 @@ test('city graph nodes and segments keep access around buildings and behind the 
   ];
 
   for (const [id, node] of Object.entries(nodes)) {
-    assert.equal(isWalkerFootprintBlocked(isCityMapPointBlocked, node.x, node.y), false,
+    assert.equal(isWalkerFootprintBlocked(isCityMapFootprintBlocked, node.x, node.y), false,
       `${id} should have enough clearance for the walker`);
   }
   for (const [fromId, toId] of edges) {
-    assertWalkableSegment(isCityMapPointBlocked, nodes[fromId], nodes[toId], `${fromId} → ${toId}`);
+    assertWalkableSegment(isCityMapFootprintBlocked, nodes[fromId], nodes[toId], `${fromId} → ${toId}`);
   }
-  assert.equal(isWalkerFootprintBlocked(isCityMapPointBlocked, 72.57, 64.04), true,
+  assert.equal(isWalkerFootprintBlocked(isCityMapFootprintBlocked, 72.57, 64.04), true,
     'the shortcut toward the Reliquary front must not cross the house roof');
 });
 
 test('the house backstreet stays physically open while its roof occludes only the back passage', async () => {
-  const { isCityMapPointBlocked, isHouseBackOccluded } = await geometry;
+  const { isCityMapPointBlocked, isCityMapFootprintBlocked, isHouseBackOccluded } = await geometry;
   const route = [
     { x: 48.8, y: 60 },
     { x: 52.5, y: 62.5 },
@@ -263,7 +278,7 @@ test('the house backstreet stays physically open while its roof occludes only th
       `house backstreet point (${point.x}, ${point.y}) must remain walkable`);
   }
   for (let index = 1; index < route.length; index += 1) {
-    assertWalkableSegment(isCityMapPointBlocked, route[index - 1], route[index], 'street behind the house');
+    assertWalkableSegment(isCityMapFootprintBlocked, route[index - 1], route[index], 'street behind the house');
   }
 
   assert.equal(isHouseBackOccluded(58, 64.5), true, 'the walker should be covered behind the house roof');
