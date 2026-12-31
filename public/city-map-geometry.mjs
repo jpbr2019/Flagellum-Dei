@@ -4,7 +4,8 @@ export const CITY_ENV_ORIGIN = Object.freeze({ x: 48.8, y: 56.5 });
 const RELIQUARY_OCCLUSION_PASSAGE = Object.freeze([
   Object.freeze({ x: 76.4, y: 44.2 }),
   Object.freeze({ x: 78, y: 40.5 }),
-  Object.freeze({ x: 82, y: 37.8 })
+  Object.freeze({ x: 82, y: 37.8 }),
+  Object.freeze({ x: 85.8, y: 34.8 })
 ]);
 const RELIQUARY_OCCLUSION_HALF_WIDTH = 1.05;
 const HOUSE_BACK_OCCLUSION_PASSAGE = Object.freeze([
@@ -13,6 +14,28 @@ const HOUSE_BACK_OCCLUSION_PASSAGE = Object.freeze([
   Object.freeze({ x: 63, y: 61.5 })
 ]);
 const HOUSE_BACK_OCCLUSION_HALF_WIDTH = 1.25;
+const RELIQUARY_BACK_WALK_PASSAGE = Object.freeze([
+  Object.freeze({ x: 70.5, y: 50.5 }),
+  Object.freeze({ x: 74.5, y: 46.5 }),
+  Object.freeze({ x: 76.4, y: 44.2 }),
+  Object.freeze({ x: 78, y: 40.5 }),
+  Object.freeze({ x: 82, y: 37.8 }),
+  Object.freeze({ x: 85.8, y: 34.8 })
+]);
+const RELIQUARY_BACK_WALK_HALF_WIDTH = 1.8;
+const HOUSE_BACK_WALK_PASSAGE = Object.freeze([
+  Object.freeze({ x: 48.8, y: 60 }),
+  Object.freeze({ x: 52.5, y: 62.5 }),
+  Object.freeze({ x: 58, y: 64.5 }),
+  Object.freeze({ x: 63, y: 61.5 }),
+  Object.freeze({ x: 66, y: 55 })
+]);
+const HOUSE_BACK_WALK_HALF_WIDTH = 1.8;
+const RELIQUARY_FRONT_APPROACH_PASSAGE = Object.freeze([
+  Object.freeze({ x: 66, y: 55 }),
+  Object.freeze({ x: 74, y: 66 })
+]);
+const RELIQUARY_FRONT_APPROACH_HALF_WIDTH = 1.45;
 
 const collisionPolygon = (id, coordinates) => Object.freeze({
   id,
@@ -55,6 +78,36 @@ export const CITY_COLLISION_POLYGONS = Object.freeze([
   collisionPolygon('south-tent', [
     [38.65, 83.89], [35.68, 80.76], [33.28, 83.19], [29.01, 84.51],
     [28.23, 90.35], [30.89, 90.21], [37.81, 86.11]
+  ])
+]);
+
+// Separate roof/obelisk surfaces close the upper parts omitted by the user's ground-footprint polygons.
+// The two backstreet corridors remain walkable underneath these foreground masks.
+export const CITY_SURFACE_COLLISION_POLYGONS = Object.freeze([
+  collisionPolygon('forge-roof-surface', [
+    [6.2, 43.5], [9.3, 40.8], [14.3, 39.2], [18.1, 39.1],
+    [22.1, 33.7], [24.8, 32.9], [28.3, 43.5], [23.1, 48],
+    [18.1, 46], [14.7, 48.2], [9.3, 46.1]
+  ]),
+  collisionPolygon('forge-chimney-surface', [
+    [10.2, 41], [10.5, 35.5], [11.3, 30.5], [16.1, 30.8],
+    [16.9, 38.8], [17.4, 42.6], [14, 44.2]
+  ]),
+  collisionPolygon('obelisk-surface', [
+    [74.9, 55.2], [75.1, 48], [75.3, 41], [76.1, 36],
+    [77.6, 30], [78.5, 32.8], [79.3, 41], [80.2, 48.5],
+    [80.5, 54.8], [79, 56.6], [76.4, 57]
+  ]),
+  collisionPolygon('reliquary-roof-surface', [
+    [80.3, 49], [80.7, 44.8], [82, 39.5], [83.7, 36.2],
+    [86.8, 34.7], [90.1, 37], [93.2, 40.2], [95.2, 44.5],
+    [96.1, 48.7], [93.6, 52], [89.7, 52], [85.7, 49.4]
+  ]),
+  collisionPolygon('house-roof-surface', [
+    [51.8, 68.3], [51.9, 64.8], [53.2, 61.2], [56.1, 58.1],
+    [59.7, 55.6], [63.1, 56.8], [68.1, 60.2], [72.2, 64.4],
+    [74.1, 68.4], [71.2, 72.5], [66.7, 70.2], [62.5, 67.5],
+    [58.7, 66.3], [55.3, 68.8]
   ])
 ]);
 
@@ -117,7 +170,12 @@ export function isCityMapPointBlocked(x, y, bounds, polygons = CITY_COLLISION_PO
   const px = Number(x);
   const py = Number(y);
   if (!isCityMapPointWithinBounds(px, py, bounds)) return true;
-  return polygons.some(({ points }) => isPointInPolygon(px, py, points));
+  if (polygons.some(({ points }) => isPointInPolygon(px, py, points))) return true;
+  const onRoofOrObelisk = CITY_SURFACE_COLLISION_POLYGONS.some(({ points }) => isPointInPolygon(px, py, points));
+  if (!onRoofOrObelisk) return false;
+  return !isWithinPolyline(px, py, HOUSE_BACK_WALK_PASSAGE, HOUSE_BACK_WALK_HALF_WIDTH)
+    && !isWithinPolyline(px, py, RELIQUARY_BACK_WALK_PASSAGE, RELIQUARY_BACK_WALK_HALF_WIDTH)
+    && !isWithinPolyline(px, py, RELIQUARY_FRONT_APPROACH_PASSAGE, RELIQUARY_FRONT_APPROACH_HALF_WIDTH);
 }
 
 export function cityMapVisualPoint(x, y) {
