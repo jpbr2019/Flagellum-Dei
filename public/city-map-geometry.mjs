@@ -7,6 +7,12 @@ const RELIQUARY_OCCLUSION_PASSAGE = Object.freeze([
   Object.freeze({ x: 82, y: 37.8 })
 ]);
 const RELIQUARY_OCCLUSION_HALF_WIDTH = 1.05;
+const HOUSE_BACK_OCCLUSION_PASSAGE = Object.freeze([
+  Object.freeze({ x: 52.5, y: 62.5 }),
+  Object.freeze({ x: 58, y: 64.5 }),
+  Object.freeze({ x: 63, y: 61.5 })
+]);
+const HOUSE_BACK_OCCLUSION_HALF_WIDTH = 1.25;
 
 const collisionPolygon = (id, coordinates) => Object.freeze({
   id,
@@ -74,6 +80,10 @@ function isWithinPolyline(x, y, points, halfWidth) {
 
 export function isReliquaryBackOccluded(x, y) {
   return isWithinPolyline(x, y, RELIQUARY_OCCLUSION_PASSAGE, RELIQUARY_OCCLUSION_HALF_WIDTH);
+}
+
+export function isHouseBackOccluded(x, y) {
+  return isWithinPolyline(x, y, HOUSE_BACK_OCCLUSION_PASSAGE, HOUSE_BACK_OCCLUSION_HALF_WIDTH);
 }
 
 export function isCityMapPointWithinBounds(x, y, bounds) {

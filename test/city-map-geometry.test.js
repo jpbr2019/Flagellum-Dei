@@ -127,6 +127,9 @@ test('city graph nodes and segments keep access around buildings and behind the 
     inn_front: { x: 54, y: 88.5 },
     plaza_ne: { x: 62, y: 50 },
     plaza_mid_e: { x: 66, y: 55 },
+    house_back_west: { x: 52.5, y: 62.5 },
+    house_back_mid: { x: 58, y: 64.5 },
+    house_back_east: { x: 63, y: 61.5 },
     reliquary_back_approach: { x: 70.5, y: 50.5 },
     reliquary_back_west: { x: 74.5, y: 46.5 },
     reliquary_back_mid: { x: 78, y: 40.5 },
@@ -144,6 +147,8 @@ test('city graph nodes and segments keep access around buildings and behind the 
     ['south_road', 'inn_front'], ['plaza_c', 'plaza_center_s'],
     ['plaza_center_s', 'market_east_lane'], ['market_east_lane', 'mkt_mid_lane'],
     ['plaza_c', 'plaza_ne'], ['plaza_ne', 'plaza_mid_e'],
+    ['plaza_center_s', 'house_back_west'], ['house_back_west', 'house_back_mid'],
+    ['house_back_mid', 'house_back_east'], ['house_back_east', 'plaza_mid_e'],
     ['plaza_mid_e', 'reliquary_back_approach'],
     ['reliquary_back_approach', 'reliquary_back_west'],
     ['reliquary_back_west', 'reliquary_back_mid'],
@@ -159,6 +164,32 @@ test('city graph nodes and segments keep access around buildings and behind the 
   for (const [fromId, toId] of edges) {
     assertWalkableSegment(isCityMapPointBlocked, nodes[fromId], nodes[toId], `${fromId} → ${toId}`);
   }
+});
+
+test('the house backstreet stays physically open while its roof occludes only the back passage', async () => {
+  const { isCityMapPointBlocked, isHouseBackOccluded } = await geometry;
+  const route = [
+    { x: 48.8, y: 60 },
+    { x: 52.5, y: 62.5 },
+    { x: 58, y: 64.5 },
+    { x: 63, y: 61.5 },
+    { x: 66, y: 55 }
+  ];
+
+  for (const point of route) {
+    assert.equal(isCityMapPointBlocked(point.x, point.y, CITY_MAP_BOUNDS), false,
+      `house backstreet point (${point.x}, ${point.y}) must remain walkable`);
+  }
+  for (let index = 1; index < route.length; index += 1) {
+    assertWalkableSegment(isCityMapPointBlocked, route[index - 1], route[index], 'street behind the house');
+  }
+
+  assert.equal(isHouseBackOccluded(58, 64.5), true, 'the walker should be covered behind the house roof');
+  assert.equal(isHouseBackOccluded(63, 61.5), true);
+  assert.equal(isHouseBackOccluded(48.8, 60), false, 'the plaza approach should remain visible');
+  assert.equal(isHouseBackOccluded(66, 55), false, 'the plaza exit should remain visible');
+  assert.equal(isHouseBackOccluded(58, 61), false, 'the street approach should remain visible');
+  assert.equal(isCityMapPointBlocked(65, 80, CITY_MAP_BOUNDS), true, 'the house wall collision must remain intact');
 });
 
 test('foreground occlusion follows the narrow Reliquary footprint, not its approach or sides', async () => {
