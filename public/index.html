@@ -726,6 +726,62 @@
       backdrop-filter: blur(4px);
     }
     .city-hint-pill .hint-mobile { display: none; }
+    .city-joystick {
+      position: fixed;
+      left: 14px;
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+      z-index: 34;
+      display: none;
+      width: 118px;
+      height: 118px;
+      border: 1px solid rgba(240, 180, 41, 0.44);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(240, 180, 41, 0.07) 0 35%, rgba(8, 10, 15, 0.72) 36% 100%);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.56), inset 0 0 18px rgba(240, 180, 41, 0.08);
+      backdrop-filter: blur(5px);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .city-joystick::before,
+    .city-joystick::after {
+      content: '';
+      position: absolute;
+      z-index: 0;
+      background: rgba(240, 180, 41, 0.17);
+      pointer-events: none;
+    }
+    .city-joystick::before { top: 14px; bottom: 14px; left: 50%; width: 1px; transform: translateX(-50%); }
+    .city-joystick::after { top: 50%; left: 14px; right: 14px; height: 1px; transform: translateY(-50%); }
+    .city-joystick.is-active { border-color: rgba(240, 180, 41, 0.82); }
+    .city-joystick-knob {
+      position: absolute;
+      z-index: 1;
+      top: 50%;
+      left: 50%;
+      width: 44px;
+      height: 44px;
+      border: 1px solid rgba(255, 220, 130, 0.78);
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 34%, rgba(62, 52, 39, 0.96), rgba(12, 14, 20, 0.98) 72%);
+      box-shadow: 0 3px 11px rgba(0, 0, 0, 0.72), inset 0 0 9px rgba(240, 180, 41, 0.2);
+      transform: translate(calc(-50% + var(--city-joy-x, 0px)), calc(-50% + var(--city-joy-y, 0px)));
+      transition: transform 45ms linear;
+      pointer-events: none;
+    }
+    .city-joystick-label {
+      position: absolute;
+      bottom: 5px;
+      left: 50%;
+      z-index: 2;
+      transform: translateX(-50%);
+      color: rgba(246, 234, 208, 0.76);
+      font-size: 0.49rem;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      pointer-events: none;
+    }
     .chud-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .chud-portrait {
       width: 46px;
@@ -826,6 +882,7 @@
       .city-hint-pill { bottom: 64px; right: 8px; font-size: 0.6rem; padding: 3px 7px; }
       .city-hint-pill .hint-desktop { display: none; }
       .city-hint-pill .hint-mobile { display: inline; }
+      body.city-fullscreen .city-joystick { display: block; }
       .chud-portrait { width: 34px; height: 34px; border-radius: 6px; }
       .chud-name { font-size: 0.76rem; }
       .chud-lv { font-size: 0.6rem; padding: 0 5px; }
@@ -983,6 +1040,11 @@
               </div>
             </div>
 
+            <div class="city-joystick" id="city-joystick" role="group" aria-label="Analógico virtual: arraste para mover o personagem">
+              <span class="city-joystick-knob" id="city-joystick-knob" aria-hidden="true"></span>
+              <span class="city-joystick-label" aria-hidden="true">MOVER</span>
+            </div>
+
             <aside class="city-hero-hud" id="city-hero-hud" aria-label="Resumo do Herói">
               <div class="chud-head">
                 <div class="chud-portrait" id="city-hud-portrait"></div>
@@ -1016,7 +1078,7 @@
               <button type="button" class="city-micro-btn" id="city-btn-bag">Bolsa (<span id="city-bag-count">0</span>)</button>
               <button type="button" class="city-micro-btn" id="city-btn-logout">Sair</button>
             </div>
-            <div class="city-hint-pill" aria-hidden="true"><span class="hint-desktop">Toque no chão · WASD / Setas · Arraste</span><span class="hint-mobile">Toque no chão · Arraste</span></div>
+            <div class="city-hint-pill" aria-hidden="true"><span class="hint-desktop">Toque no chão · WASD / Setas · Arraste</span><span class="hint-mobile">Analógico · toque no chão</span></div>
           </div>
         </div>
 
@@ -1288,7 +1350,7 @@
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, cityMapLogicalPoint, cityMapVisualPoint } from './city-map-geometry.mjs';
+    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, cityMapLogicalPoint, cityMapVisualPoint, clampJoystickVector } from './city-map-geometry.mjs';
 
     const splashDone = new Promise((resolve) => {
       const splash = document.getElementById('splash-screen');
@@ -2566,6 +2628,7 @@
       target: null,
       idleTimer: 7.5,
       keys: new Set(),
+      joystick: { active: false, pointerId: null, x: 0, y: 0 },
       lastTs: 0,
       rafId: null,
       camX: 0, camY: 0,
@@ -2589,6 +2652,34 @@
       mapWrap.style.setProperty('--city-env-origin-y', `${CITY_ENV_ORIGIN.y}%`);
     }
 
+    function updateCityJoystickFromPointer(clientX, clientY) {
+      const joystick = $('city-joystick');
+      const knob = $('city-joystick-knob');
+      if (!joystick || !knob) return;
+      const rect = joystick.getBoundingClientRect();
+      const travel = Math.max(1, (Math.min(rect.width, rect.height) - knob.offsetWidth) / 2 - 7);
+      const dx = clientX - (rect.left + rect.width / 2);
+      const dy = clientY - (rect.top + rect.height / 2);
+      const distance = Math.hypot(dx, dy);
+      const vector = clampJoystickVector(dx / travel, dy / travel);
+      const offsetScale = distance ? Math.min(1, distance / travel) / distance : 0;
+      cityWorld.joystick.x = vector.x;
+      cityWorld.joystick.y = vector.y;
+      knob.style.setProperty('--city-joy-x', `${dx * offsetScale * travel}px`);
+      knob.style.setProperty('--city-joy-y', `${dy * offsetScale * travel}px`);
+    }
+
+    function resetCityJoystick() {
+      cityWorld.joystick.active = false;
+      cityWorld.joystick.pointerId = null;
+      cityWorld.joystick.x = 0;
+      cityWorld.joystick.y = 0;
+      $('city-joystick')?.classList.remove('is-active');
+      const knob = $('city-joystick-knob');
+      knob?.style.setProperty('--city-joy-x', '0px');
+      knob?.style.setProperty('--city-joy-y', '0px');
+    }
+
     function syncCityFullscreenState() {
       const isFull = document.body.classList.contains('in-game') && (state.activeTab || 'city') === 'city' && !state.activeFacility;
       document.body.classList.toggle('city-fullscreen', isFull);
@@ -2597,6 +2688,7 @@
         requestAnimationFrame(() => updateCityCamera(true));
       } else {
         cityWorld.keys.clear();
+        resetCityJoystick();
       }
     }
 
@@ -2837,14 +2929,14 @@
       const dt = Math.min(0.05, Math.max(0.001, (ts - cityWorld.lastTs) / 1000));
       cityWorld.lastTs = ts;
       if (document.body.classList.contains('city-fullscreen')) {
-        let kx = 0, ky = 0;
+        let kx = cityWorld.joystick.x, ky = cityWorld.joystick.y;
         if (cityWorld.keys.has('arrowleft') || cityWorld.keys.has('a')) kx -= 1;
         if (cityWorld.keys.has('arrowright') || cityWorld.keys.has('d')) kx += 1;
         if (cityWorld.keys.has('arrowup') || cityWorld.keys.has('w')) ky -= 1;
         if (cityWorld.keys.has('arrowdown') || cityWorld.keys.has('s')) ky += 1;
         if (kx !== 0 || ky !== 0) {
           const mag = Math.hypot(kx, ky);
-          const spd = (6.0 / CITY_ENV_SCALE) * dt;
+          const spd = (6.0 / CITY_ENV_SCALE) * dt * Math.min(1, mag);
           const nx = cityWorld.x + (kx / mag) * spd;
           const ny = cityWorld.y + (ky / mag) * spd;
           cityWorld.path = []; cityWorld.target = null; cityWorld.idleTimer = 3.2;
@@ -3179,6 +3271,37 @@
       cityWorld.inited = true;
       syncCityEnvironmentTransform();
       initCityAmbientFx();
+      const joystick = $('city-joystick');
+      if (joystick) {
+        joystick.addEventListener('pointerdown', (e) => {
+          if (!document.body.classList.contains('city-fullscreen')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          cityWorld.path = [];
+          cityWorld.target = null;
+          cityWorld.idleTimer = 3.2;
+          cityWorld.joystick.active = true;
+          cityWorld.joystick.pointerId = e.pointerId;
+          joystick.classList.add('is-active');
+          try { joystick.setPointerCapture(e.pointerId); } catch {}
+          updateCityJoystickFromPointer(e.clientX, e.clientY);
+        });
+        joystick.addEventListener('pointermove', (e) => {
+          if (!cityWorld.joystick.active || cityWorld.joystick.pointerId !== e.pointerId) return;
+          e.preventDefault();
+          e.stopPropagation();
+          updateCityJoystickFromPointer(e.clientX, e.clientY);
+        });
+        const endJoystick = (e) => {
+          if (!cityWorld.joystick.active || cityWorld.joystick.pointerId !== e.pointerId) return;
+          e.preventDefault();
+          resetCityJoystick();
+        };
+        joystick.addEventListener('pointerup', endJoystick);
+        joystick.addEventListener('pointercancel', endJoystick);
+        joystick.addEventListener('lostpointercapture', endJoystick);
+      }
+      window.addEventListener('blur', resetCityJoystick);
       const vp = $('city-viewport');
       if (vp) {
         vp.addEventListener('pointerdown', (e) => {

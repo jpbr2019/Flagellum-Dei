@@ -8,6 +8,19 @@ test('city map zoom keeps its fixed origin anchored', async () => {
   assert.deepEqual(cityMapVisualPoint(CITY_ENV_ORIGIN.x, CITY_ENV_ORIGIN.y), CITY_ENV_ORIGIN);
 });
 
+test('virtual joystick applies a dead zone, proportional speed, and a unit magnitude cap', async () => {
+  const { clampJoystickVector } = await geometry;
+  assert.deepEqual(clampJoystickVector(0.08, 0.04), { x: 0, y: 0 });
+
+  const half = clampJoystickVector(0.57, 0);
+  assert.ok(Math.abs(half.x - 0.5) < 1e-10);
+  assert.equal(half.y, 0);
+
+  const diagonal = clampJoystickVector(1, 1);
+  assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.y) - 1) < 1e-10);
+  assert.ok(Math.abs(diagonal.x - diagonal.y) < 1e-10);
+});
+
 test('visual and logical map coordinates round-trip across the walkable city', async () => {
   const { cityMapLogicalPoint, cityMapVisualPoint } = await geometry;
   const points = [
