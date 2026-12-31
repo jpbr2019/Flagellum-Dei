@@ -64,6 +64,47 @@ export function clampJoystickVector(x, y, deadZone = 0.14) {
   return { x: (rawX / magnitude) * effectiveMagnitude, y: (rawY / magnitude) * effectiveMagnitude };
 }
 
+export function resolveCityWalkStep(x, y, dx, dy, distance, canReach) {
+  const px = Number(x);
+  const py = Number(y);
+  const rawDx = Number(dx);
+  const rawDy = Number(dy);
+  const stepDistance = Number(distance);
+  const magnitude = Math.hypot(rawDx, rawDy);
+  if (!Number.isFinite(px) || !Number.isFinite(py) || !Number.isFinite(stepDistance)
+    || !magnitude || stepDistance <= 0 || typeof canReach !== 'function') return null;
+
+  const ux = rawDx / magnitude;
+  const uy = rawDy / magnitude;
+  const tryStep = (stepX, stepY) => {
+    const nextX = px + stepX;
+    const nextY = py + stepY;
+    return canReach(nextX, nextY) ? { x: nextX, y: nextY } : null;
+  };
+
+  const direct = tryStep(ux * stepDistance, uy * stepDistance);
+  if (direct) return direct;
+
+  // Keep the previous axis-slide behavior before searching for a tangent around a corner.
+  const horizontal = tryStep(ux * stepDistance, 0);
+  if (horizontal) return horizontal;
+  const vertical = tryStep(0, uy * stepDistance);
+  if (vertical) return vertical;
+
+  for (let degrees = 10; degrees <= 90; degrees += 10) {
+    const radians = (degrees * Math.PI) / 180;
+    const cos = Math.cos(radians);
+    const sin = Math.sin(radians);
+    for (const sign of [1, -1]) {
+      const rotatedX = ux * cos - sign * uy * sin;
+      const rotatedY = sign * ux * sin + uy * cos;
+      const tangent = tryStep(rotatedX * stepDistance, rotatedY * stepDistance);
+      if (tangent) return tangent;
+    }
+  }
+  return null;
+}
+
 export function cityMapLogicalPoint(x, y) {
   const px = Number(x);
   const py = Number(y);
