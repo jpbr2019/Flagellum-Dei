@@ -350,6 +350,17 @@
       transform: scale(var(--city-env-scale, 1.18));
       transform-origin: var(--city-env-origin-x, 48.8%) var(--city-env-origin-y, 56.5%);
     }
+    .city-reliquary-foreground {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 110;
+      pointer-events: none;
+      transform: scale(var(--city-env-scale, 1.18));
+      transform-origin: var(--city-env-origin-x, 48.8%) var(--city-env-origin-y, 56.5%);
+    }
+    .city-map-wrap.is-behind-reliquary .city-reliquary-foreground { display: block; }
+    .city-reliquary-foreground img { display: block; width: 100%; height: 100%; object-fit: fill; }
     .city-map-img {
       display: block;
       width: 100%;
@@ -1040,6 +1051,9 @@
                     <div class="cw-shadow" aria-hidden="true"></div>
                     <div class="cw-dust" aria-hidden="true"></div>
                   </div>
+                  <div class="city-reliquary-foreground" id="city-reliquary-foreground" aria-hidden="true">
+                    <img src="/assets/reliquary-foreground.png" alt="" />
+                  </div>
                   <div class="city-hotspots" id="hesperia-facilities"></div>
                 </div>
               </div>
@@ -1355,7 +1369,7 @@
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, cityMapLogicalPoint, cityMapVisualPoint, clampJoystickVector } from './city-map-geometry.mjs';
+    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, cityMapLogicalPoint, cityMapVisualPoint, clampJoystickVector, isReliquaryBackPassagePoint, isReliquaryBackOccluded } from './city-map-geometry.mjs';
 
     const splashDone = new Promise((resolve) => {
       const splash = document.getElementById('splash-screen');
@@ -2583,6 +2597,11 @@
       inn_front:       { x: 54, y: 88.5 },
       plaza_ne:        { x: 62, y: 50 },
       plaza_mid_e:     { x: 66, y: 55 },
+      reliquary_back_approach: { x: 70.5, y: 50.5 },
+      reliquary_back_west: { x: 74.5, y: 46.5 },
+      reliquary_back_mid: { x: 78, y: 40.5 },
+      reliquary_back_north: { x: 82, y: 37.8 },
+      reliquary_back_exit: { x: 85.8, y: 34.8 },
       reliquary_front: { x: 74, y: 66 },
       east_lane:       { x: 78, y: 74 },
       east_road:       { x: 82, y: 75 }
@@ -2605,6 +2624,11 @@
       ['plaza_center_s', 'mkt_mid_lane'],
       ['plaza_c', 'plaza_ne'],
       ['plaza_ne', 'plaza_mid_e'],
+      ['plaza_mid_e', 'reliquary_back_approach'],
+      ['reliquary_back_approach', 'reliquary_back_west'],
+      ['reliquary_back_west', 'reliquary_back_mid'],
+      ['reliquary_back_mid', 'reliquary_back_north'],
+      ['reliquary_back_north', 'reliquary_back_exit'],
       ['plaza_mid_e', 'reliquary_front'],
       ['reliquary_front', 'east_lane'],
       ['east_lane', 'east_road']
@@ -2828,8 +2852,10 @@
     }
 
     function isPointBlocked(x, y) {
+      const reliquaryBackPassage = isReliquaryBackPassagePoint(x, y);
       if (x < CITY_MAP_BOUNDS.minX || x > CITY_MAP_BOUNDS.maxX || y < CITY_MAP_BOUNDS.minY || y > CITY_MAP_BOUNDS.maxY) return true;
-      for (const poly of Object.values(CITY_OBSTACLES)) {
+      for (const [obstacleId, poly] of Object.entries(CITY_OBSTACLES)) {
+        if (reliquaryBackPassage && obstacleId === 'reliquary_shrine') continue;
         if (pointInPolygon(x, y, poly)) return true;
       }
       return false;
@@ -2938,6 +2964,7 @@
       el.style.left = `${visualPosition.x.toFixed(2)}%`;
       el.style.top = `${visualPosition.y.toFixed(2)}%`;
       el.style.zIndex = String(20 + Math.round(visualPosition.y));
+      $('city-map-wrap')?.classList.toggle('is-behind-reliquary', isReliquaryBackOccluded(cityWorld.x, cityWorld.y));
       el.classList.toggle('is-walking', cityWorld.walking);
       const desiredAction = cityWorld.walking ? (cityWorld.facingBack ? 'walk_back' : 'walk') : 'idle';
       if (sp) sp.classList.toggle('facing-left', desiredAction === 'walk_back' ? false : cityWorld.facingLeft);
