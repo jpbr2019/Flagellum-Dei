@@ -38,31 +38,63 @@ test('visual and logical map coordinates round-trip across the walkable city', a
   }
 });
 
-test('city bounds remain active while former building footprints stay walkable', async () => {
-  const { isCityMapPointWithinBounds } = await geometry;
-  const bounds = { minX: 13, maxX: 87, minY: 34, maxY: 92 };
-  const formerObstaclePoints = [
-    [55, 36], // Cathedral
-    [25, 40], // Forge
-    [80, 45], // Reliquary
-    [39, 63], // Mercado
-    [18, 77], // west market stall
-    [34, 87], // south market stall
-    [60, 72], // Inn
-    [52, 64]  // plaza lamp
-  ];
+test('the 30 user-marked rectangles block their centers and all four edges', async () => {
+  const { CITY_COLLISION_BOXES, isCityMapPointBlocked } = await geometry;
+  const fullMapBounds = { minX: 0, maxX: 100, minY: 0, maxY: 100 };
+  assert.equal(CITY_COLLISION_BOXES.length, 30);
+  assert.deepEqual(CITY_COLLISION_BOXES.map(({ id }) => id), Array.from({ length: 30 }, (_, index) => index + 1));
 
-  for (const [x, y] of formerObstaclePoints) {
-    assert.equal(isCityMapPointWithinBounds(x, y, bounds), true, `former obstacle at ${x},${y} should be walkable during markup`);
+  for (const box of CITY_COLLISION_BOXES) {
+    const midX = (box.minX + box.maxX) / 2;
+    const midY = (box.minY + box.maxY) / 2;
+    const points = [
+      [midX, midY],
+      [box.minX, midY],
+      [box.maxX, midY],
+      [midX, box.minY],
+      [midX, box.maxY]
+    ];
+    for (const [x, y] of points) {
+      assert.equal(isCityMapPointBlocked(x, y, fullMapBounds), true, `box ${box.id} should block ${x},${y}`);
+    }
   }
+});
 
-  assert.equal(isCityMapPointWithinBounds(13, 34, bounds), true, 'minimum map corner should stay in bounds');
-  assert.equal(isCityMapPointWithinBounds(87, 92, bounds), true, 'maximum map corner should stay in bounds');
-  assert.equal(isCityMapPointWithinBounds(12.99, 60, bounds), false, 'movement should stay inside left bound');
-  assert.equal(isCityMapPointWithinBounds(87.01, 60, bounds), false, 'movement should stay inside right bound');
-  assert.equal(isCityMapPointWithinBounds(50, 33.99, bounds), false, 'movement should stay inside top bound');
-  assert.equal(isCityMapPointWithinBounds(50, 92.01, bounds), false, 'movement should stay inside bottom bound');
-  assert.equal(isCityMapPointWithinBounds(Number.NaN, 60, bounds), false, 'invalid coordinates should be rejected');
+test('rectangles leave unmarked map space open and preserve the outer map bounds', async () => {
+  const { CITY_COLLISION_BOXES, isCityMapPointBlocked } = await geometry;
+  const bounds = { minX: 13, maxX: 87, minY: 34, maxY: 92 };
+  assert.equal(isCityMapPointBlocked(50, 60, bounds), false, 'open plaza lane should remain walkable');
+  assert.equal(isCityMapPointBlocked(13, 34, bounds), false, 'minimum map corner should stay walkable');
+  assert.equal(isCityMapPointBlocked(87, 92, bounds), false, 'maximum map corner should stay walkable');
+  assert.equal(isCityMapPointBlocked(12.99, 60, bounds), true, 'movement should stay inside the left bound');
+  assert.equal(isCityMapPointBlocked(87.01, 60, bounds), true, 'movement should stay inside the right bound');
+  assert.equal(isCityMapPointBlocked(50, 33.99, bounds), true, 'movement should stay inside the top bound');
+  assert.equal(isCityMapPointBlocked(50, 92.01, bounds), true, 'movement should stay inside the bottom bound');
+  assert.equal(isCityMapPointBlocked(Number.NaN, 60, bounds), true, 'invalid coordinates should be rejected');
+
+  const fullMapBounds = { minX: 0, maxX: 100, minY: 0, maxY: 100 };
+  let clearSideSamples = 0;
+  for (const box of CITY_COLLISION_BOXES) {
+    const midX = (box.minX + box.maxX) / 2;
+    const midY = (box.minY + box.maxY) / 2;
+    const outside = [
+      [box.minX - 0.01, midY],
+      [box.maxX + 0.01, midY],
+      [midX, box.minY - 0.01],
+      [midX, box.maxY + 0.01]
+    ];
+    for (const [x, y] of outside) {
+      const coveredByNeighbor = CITY_COLLISION_BOXES.some((other) => other.id !== box.id
+        && x >= other.minX && x <= other.maxX && y >= other.minY && y <= other.maxY);
+      const withinFullMap = x >= fullMapBounds.minX && x <= fullMapBounds.maxX
+        && y >= fullMapBounds.minY && y <= fullMapBounds.maxY;
+      if (withinFullMap && !coveredByNeighbor) {
+        assert.equal(isCityMapPointBlocked(x, y, fullMapBounds), false, `space immediately outside box ${box.id} should be open`);
+        clearSideSamples += 1;
+      }
+    }
+  }
+  assert.ok(clearSideSamples > 0, 'at least some unmarked box edges should be verified as open');
 });
 
 test('foreground occlusion follows the narrow Reliquary footprint, not its approach or sides', async () => {

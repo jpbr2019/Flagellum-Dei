@@ -1369,7 +1369,7 @@
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, cityMapLogicalPoint, cityMapVisualPoint, clampJoystickVector, isCityMapPointWithinBounds, isReliquaryBackOccluded } from './city-map-geometry.mjs';
+    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, cityMapLogicalPoint, cityMapVisualPoint, clampJoystickVector, isCityMapPointBlocked, isReliquaryBackOccluded } from './city-map-geometry.mjs';
 
     const splashDone = new Promise((resolve) => {
       const splash = document.getElementById('splash-screen');
@@ -2818,7 +2818,7 @@
     }
 
     function isPointBlocked(x, y) {
-      return !isCityMapPointWithinBounds(x, y, CITY_MAP_BOUNDS);
+      return isCityMapPointBlocked(x, y, CITY_MAP_BOUNDS);
     }
 
     function isPointWalkable(x, y, r = CITY_WALK_RADIUS) {
