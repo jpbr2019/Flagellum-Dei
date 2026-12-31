@@ -51,10 +51,15 @@ test('Reliquary passage is narrow, connected, and keeps its radius margin', asyn
   assert.equal(isReliquaryBackPassagePoint(80, 30), false, 'passage should not open the upper city boundary');
 });
 
-test('foreground occlusion is limited to the part of the passage behind the Reliquary', async () => {
+test('foreground occlusion follows the narrow Reliquary footprint, not its approach or sides', async () => {
   const { isReliquaryBackOccluded } = await geometry;
+  assert.equal(isReliquaryBackOccluded(76.5, 44.1), true);
   assert.equal(isReliquaryBackOccluded(78, 40.5), true);
+  assert.equal(isReliquaryBackOccluded(80, 39.15), true);
   assert.equal(isReliquaryBackOccluded(82, 37.8), true);
+  assert.equal(isReliquaryBackOccluded(74.5, 46.5), false, 'west approach should remain visible');
+  assert.equal(isReliquaryBackOccluded(75.5, 45.2), false, 'side approach should remain visible');
+  assert.equal(isReliquaryBackOccluded(78, 43.5), false, 'adjacent frontage should remain visible');
   assert.equal(isReliquaryBackOccluded(70.5, 50.5), false);
   assert.equal(isReliquaryBackOccluded(85.8, 34.8), false);
 });

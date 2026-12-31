@@ -11,11 +11,11 @@ export const RELIQUARY_BACK_PASSAGE = Object.freeze([
   Object.freeze({ x: 85.8, y: 34.8 })
 ]);
 const RELIQUARY_OCCLUSION_PASSAGE = Object.freeze([
-  Object.freeze({ x: 74.5, y: 46.5 }),
+  Object.freeze({ x: 76.4, y: 44.2 }),
   Object.freeze({ x: 78, y: 40.5 }),
   Object.freeze({ x: 82, y: 37.8 })
 ]);
-const RELIQUARY_OCCLUSION_HALF_WIDTH = 3.15;
+const RELIQUARY_OCCLUSION_HALF_WIDTH = 1.05;
 
 function pointToSegmentDistance(x, y, a, b) {
   const dx = b.x - a.x;
