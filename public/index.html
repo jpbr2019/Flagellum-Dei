@@ -1369,7 +1369,7 @@
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, cityMapLogicalPoint, cityMapVisualPoint, clampJoystickVector, isReliquaryBackPassagePoint, isReliquaryBackOccluded } from './city-map-geometry.mjs';
+    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, cityMapLogicalPoint, cityMapVisualPoint, clampJoystickVector, isReliquaryBackPassagePoint, isReliquaryBackOccluded, resolveCityWalkStep } from './city-map-geometry.mjs';
 
     const splashDone = new Promise((resolve) => {
       const splash = document.getElementById('splash-screen');
@@ -3020,8 +3020,6 @@
         if (kx !== 0 || ky !== 0) {
           const mag = Math.hypot(kx, ky);
           const spd = (8.0 / CITY_ENV_SCALE) * dt * Math.min(1, mag);
-          const nx = cityWorld.x + (kx / mag) * spd;
-          const ny = cityWorld.y + (ky / mag) * spd;
           cityWorld.path = []; cityWorld.target = null; cityWorld.idleTimer = 3.2;
           cityWorld.manualPanUntil = 0;
           const wantBack = Math.abs(ky) > Math.abs(kx) * 0.65 && ky < 0;
@@ -3029,10 +3027,10 @@
           if (wantBack) cityWorld.facingLeft = false;
           else if (kx < 0) cityWorld.facingLeft = true;
           else if (kx > 0) cityWorld.facingLeft = false;
-          let moved = false;
-          if (isPointWalkable(nx, ny)) { cityWorld.x = nx; cityWorld.y = ny; moved = true; }
-          else if (isPointWalkable(nx, cityWorld.y)) { cityWorld.x = nx; moved = true; }
-          else if (isPointWalkable(cityWorld.x, ny)) { cityWorld.y = ny; moved = true; }
+          const step = resolveCityWalkStep(cityWorld.x, cityWorld.y, kx, ky, spd,
+            (tx, ty) => isSegmentWalkable(cityWorld.x, cityWorld.y, tx, ty));
+          const moved = Boolean(step);
+          if (step) { cityWorld.x = step.x; cityWorld.y = step.y; }
           cityWorld.walking = moved;
           if (moved) cityWorld.currentNode = nearestCityNode(cityWorld.x, cityWorld.y);
         } else if (cityWorld.target) {

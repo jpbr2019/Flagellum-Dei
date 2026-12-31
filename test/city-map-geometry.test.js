@@ -21,6 +21,52 @@ test('virtual joystick applies a dead zone, proportional speed, and a unit magni
   assert.ok(Math.abs(diagonal.x - diagonal.y) < 1e-10);
 });
 
+test('manual diagonal movement slides around the Mercado corridor without entering its buildings', async () => {
+  const { resolveCityWalkStep } = await geometry;
+  const obstacles = [
+    [[30, 61], [39, 56.75], [46.5, 62], [46.5, 69.5], [38, 74], [30, 68.5]],
+    [[10, 72], [21, 66], [28.5, 73.5], [28.5, 81], [19, 88], [10, 84]],
+    [[0, 28], [29, 28], [33, 47], [31, 56], [21, 62], [0, 62]]
+  ];
+  const pointInPolygon = (x, y, polygon) => {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const [xi, yi] = polygon[i];
+      const [xj, yj] = polygon[j];
+      if (((yi > y) !== (yj > y)) && x < ((xj - xi) * (y - yi)) / (yj - yi + 1e-12) + xi) inside = !inside;
+    }
+    return inside;
+  };
+  const isWalkable = (x, y) => {
+    if (x < 13 || x > 87 || y < 34 || y > 92) return false;
+    const radiusChecks = [[x, y], [x + 0.75, y], [x - 0.75, y], [x, y + 0.75], [x, y - 0.75]];
+    return !radiusChecks.some(([px, py]) => obstacles.some((polygon) => pointInPolygon(px, py, polygon)));
+  };
+  const canReach = (x, y, nextX, nextY) => {
+    const samples = Math.max(2, Math.ceil(Math.hypot(nextX - x, nextY - y) / 0.6));
+    for (let i = 0; i <= samples; i += 1) {
+      const t = i / samples;
+      if (!isWalkable(x + (nextX - x) * t, y + (nextY - y) * t)) return false;
+    }
+    return true;
+  };
+
+  let x = 48.8;
+  let y = 56.5;
+  const frameDistance = (8 / 1.18) / 60;
+  for (let frame = 0; frame < 300; frame += 1) {
+    const step = resolveCityWalkStep(x, y, -1, 1, frameDistance,
+      (nextX, nextY) => canReach(x, y, nextX, nextY));
+    assert.ok(step, `movement stopped at frame ${frame}, position ${x.toFixed(2)},${y.toFixed(2)}`);
+    assert.equal(canReach(x, y, step.x, step.y), true);
+    x = step.x;
+    y = step.y;
+  }
+  assert.ok(x < 27 && y > 62, `diagonal should reach the marked southwest corridor, got ${x.toFixed(2)},${y.toFixed(2)}`);
+  assert.equal(isWalkable(x, y), true);
+  assert.equal(resolveCityWalkStep(x, y, -1, 1, frameDistance, () => false), null);
+});
+
 test('visual and logical map coordinates round-trip across the walkable city', async () => {
   const { cityMapLogicalPoint, cityMapVisualPoint } = await geometry;
   const points = [
