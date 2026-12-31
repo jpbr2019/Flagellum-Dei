@@ -1383,7 +1383,7 @@
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, cityMapLogicalPoint, cityMapVisualPoint, clampJoystickVector, isCityMapPointBlocked, isHouseBackOccluded, isReliquaryBackOccluded } from './city-map-geometry.mjs';
+    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, cityMapLogicalPoint, cityMapVisualPoint, clampJoystickVector, isCityMapFootprintBlocked, isHouseBackOccluded, isReliquaryBackOccluded } from './city-map-geometry.mjs';
 
     const splashDone = new Promise((resolve) => {
       const splash = document.getElementById('splash-screen');
@@ -2606,6 +2606,8 @@
       reliquary_back_north: { x: 82, y: 37.8 },
       reliquary_back_exit: { x: 85.8, y: 34.8 },
       reliquary_front: { x: 74, y: 66 },
+      reliquary_front_bend_w: { x: 65, y: 56.25 },
+      reliquary_front_bend_e: { x: 73, y: 63.75 },
       east_lane:       { x: 78, y: 74 },
       east_road:       { x: 82, y: 75 }
     };
@@ -2637,7 +2639,9 @@
       ['reliquary_back_west', 'reliquary_back_mid'],
       ['reliquary_back_mid', 'reliquary_back_north'],
       ['reliquary_back_north', 'reliquary_back_exit'],
-      ['plaza_mid_e', 'reliquary_front'],
+      ['plaza_mid_e', 'reliquary_front_bend_w'],
+      ['reliquary_front_bend_w', 'reliquary_front_bend_e'],
+      ['reliquary_front_bend_e', 'reliquary_front'],
       ['reliquary_front', 'east_lane'],
       ['east_lane', 'east_road']
     ];
@@ -2840,14 +2844,8 @@
       return best;
     }
 
-    function isPointBlocked(x, y) {
-      return isCityMapPointBlocked(x, y, CITY_MAP_BOUNDS);
-    }
-
     function isPointWalkable(x, y, r = CITY_WALK_RADIUS) {
-      if (isPointBlocked(x, y)) return false;
-      if (r <= 0) return true;
-      return !isPointBlocked(x + r, y) && !isPointBlocked(x - r, y) && !isPointBlocked(x, y + r) && !isPointBlocked(x, y - r);
+      return !isCityMapFootprintBlocked(x, y, r, CITY_MAP_BOUNDS);
     }
 
     function isSegmentWalkable(ax, ay, bx, by) {
