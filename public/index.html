@@ -3029,13 +3029,19 @@
           if (wantBack) cityWorld.facingLeft = false;
           else if (Math.abs(dx) > 0.15) cityWorld.facingLeft = dx < 0;
           if (dist <= spd) {
-            cityWorld.x = cityWorld.target.x;
-            cityWorld.y = cityWorld.target.y;
-            cityWorld.currentNode = cityWorld.target.id || nearestCityNode(cityWorld.x, cityWorld.y);
-            cityWorld.path.shift();
-            cityWorld.target = cityWorld.path[0] || null;
-            cityWorld.walking = Boolean(cityWorld.target);
-            if (!cityWorld.target) cityWorld.idleTimer = 2.6 + Math.random() * 2.2;
+            if (isPointWalkable(cityWorld.target.x, cityWorld.target.y)
+              && isSegmentWalkable(cityWorld.x, cityWorld.y, cityWorld.target.x, cityWorld.target.y)) {
+              cityWorld.x = cityWorld.target.x;
+              cityWorld.y = cityWorld.target.y;
+              cityWorld.currentNode = cityWorld.target.id || nearestCityNode(cityWorld.x, cityWorld.y);
+              cityWorld.path.shift();
+              cityWorld.target = cityWorld.path[0] || null;
+              cityWorld.walking = Boolean(cityWorld.target);
+              if (!cityWorld.target) cityWorld.idleTimer = 2.6 + Math.random() * 2.2;
+            } else {
+              cityWorld.path = []; cityWorld.target = null; cityWorld.walking = false;
+              cityWorld.idleTimer = 1.6;
+            }
           } else {
             const tx = cityWorld.x + (dx / dist) * spd;
             const ty = cityWorld.y + (dy / dist) * spd;

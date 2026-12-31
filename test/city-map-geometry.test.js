@@ -92,12 +92,34 @@ test('the eight closed user-marked polygons block their interiors and boundaries
   }
 });
 
+test('separate roof and obelisk surfaces block their upper footprint without changing marked polygons', async () => {
+  const { CITY_COLLISION_POLYGONS, CITY_SURFACE_COLLISION_POLYGONS, isCityMapPointBlocked } = await geometry;
+  assert.deepEqual(CITY_COLLISION_POLYGONS.map(({ id }) => id), [
+    'cathedral', 'forge', 'cathedral-stair-wedge', 'reliquary', 'market', 'house', 'west-tent', 'south-tent'
+  ]);
+  assert.deepEqual(CITY_SURFACE_COLLISION_POLYGONS.map(({ id }) => id), [
+    'forge-roof-surface', 'forge-chimney-surface', 'obelisk-surface', 'reliquary-roof-surface', 'house-roof-surface'
+  ]);
+
+  for (const [label, x, y] of [
+    ['Forja', 20, 40],
+    ['chaminé da Forja', 13, 35],
+    ['obelisco', 77.8, 49],
+    ['telhado do Relicário', 89, 44],
+    ['telhado da casa', 68, 64.5]
+  ]) {
+    assert.equal(isCityMapPointBlocked(x, y, FULL_MAP_BOUNDS), true, `${label} surface should block walking`);
+  }
+  assert.equal(isCityMapPointBlocked(79.5, 46.5, FULL_MAP_BOUNDS), true,
+    'the obelisk roof outside the narrow backstreet must remain blocked');
+});
+
 test('polygon collisions preserve exterior map bounds and open plaza space', async () => {
   const { isCityMapPointBlocked } = await geometry;
   assert.equal(isCityMapPointBlocked(50, 60, CITY_MAP_BOUNDS), false, 'open plaza should remain walkable');
   assert.equal(isCityMapPointBlocked(36, 55.5, CITY_MAP_BOUNDS), false, 'the Forge-side route node should remain open');
   assert.equal(isCityMapPointBlocked(50.5, 67.5, CITY_MAP_BOUNDS), false, 'the Market-side lane should remain open');
-  assert.equal(isCityMapPointBlocked(13, 34, CITY_MAP_BOUNDS), false, 'minimum map corner should stay walkable');
+  assert.equal(isCityMapPointBlocked(13, 70, CITY_MAP_BOUNDS), false, 'minimum x bound should remain walkable on open ground');
   assert.equal(isCityMapPointBlocked(87, 92, CITY_MAP_BOUNDS), false, 'maximum map corner should stay walkable');
   assert.equal(isCityMapPointBlocked(12.99, 60, CITY_MAP_BOUNDS), true, 'movement should stay inside the left bound');
   assert.equal(isCityMapPointBlocked(87.01, 60, CITY_MAP_BOUNDS), true, 'movement should stay inside the right bound');
@@ -198,9 +220,9 @@ test('foreground occlusion follows the narrow Reliquary footprint, not its appro
   assert.equal(isReliquaryBackOccluded(78, 40.5), true);
   assert.equal(isReliquaryBackOccluded(80, 39.15), true);
   assert.equal(isReliquaryBackOccluded(82, 37.8), true);
+  assert.equal(isReliquaryBackOccluded(85.8, 34.8), true, 'the roof-edge exit must stay behind the foreground mask');
   assert.equal(isReliquaryBackOccluded(74.5, 46.5), false, 'west approach should remain visible');
   assert.equal(isReliquaryBackOccluded(75.5, 45.2), false, 'side approach should remain visible');
   assert.equal(isReliquaryBackOccluded(78, 43.5), false, 'adjacent frontage should remain visible');
   assert.equal(isReliquaryBackOccluded(70.5, 50.5), false);
-  assert.equal(isReliquaryBackOccluded(85.8, 34.8), false);
 });
