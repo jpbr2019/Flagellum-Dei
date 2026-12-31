@@ -1,15 +1,6 @@
 export const CITY_ENV_SCALE = 1.18;
 export const CITY_ENV_ORIGIN = Object.freeze({ x: 48.8, y: 56.5 });
 
-export const RELIQUARY_BACK_PASSAGE_HALF_WIDTH = 2.05;
-export const RELIQUARY_BACK_PASSAGE = Object.freeze([
-  Object.freeze({ x: 66, y: 55 }),
-  Object.freeze({ x: 70.5, y: 50.5 }),
-  Object.freeze({ x: 74.5, y: 46.5 }),
-  Object.freeze({ x: 78, y: 40.5 }),
-  Object.freeze({ x: 82, y: 37.8 }),
-  Object.freeze({ x: 85.8, y: 34.8 })
-]);
 const RELIQUARY_OCCLUSION_PASSAGE = Object.freeze([
   Object.freeze({ x: 76.4, y: 44.2 }),
   Object.freeze({ x: 78, y: 40.5 }),
@@ -37,12 +28,21 @@ function isWithinPolyline(x, y, points, halfWidth) {
   return false;
 }
 
-export function isReliquaryBackPassagePoint(x, y) {
-  return isWithinPolyline(x, y, RELIQUARY_BACK_PASSAGE, RELIQUARY_BACK_PASSAGE_HALF_WIDTH);
-}
-
 export function isReliquaryBackOccluded(x, y) {
   return isWithinPolyline(x, y, RELIQUARY_OCCLUSION_PASSAGE, RELIQUARY_OCCLUSION_HALF_WIDTH);
+}
+
+export function isCityMapPointWithinBounds(x, y, bounds) {
+  const px = Number(x);
+  const py = Number(y);
+  const minX = Number(bounds?.minX);
+  const maxX = Number(bounds?.maxX);
+  const minY = Number(bounds?.minY);
+  const maxY = Number(bounds?.maxY);
+  return Number.isFinite(px) && Number.isFinite(py)
+    && Number.isFinite(minX) && Number.isFinite(maxX)
+    && Number.isFinite(minY) && Number.isFinite(maxY)
+    && px >= minX && px <= maxX && py >= minY && py <= maxY;
 }
 
 export function cityMapVisualPoint(x, y) {

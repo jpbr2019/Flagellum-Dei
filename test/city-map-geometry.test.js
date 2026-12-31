@@ -38,17 +38,31 @@ test('visual and logical map coordinates round-trip across the walkable city', a
   }
 });
 
-test('Reliquary passage is narrow, connected, and keeps its radius margin', async () => {
-  const { RELIQUARY_BACK_PASSAGE, RELIQUARY_BACK_PASSAGE_HALF_WIDTH, isReliquaryBackPassagePoint } = await geometry;
-  assert.equal(RELIQUARY_BACK_PASSAGE.length, 6);
-  assert.ok(RELIQUARY_BACK_PASSAGE_HALF_WIDTH > 0.75);
-  for (const point of RELIQUARY_BACK_PASSAGE) {
-    assert.equal(isReliquaryBackPassagePoint(point.x, point.y), true, `route point blocked at ${point.x},${point.y}`);
-    assert.equal(isReliquaryBackPassagePoint(point.x + 0.75, point.y), true, `radius margin blocked at ${point.x},${point.y}`);
+test('city bounds remain active while former building footprints stay walkable', async () => {
+  const { isCityMapPointWithinBounds } = await geometry;
+  const bounds = { minX: 13, maxX: 87, minY: 34, maxY: 92 };
+  const formerObstaclePoints = [
+    [55, 36], // Cathedral
+    [25, 40], // Forge
+    [80, 45], // Reliquary
+    [39, 63], // Mercado
+    [18, 77], // west market stall
+    [34, 87], // south market stall
+    [60, 72], // Inn
+    [52, 64]  // plaza lamp
+  ];
+
+  for (const [x, y] of formerObstaclePoints) {
+    assert.equal(isCityMapPointWithinBounds(x, y, bounds), true, `former obstacle at ${x},${y} should be walkable during markup`);
   }
-  assert.equal(isReliquaryBackPassagePoint(80.2, 44), false, 'passage should not expand above the Reliquary corridor');
-  assert.equal(isReliquaryBackPassagePoint(90, 60), false, 'passage should not open the lower Reliquary frontage');
-  assert.equal(isReliquaryBackPassagePoint(80, 30), false, 'passage should not open the upper city boundary');
+
+  assert.equal(isCityMapPointWithinBounds(13, 34, bounds), true, 'minimum map corner should stay in bounds');
+  assert.equal(isCityMapPointWithinBounds(87, 92, bounds), true, 'maximum map corner should stay in bounds');
+  assert.equal(isCityMapPointWithinBounds(12.99, 60, bounds), false, 'movement should stay inside left bound');
+  assert.equal(isCityMapPointWithinBounds(87.01, 60, bounds), false, 'movement should stay inside right bound');
+  assert.equal(isCityMapPointWithinBounds(50, 33.99, bounds), false, 'movement should stay inside top bound');
+  assert.equal(isCityMapPointWithinBounds(50, 92.01, bounds), false, 'movement should stay inside bottom bound');
+  assert.equal(isCityMapPointWithinBounds(Number.NaN, 60, bounds), false, 'invalid coordinates should be rejected');
 });
 
 test('foreground occlusion follows the narrow Reliquary footprint, not its approach or sides', async () => {

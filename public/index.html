@@ -1369,7 +1369,7 @@
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, cityMapLogicalPoint, cityMapVisualPoint, clampJoystickVector, isReliquaryBackPassagePoint, isReliquaryBackOccluded } from './city-map-geometry.mjs';
+    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, cityMapLogicalPoint, cityMapVisualPoint, clampJoystickVector, isCityMapPointWithinBounds, isReliquaryBackOccluded } from './city-map-geometry.mjs';
 
     const splashDone = new Promise((resolve) => {
       const splash = document.getElementById('splash-screen');
@@ -2564,21 +2564,6 @@
     const CITY_STAGE_H = 960;
     const CITY_MAP_BOUNDS = { minX: 13, maxX: 87, minY: 34, maxY: 92 };
     const CITY_WALK_RADIUS = 0.75;
-    const CITY_OBSTACLES = {
-      altar_cathedral:    [[35,0],[76,0],[76,34],[70,39],[61,44],[55,44],[49,49],[42,49],[35,41],[35,34]],
-      blacksmith_forge:   [[0,28],[29,28],[33,47],[31,56],[21,62],[0,62]],
-      reliquary_shrine:   [[70,29],[100,29],[100,62],[85,63],[76,63],[70,57]],
-      market_stall_top:   [[30,61],[39,56.75],[46.5,62],[46.5,69.5],[38,74],[30,68.5]],
-      market_stall_left:  [[10,72],[21,66],[28.5,73.5],[28.5,81],[19,88],[10,84]],
-      market_stall_south: [[25,84],[36,78],[45,84],[45,93],[34,96],[25,92]],
-      inn_tavern:         [[49.5,70],[56,56],[66,59],[75,70],[75,78],[64,89],[55,87],[49.5,78]],
-      plaza_lamp:         [[50.8,62.5],[53.5,62.5],[53.5,66.5],[50.8,66.5]],
-      ruins_top_left:     [[0,0],[35,0],[35,34],[25,36],[0,32]],
-      wall_left:          [[0,62],[12,62],[12,96],[0,96]],
-      ruins_top_right:    [[75,0],[100,0],[100,32],[75,32]],
-      wall_right:         [[88,60],[100,60],[100,100],[69,100],[69,89],[84,78]],
-      wall_bottom:        [[0,92.5],[100,92.5],[100,100],[0,100]]
-    };
     const CITY_WALK_NODES = {
       plaza_c:         { x: 50, y: 53 },
       plaza_n:         { x: 43, y: 52 },
@@ -2832,33 +2817,8 @@
       return best;
     }
 
-    function distToSegment(px, py, ax, ay, bx, by) {
-      const dx = bx - ax, dy = by - ay;
-      const lenSq = dx * dx + dy * dy;
-      const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
-      return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-    }
-
-    function pointInPolygon(x, y, poly) {
-      let inside = false;
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        const xi = poly[i][0], yi = poly[i][1];
-        const xj = poly[j][0], yj = poly[j][1];
-        if (((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi + 1e-12) + xi)) {
-          inside = !inside;
-        }
-      }
-      return inside;
-    }
-
     function isPointBlocked(x, y) {
-      const reliquaryBackPassage = isReliquaryBackPassagePoint(x, y);
-      if (x < CITY_MAP_BOUNDS.minX || x > CITY_MAP_BOUNDS.maxX || y < CITY_MAP_BOUNDS.minY || y > CITY_MAP_BOUNDS.maxY) return true;
-      for (const [obstacleId, poly] of Object.entries(CITY_OBSTACLES)) {
-        if (reliquaryBackPassage && obstacleId === 'reliquary_shrine') continue;
-        if (pointInPolygon(x, y, poly)) return true;
-      }
-      return false;
+      return !isCityMapPointWithinBounds(x, y, CITY_MAP_BOUNDS);
     }
 
     function isPointWalkable(x, y, r = CITY_WALK_RADIUS) {
