@@ -1,19 +1,6 @@
 export const CITY_ENV_SCALE = 1.18;
 export const CITY_ENV_ORIGIN = Object.freeze({ x: 48.8, y: 56.5 });
 
-const RELIQUARY_OCCLUSION_PASSAGE = Object.freeze([
-  Object.freeze({ x: 76.4, y: 44.2 }),
-  Object.freeze({ x: 78, y: 40.5 }),
-  Object.freeze({ x: 82, y: 37.8 }),
-  Object.freeze({ x: 85.8, y: 34.8 })
-]);
-const RELIQUARY_OCCLUSION_HALF_WIDTH = 1.05;
-const HOUSE_BACK_OCCLUSION_PASSAGE = Object.freeze([
-  Object.freeze({ x: 52.5, y: 62.5 }),
-  Object.freeze({ x: 58, y: 64.5 }),
-  Object.freeze({ x: 63, y: 61.5 })
-]);
-const HOUSE_BACK_OCCLUSION_HALF_WIDTH = 1.25;
 const RELIQUARY_BACK_WALK_PASSAGE = Object.freeze([
   Object.freeze({ x: 70.5, y: 50.5 }),
   Object.freeze({ x: 74.5, y: 46.5 }),
@@ -31,11 +18,6 @@ const HOUSE_BACK_WALK_PASSAGE = Object.freeze([
   Object.freeze({ x: 66, y: 55 })
 ]);
 const HOUSE_BACK_WALK_HALF_WIDTH = 1.8;
-const RELIQUARY_FRONT_APPROACH_PASSAGE = Object.freeze([
-  Object.freeze({ x: 66, y: 55 }),
-  Object.freeze({ x: 74, y: 66 })
-]);
-const RELIQUARY_FRONT_APPROACH_HALF_WIDTH = 1.45;
 
 const collisionPolygon = (id, coordinates) => Object.freeze({
   id,
@@ -110,6 +92,9 @@ export const CITY_SURFACE_COLLISION_POLYGONS = Object.freeze([
     [58.7, 66.3], [55.3, 68.8]
   ])
 ]);
+const CITY_SURFACE_POLYGONS_BY_ID = Object.freeze(Object.fromEntries(
+  CITY_SURFACE_COLLISION_POLYGONS.map((surface) => [surface.id, surface])
+));
 
 function pointToSegmentDistance(x, y, a, b) {
   const dx = b.x - a.x;
@@ -132,11 +117,18 @@ function isWithinPolyline(x, y, points, halfWidth) {
 }
 
 export function isReliquaryBackOccluded(x, y) {
-  return isWithinPolyline(x, y, RELIQUARY_OCCLUSION_PASSAGE, RELIQUARY_OCCLUSION_HALF_WIDTH);
+  const px = Number(x);
+  const py = Number(y);
+  return isWithinPolyline(px, py, RELIQUARY_BACK_WALK_PASSAGE, RELIQUARY_BACK_WALK_HALF_WIDTH)
+    && (isInsideCitySurface(px, py, 'obelisk-surface')
+      || isInsideCitySurface(px, py, 'reliquary-roof-surface'));
 }
 
 export function isHouseBackOccluded(x, y) {
-  return isWithinPolyline(x, y, HOUSE_BACK_OCCLUSION_PASSAGE, HOUSE_BACK_OCCLUSION_HALF_WIDTH);
+  const px = Number(x);
+  const py = Number(y);
+  return isWithinPolyline(px, py, HOUSE_BACK_WALK_PASSAGE, HOUSE_BACK_WALK_HALF_WIDTH)
+    && isInsideCitySurface(px, py, 'house-roof-surface');
 }
 
 export function isCityMapPointWithinBounds(x, y, bounds) {
@@ -166,6 +158,12 @@ function isPointInPolygon(x, y, points) {
   return inside;
 }
 
+function isInsideCitySurface(x, y, surfaceId) {
+  if (!Number.isFinite(Number(x)) || !Number.isFinite(Number(y))) return false;
+  const surface = CITY_SURFACE_POLYGONS_BY_ID[surfaceId];
+  return Boolean(surface && isPointInPolygon(Number(x), Number(y), surface.points));
+}
+
 export function isCityMapPointBlocked(x, y, bounds, polygons = CITY_COLLISION_POLYGONS) {
   const px = Number(x);
   const py = Number(y);
@@ -173,9 +171,12 @@ export function isCityMapPointBlocked(x, y, bounds, polygons = CITY_COLLISION_PO
   if (polygons.some(({ points }) => isPointInPolygon(px, py, points))) return true;
   const onRoofOrObelisk = CITY_SURFACE_COLLISION_POLYGONS.some(({ points }) => isPointInPolygon(px, py, points));
   if (!onRoofOrObelisk) return false;
-  return !isWithinPolyline(px, py, HOUSE_BACK_WALK_PASSAGE, HOUSE_BACK_WALK_HALF_WIDTH)
-    && !isWithinPolyline(px, py, RELIQUARY_BACK_WALK_PASSAGE, RELIQUARY_BACK_WALK_HALF_WIDTH)
-    && !isWithinPolyline(px, py, RELIQUARY_FRONT_APPROACH_PASSAGE, RELIQUARY_FRONT_APPROACH_HALF_WIDTH);
+  const walkBehindHouse = isInsideCitySurface(px, py, 'house-roof-surface')
+    && isWithinPolyline(px, py, HOUSE_BACK_WALK_PASSAGE, HOUSE_BACK_WALK_HALF_WIDTH);
+  const walkBehindReliquary = (isInsideCitySurface(px, py, 'obelisk-surface')
+    || isInsideCitySurface(px, py, 'reliquary-roof-surface'))
+    && isWithinPolyline(px, py, RELIQUARY_BACK_WALK_PASSAGE, RELIQUARY_BACK_WALK_HALF_WIDTH);
+  return !walkBehindHouse && !walkBehindReliquary;
 }
 
 export function cityMapVisualPoint(x, y) {

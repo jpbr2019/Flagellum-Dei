@@ -30,6 +30,18 @@ function assertWalkableSegment(isCityMapPointBlocked, start, end, label) {
   }
 }
 
+function isPointInsidePolygon(x, y, polygon) {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+    const a = polygon[i];
+    const b = polygon[j];
+    const intersects = ((a.y > y) !== (b.y > y))
+      && (x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x);
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
 test('city map zoom keeps its fixed origin anchored', async () => {
   const { CITY_ENV_ORIGIN, cityMapVisualPoint } = await geometry;
   assert.deepEqual(cityMapVisualPoint(CITY_ENV_ORIGIN.x, CITY_ENV_ORIGIN.y), CITY_ENV_ORIGIN);
@@ -114,6 +126,47 @@ test('separate roof and obelisk surfaces block their upper footprint without cha
     'the obelisk roof outside the narrow backstreet must remain blocked');
 });
 
+test('every walkable roof or obelisk sample is covered by its matching foreground mask', async () => {
+  const {
+    CITY_SURFACE_COLLISION_POLYGONS,
+    isCityMapPointBlocked,
+    isHouseBackOccluded,
+    isReliquaryBackOccluded
+  } = await geometry;
+  const occlusionBySurface = {
+    'house-roof-surface': isHouseBackOccluded,
+    'obelisk-surface': isReliquaryBackOccluded,
+    'reliquary-roof-surface': isReliquaryBackOccluded
+  };
+  const sampledWalkable = Object.fromEntries(
+    CITY_SURFACE_COLLISION_POLYGONS.map(({ id }) => [id, 0])
+  );
+
+  for (const surface of CITY_SURFACE_COLLISION_POLYGONS) {
+    for (let y = 34; y <= 92; y += 0.25) {
+      for (let x = 13; x <= 87; x += 0.25) {
+        if (!isPointInsidePolygon(x, y, surface.points)) continue;
+        if (isCityMapPointBlocked(x, y, CITY_MAP_BOUNDS)) continue;
+        sampledWalkable[surface.id] += 1;
+        const occludes = occlusionBySurface[surface.id];
+        assert.equal(typeof occludes, 'function',
+          `${surface.id} must not gain a walking exception without a matching mask`);
+        assert.equal(occludes(x, y), true,
+          `walkable sample on ${surface.id} at (${x.toFixed(2)}, ${y.toFixed(2)}) must be occluded`);
+      }
+    }
+  }
+
+  assert.ok(sampledWalkable['house-roof-surface'] > 0,
+    'the rear house street should remain open through the roof overlap');
+  assert.ok(sampledWalkable['obelisk-surface'] > 0,
+    'the rear Reliquary street should remain open through the Obelisk overlap');
+  assert.ok(sampledWalkable['reliquary-roof-surface'] > 0,
+    'the rear Reliquary street should remain open through the roof overlap');
+  assert.equal(sampledWalkable['forge-roof-surface'], 0, 'the Forge roof must stay blocked');
+  assert.equal(sampledWalkable['forge-chimney-surface'], 0, 'the Forge chimney must stay blocked');
+});
+
 test('polygon collisions preserve exterior map bounds and open plaza space', async () => {
   const { isCityMapPointBlocked } = await geometry;
   assert.equal(isCityMapPointBlocked(50, 60, CITY_MAP_BOUNDS), false, 'open plaza should remain walkable');
@@ -158,6 +211,8 @@ test('city graph nodes and segments keep access around buildings and behind the 
     reliquary_back_north: { x: 82, y: 37.8 },
     reliquary_back_exit: { x: 85.8, y: 34.8 },
     reliquary_front: { x: 74, y: 66 },
+    reliquary_front_bend_w: { x: 65, y: 56.25 },
+    reliquary_front_bend_e: { x: 73, y: 64.25 },
     east_lane: { x: 78, y: 74 },
     east_road: { x: 82, y: 75 }
   };
@@ -176,7 +231,10 @@ test('city graph nodes and segments keep access around buildings and behind the 
     ['reliquary_back_west', 'reliquary_back_mid'],
     ['reliquary_back_mid', 'reliquary_back_north'],
     ['reliquary_back_north', 'reliquary_back_exit'],
-    ['plaza_mid_e', 'reliquary_front'], ['reliquary_front', 'east_lane'], ['east_lane', 'east_road']
+    ['plaza_mid_e', 'reliquary_front_bend_w'],
+    ['reliquary_front_bend_w', 'reliquary_front_bend_e'],
+    ['reliquary_front_bend_e', 'reliquary_front'],
+    ['reliquary_front', 'east_lane'], ['east_lane', 'east_road']
   ];
 
   for (const [id, node] of Object.entries(nodes)) {
@@ -186,6 +244,8 @@ test('city graph nodes and segments keep access around buildings and behind the 
   for (const [fromId, toId] of edges) {
     assertWalkableSegment(isCityMapPointBlocked, nodes[fromId], nodes[toId], `${fromId} → ${toId}`);
   }
+  assert.equal(isWalkerFootprintBlocked(isCityMapPointBlocked, 72.57, 64.04), true,
+    'the shortcut toward the Reliquary front must not cross the house roof');
 });
 
 test('the house backstreet stays physically open while its roof occludes only the back passage', async () => {
@@ -214,15 +274,15 @@ test('the house backstreet stays physically open while its roof occludes only th
   assert.equal(isCityMapPointBlocked(65, 80, CITY_MAP_BOUNDS), true, 'the house wall collision must remain intact');
 });
 
-test('foreground occlusion follows the narrow Reliquary footprint, not its approach or sides', async () => {
+test('foreground occlusion follows the rear route only where it overlaps the Obelisk or Reliquary', async () => {
   const { isReliquaryBackOccluded } = await geometry;
   assert.equal(isReliquaryBackOccluded(76.5, 44.1), true);
   assert.equal(isReliquaryBackOccluded(78, 40.5), true);
-  assert.equal(isReliquaryBackOccluded(80, 39.15), true);
-  assert.equal(isReliquaryBackOccluded(82, 37.8), true);
-  assert.equal(isReliquaryBackOccluded(85.8, 34.8), true, 'the roof-edge exit must stay behind the foreground mask');
+  assert.equal(isReliquaryBackOccluded(80, 39.15), false, 'the mask must stop at the Obelisk edge');
+  assert.equal(isReliquaryBackOccluded(82, 37.8), false, 'the route outside the surface must remain visible');
+  assert.equal(isReliquaryBackOccluded(85.8, 34.8), false, 'the route exit must remain visible outside the roof');
   assert.equal(isReliquaryBackOccluded(74.5, 46.5), false, 'west approach should remain visible');
-  assert.equal(isReliquaryBackOccluded(75.5, 45.2), false, 'side approach should remain visible');
-  assert.equal(isReliquaryBackOccluded(78, 43.5), false, 'adjacent frontage should remain visible');
+  assert.equal(isReliquaryBackOccluded(75.5, 45.2), true, 'the walkable Obelisk overlap must stay behind the foreground mask');
+  assert.equal(isReliquaryBackOccluded(78, 43.5), true, 'the walkable Obelisk overlap must stay behind the foreground mask');
   assert.equal(isReliquaryBackOccluded(70.5, 50.5), false);
 });

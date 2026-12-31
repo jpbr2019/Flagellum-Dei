@@ -2606,6 +2606,8 @@
       reliquary_back_north: { x: 82, y: 37.8 },
       reliquary_back_exit: { x: 85.8, y: 34.8 },
       reliquary_front: { x: 74, y: 66 },
+      reliquary_front_bend_w: { x: 65, y: 56.25 },
+      reliquary_front_bend_e: { x: 73, y: 64.25 },
       east_lane:       { x: 78, y: 74 },
       east_road:       { x: 82, y: 75 }
     };
@@ -2637,7 +2639,9 @@
       ['reliquary_back_west', 'reliquary_back_mid'],
       ['reliquary_back_mid', 'reliquary_back_north'],
       ['reliquary_back_north', 'reliquary_back_exit'],
-      ['plaza_mid_e', 'reliquary_front'],
+      ['plaza_mid_e', 'reliquary_front_bend_w'],
+      ['reliquary_front_bend_w', 'reliquary_front_bend_e'],
+      ['reliquary_front_bend_e', 'reliquary_front'],
       ['reliquary_front', 'east_lane'],
       ['east_lane', 'east_road']
     ];
