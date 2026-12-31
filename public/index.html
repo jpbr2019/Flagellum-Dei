@@ -728,10 +728,10 @@
     .city-hint-pill .hint-mobile { display: none; }
     .city-joystick {
       position: fixed;
-      left: 14px;
-      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+      left: var(--city-joy-origin-x, 50vw);
+      top: var(--city-joy-origin-y, 50vh);
       z-index: 34;
-      display: none;
+      display: block;
       width: 118px;
       height: 118px;
       border: 1px solid rgba(240, 180, 41, 0.44);
@@ -743,7 +743,13 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 140ms ease, visibility 0s linear 140ms;
     }
+    .city-joystick.is-visible { visibility: visible; opacity: 1; transition-delay: 0s; }
     .city-joystick::before,
     .city-joystick::after {
       content: '';
@@ -882,7 +888,6 @@
       .city-hint-pill { bottom: 64px; right: 8px; font-size: 0.6rem; padding: 3px 7px; }
       .city-hint-pill .hint-desktop { display: none; }
       .city-hint-pill .hint-mobile { display: inline; }
-      body.city-fullscreen .city-joystick { display: block; }
       .chud-portrait { width: 34px; height: 34px; border-radius: 6px; }
       .chud-name { font-size: 0.76rem; }
       .chud-lv { font-size: 0.6rem; padding: 0 5px; }
@@ -1040,7 +1045,7 @@
               </div>
             </div>
 
-            <div class="city-joystick" id="city-joystick" role="group" aria-label="Analógico virtual: arraste para mover o personagem">
+            <div class="city-joystick" id="city-joystick" role="group" aria-label="Analógico flutuante: toque e arraste para mover o personagem">
               <span class="city-joystick-knob" id="city-joystick-knob" aria-hidden="true"></span>
               <span class="city-joystick-label" aria-hidden="true">MOVER</span>
             </div>
@@ -1078,7 +1083,7 @@
               <button type="button" class="city-micro-btn" id="city-btn-bag">Bolsa (<span id="city-bag-count">0</span>)</button>
               <button type="button" class="city-micro-btn" id="city-btn-logout">Sair</button>
             </div>
-            <div class="city-hint-pill" aria-hidden="true"><span class="hint-desktop">Toque no chão · WASD / Setas · Arraste</span><span class="hint-mobile">Analógico · toque no chão</span></div>
+            <div class="city-hint-pill" aria-hidden="true"><span class="hint-desktop">Toque no chão · WASD / Setas · Arraste</span><span class="hint-mobile">Toque e arraste para mover</span></div>
           </div>
         </div>
 
@@ -2628,7 +2633,7 @@
       target: null,
       idleTimer: 7.5,
       keys: new Set(),
-      joystick: { active: false, pointerId: null, x: 0, y: 0 },
+      joystick: { active: false, pointerId: null, x: 0, y: 0, hideTimer: null },
       lastTs: 0,
       rafId: null,
       camX: 0, camY: 0,
@@ -2669,15 +2674,66 @@
       knob.style.setProperty('--city-joy-y', `${dy * offsetScale * travel}px`);
     }
 
-    function resetCityJoystick() {
+    function getCityJoystickSafeBounds(joystick) {
+      const diameter = parseFloat(getComputedStyle(joystick).width) || 118;
+      const radius = diameter / 2;
+      const hud = $('city-hero-hud')?.getBoundingClientRect();
+      const actions = document.querySelector('.city-top-actions')?.getBoundingClientRect();
+      const dock = $('quick-nav-dock')?.getBoundingClientRect();
+      const hint = document.querySelector('.city-hint-pill')?.getBoundingClientRect();
+      const topOverlay = Math.max(hud?.bottom || 0, actions?.bottom || 0, radius);
+      let bottom = window.innerHeight - radius - 10;
+      if (dock && getComputedStyle($('quick-nav-dock')).display !== 'none') bottom = Math.min(bottom, dock.top - radius - 10);
+      if (hint && getComputedStyle(document.querySelector('.city-hint-pill')).display !== 'none') bottom = Math.min(bottom, hint.top - radius - 8);
+      return {
+        left: radius + 10,
+        right: window.innerWidth - radius - 10,
+        top: topOverlay + radius + 10,
+        bottom
+      };
+    }
+
+    function startFloatingCityJoystick(e) {
+      const joystick = $('city-joystick');
+      if (!joystick || e.pointerType !== 'touch') return false;
+      const safe = getCityJoystickSafeBounds(joystick);
+      if (e.clientX < safe.left || e.clientX > safe.right || e.clientY < safe.top || e.clientY > safe.bottom) return false;
+      e.preventDefault();
+      e.stopPropagation();
+      if (cityWorld.joystick.hideTimer) window.clearTimeout(cityWorld.joystick.hideTimer);
+      cityWorld.joystick.hideTimer = null;
+      cityWorld.path = [];
+      cityWorld.target = null;
+      cityWorld.idleTimer = 3.2;
+      cityWorld.joystick.active = true;
+      cityWorld.joystick.pointerId = e.pointerId;
+      joystick.style.setProperty('--city-joy-origin-x', `${e.clientX}px`);
+      joystick.style.setProperty('--city-joy-origin-y', `${e.clientY}px`);
+      joystick.classList.add('is-visible', 'is-active');
+      try { joystick.setPointerCapture(e.pointerId); } catch {}
+      updateCityJoystickFromPointer(e.clientX, e.clientY);
+      return true;
+    }
+
+    function resetCityJoystick(immediate = false) {
       cityWorld.joystick.active = false;
       cityWorld.joystick.pointerId = null;
       cityWorld.joystick.x = 0;
       cityWorld.joystick.y = 0;
-      $('city-joystick')?.classList.remove('is-active');
+      if (cityWorld.joystick.hideTimer) window.clearTimeout(cityWorld.joystick.hideTimer);
+      cityWorld.joystick.hideTimer = null;
+      const joystick = $('city-joystick');
+      joystick?.classList.remove('is-active');
       const knob = $('city-joystick-knob');
       knob?.style.setProperty('--city-joy-x', '0px');
       knob?.style.setProperty('--city-joy-y', '0px');
+      if (immediate) joystick?.classList.remove('is-visible');
+      else if (joystick) {
+        cityWorld.joystick.hideTimer = window.setTimeout(() => {
+          if (!cityWorld.joystick.active) joystick.classList.remove('is-visible');
+          cityWorld.joystick.hideTimer = null;
+        }, 160);
+      }
     }
 
     function syncCityFullscreenState() {
@@ -2688,7 +2744,7 @@
         requestAnimationFrame(() => updateCityCamera(true));
       } else {
         cityWorld.keys.clear();
-        resetCityJoystick();
+        resetCityJoystick(true);
       }
     }
 
@@ -3273,19 +3329,6 @@
       initCityAmbientFx();
       const joystick = $('city-joystick');
       if (joystick) {
-        joystick.addEventListener('pointerdown', (e) => {
-          if (!document.body.classList.contains('city-fullscreen')) return;
-          e.preventDefault();
-          e.stopPropagation();
-          cityWorld.path = [];
-          cityWorld.target = null;
-          cityWorld.idleTimer = 3.2;
-          cityWorld.joystick.active = true;
-          cityWorld.joystick.pointerId = e.pointerId;
-          joystick.classList.add('is-active');
-          try { joystick.setPointerCapture(e.pointerId); } catch {}
-          updateCityJoystickFromPointer(e.clientX, e.clientY);
-        });
         joystick.addEventListener('pointermove', (e) => {
           if (!cityWorld.joystick.active || cityWorld.joystick.pointerId !== e.pointerId) return;
           e.preventDefault();
@@ -3301,11 +3344,12 @@
         joystick.addEventListener('pointercancel', endJoystick);
         joystick.addEventListener('lostpointercapture', endJoystick);
       }
-      window.addEventListener('blur', resetCityJoystick);
+      window.addEventListener('blur', () => resetCityJoystick(true));
       const vp = $('city-viewport');
       if (vp) {
         vp.addEventListener('pointerdown', (e) => {
           if (e.target.closest('.city-hotspot')) return;
+          if (startFloatingCityJoystick(e)) return;
           cityWorld.dragging = true;
           cityWorld.dragMoved = false;
           cityWorld.dragStartX = e.clientX;
@@ -3335,7 +3379,7 @@
           cityWorld.dragging = false;
           cityWorld.dragMoved = false;
           vp.classList.remove('is-dragging');
-          if (!wasDrag && !e.target.closest('.city-hotspot') && e.type === 'pointerup') {
+          if (!wasDrag && !e.target.closest('.city-hotspot') && e.type === 'pointerup' && e.pointerType !== 'touch') {
             const stage = $('city-world-stage');
             const r = stage.getBoundingClientRect();
             const visualX = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
