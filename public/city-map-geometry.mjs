@@ -8,40 +8,48 @@ const RELIQUARY_OCCLUSION_PASSAGE = Object.freeze([
 ]);
 const RELIQUARY_OCCLUSION_HALF_WIDTH = 1.05;
 
-const collisionBox = (id, minX, minY, maxX, maxY) => Object.freeze({ id, minX, minY, maxX, maxY });
+const collisionPolygon = (id, coordinates) => Object.freeze({
+  id,
+  points: Object.freeze(coordinates.map(([x, y]) => Object.freeze({ x, y })))
+});
 
-// Normalized map percentages transcribed from the owner's 30 numbered collision boxes.
-export const CITY_COLLISION_BOXES = Object.freeze([
-  collisionBox(1, 32.86, 25.28, 43.07, 38.89),
-  collisionBox(2, 55.36, 39.24, 65.68, 53.12),
-  collisionBox(3, 68.28, 27.36, 78.54, 41.53),
-  collisionBox(4, 52.45, 12.78, 62.81, 26.53),
-  collisionBox(5, 65.83, 48.96, 76.30, 62.78),
-  collisionBox(6, 78.54, 41.53, 88.65, 55.49),
-  collisionBox(7, 89.58, 50.83, 100.00, 64.44),
-  collisionBox(8, 82.24, 58.26, 92.40, 71.94),
-  collisionBox(9, 72.81, 76.32, 83.12, 90.07),
-  collisionBox(10, 62.03, 82.71, 72.40, 96.46),
-  collisionBox(11, 46.25, 75.42, 56.56, 87.36),
-  collisionBox(12, 60.05, 61.74, 70.52, 75.49),
-  collisionBox(13, 45.52, 61.53, 55.73, 75.42),
-  collisionBox(14, 34.48, 68.68, 45.10, 82.78),
-  collisionBox(15, 26.88, 62.57, 37.03, 76.32),
-  collisionBox(16, 36.15, 54.72, 46.61, 68.68),
-  collisionBox(17, 24.27, 73.19, 34.58, 87.08),
-  collisionBox(18, 17.29, 68.68, 27.45, 82.08),
-  collisionBox(19, 10.78, 73.12, 21.04, 86.94),
-  collisionBox(20, 32.24, 79.93, 42.45, 93.68),
-  collisionBox(21, 24.27, 86.94, 34.58, 98.06),
-  collisionBox(22, 38.49, 82.64, 48.70, 99.24),
-  collisionBox(23, 15.62, 55.00, 25.94, 68.68),
-  collisionBox(24, 29.48, 45.69, 39.84, 59.44),
-  collisionBox(25, 14.74, 33.89, 25.21, 47.64),
-  collisionBox(26, 1.77, 43.06, 12.14, 56.81),
-  collisionBox(27, 78.59, 20.00, 88.96, 33.96),
-  collisionBox(28, 67.71, 13.68, 78.02, 27.36),
-  collisionBox(29, 72.60, 4.86, 82.97, 18.47),
-  collisionBox(30, 85.31, 8.75, 95.62, 22.50)
+// Vertices are normalized to the 1920x1440 marked-map image as map percentages.
+export const CITY_COLLISION_POLYGONS = Object.freeze([
+  collisionPolygon('cathedral', [
+    [48.54, 3.06], [47.03, 10.69], [45.42, 11.11], [44.11, 30.9], [40.36, 31.11],
+    [38.12, 34.86], [38.12, 37.71], [42.97, 41.6], [45.94, 37.08], [49.48, 37.92],
+    [55.26, 41.53], [51.61, 45.42], [51.56, 47.08], [55.16, 44.51], [58.07, 47.01],
+    [62.71, 47.71], [72.29, 37.15], [70.57, 32.5], [70.31, 23.47], [67.45, 20.35],
+    [67.55, 13.54], [64.01, 7.22], [62.34, 8.47], [60.83, 4.58], [59.64, 10.35],
+    [52.86, 16.04], [52.81, 9.17], [51.61, 9.03], [51.2, 11.53], [49.74, 3.4]
+  ]),
+  collisionPolygon('forge', [
+    [7.92, 50.62], [7.92, 52.08], [21.35, 62.43], [22.81, 62.01], [21.56, 58.61],
+    [25.16, 53.75], [29.74, 58.06], [34.84, 54.51], [34.17, 51.88], [21.51, 41.88]
+  ]),
+  collisionPolygon('cathedral-stair-wedge', [
+    [54.22, 46.39], [54.22, 47.01], [56.41, 48.19], [59.32, 48.96],
+    [61.3, 48.75], [61.2, 48.12], [57.5, 47.43], [55.52, 45.83]
+  ]),
+  collisionPolygon('reliquary', [
+    [72.76, 55.21], [73.23, 56.94], [76.88, 54.1], [86.88, 59.1], [89.58, 61.74],
+    [89.64, 63.96], [97.86, 58.54], [97.34, 56.11], [85.1, 48.4], [80.26, 49.03]
+  ]),
+  collisionPolygon('market', [
+    [48.49, 66.6], [39.79, 60.28], [36.04, 62.64], [35.73, 66.53], [33.23, 67.29],
+    [32.97, 69.72], [36.82, 71.04], [38.59, 74.44], [39.95, 74.44], [48.49, 68.06]
+  ]),
+  collisionPolygon('house', [
+    [51.51, 79.65], [51.51, 81.25], [66.09, 90.28], [77.29, 83.75], [77.29, 82.29],
+    [69.79, 73.82], [62.81, 67.78], [61.15, 67.78], [57.4, 71.39]
+  ]),
+  collisionPolygon('west-tent', [
+    [20.94, 68.82], [14.11, 73.06], [15.31, 77.92], [18.91, 82.5], [25.47, 79.44], [25.47, 73.33]
+  ]),
+  collisionPolygon('south-tent', [
+    [38.65, 83.89], [35.68, 80.76], [33.28, 83.19], [29.01, 84.51],
+    [28.23, 90.35], [30.89, 90.21], [37.81, 86.11]
+  ])
 ]);
 
 function pointToSegmentDistance(x, y, a, b) {
@@ -81,11 +89,25 @@ export function isCityMapPointWithinBounds(x, y, bounds) {
     && px >= minX && px <= maxX && py >= minY && py <= maxY;
 }
 
-export function isCityMapPointBlocked(x, y, bounds, boxes = CITY_COLLISION_BOXES) {
+function isPointInPolygon(x, y, points) {
+  let inside = false;
+  for (let i = 0; i < points.length; i += 1) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    if (pointToSegmentDistance(x, y, a, b) <= 1e-9) return true;
+    if ((a.y > y) !== (b.y > y)) {
+      const intersectionX = ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x;
+      if (x < intersectionX) inside = !inside;
+    }
+  }
+  return inside;
+}
+
+export function isCityMapPointBlocked(x, y, bounds, polygons = CITY_COLLISION_POLYGONS) {
   const px = Number(x);
   const py = Number(y);
   if (!isCityMapPointWithinBounds(px, py, bounds)) return true;
-  return boxes.some((box) => px >= box.minX && px <= box.maxX && py >= box.minY && py <= box.maxY);
+  return polygons.some(({ points }) => isPointInPolygon(px, py, points));
 }
 
 export function cityMapVisualPoint(x, y) {

@@ -3,6 +3,33 @@ const assert = require('node:assert/strict');
 
 const geometry = import('../public/city-map-geometry.mjs');
 
+const CITY_MAP_BOUNDS = { minX: 13, maxX: 87, minY: 34, maxY: 92 };
+const CITY_WALK_RADIUS = 0.75;
+const FULL_MAP_BOUNDS = { minX: 0, maxX: 100, minY: 0, maxY: 100 };
+
+function isWalkerFootprintBlocked(isCityMapPointBlocked, x, y) {
+  const samples = [
+    [x, y],
+    [x + CITY_WALK_RADIUS, y],
+    [x - CITY_WALK_RADIUS, y],
+    [x, y + CITY_WALK_RADIUS],
+    [x, y - CITY_WALK_RADIUS]
+  ];
+  return samples.some(([sampleX, sampleY]) => isCityMapPointBlocked(sampleX, sampleY, CITY_MAP_BOUNDS));
+}
+
+function assertWalkableSegment(isCityMapPointBlocked, start, end, label) {
+  const distance = Math.hypot(end.x - start.x, end.y - start.y);
+  const steps = Math.max(1, Math.ceil(distance / 0.5));
+  for (let step = 0; step <= steps; step += 1) {
+    const ratio = step / steps;
+    const x = start.x + (end.x - start.x) * ratio;
+    const y = start.y + (end.y - start.y) * ratio;
+    assert.equal(isWalkerFootprintBlocked(isCityMapPointBlocked, x, y), false,
+      `${label} should remain clear at (${x.toFixed(2)}, ${y.toFixed(2)})`);
+  }
+}
+
 test('city map zoom keeps its fixed origin anchored', async () => {
   const { CITY_ENV_ORIGIN, cityMapVisualPoint } = await geometry;
   assert.deepEqual(cityMapVisualPoint(CITY_ENV_ORIGIN.x, CITY_ENV_ORIGIN.y), CITY_ENV_ORIGIN);
@@ -38,63 +65,100 @@ test('visual and logical map coordinates round-trip across the walkable city', a
   }
 });
 
-test('the 30 user-marked rectangles block their centers and all four edges', async () => {
-  const { CITY_COLLISION_BOXES, isCityMapPointBlocked } = await geometry;
-  const fullMapBounds = { minX: 0, maxX: 100, minY: 0, maxY: 100 };
-  assert.equal(CITY_COLLISION_BOXES.length, 30);
-  assert.deepEqual(CITY_COLLISION_BOXES.map(({ id }) => id), Array.from({ length: 30 }, (_, index) => index + 1));
+test('the eight closed user-marked polygons block their interiors and boundaries', async () => {
+  const { CITY_COLLISION_POLYGONS, isCityMapPointBlocked } = await geometry;
+  const ids = ['cathedral', 'forge', 'cathedral-stair-wedge', 'reliquary', 'market', 'house', 'west-tent', 'south-tent'];
+  const interiorSamples = [
+    [55, 30],
+    [20, 52],
+    [57, 47.7],
+    [85, 56],
+    [40, 67],
+    [65, 80],
+    [20, 75],
+    [33, 86]
+  ];
 
-  for (const box of CITY_COLLISION_BOXES) {
-    const midX = (box.minX + box.maxX) / 2;
-    const midY = (box.minY + box.maxY) / 2;
-    const points = [
-      [midX, midY],
-      [box.minX, midY],
-      [box.maxX, midY],
-      [midX, box.minY],
-      [midX, box.maxY]
-    ];
-    for (const [x, y] of points) {
-      assert.equal(isCityMapPointBlocked(x, y, fullMapBounds), true, `box ${box.id} should block ${x},${y}`);
-    }
+  assert.equal(CITY_COLLISION_POLYGONS.length, ids.length);
+  assert.deepEqual(CITY_COLLISION_POLYGONS.map(({ id }) => id), ids);
+  for (let index = 0; index < CITY_COLLISION_POLYGONS.length; index += 1) {
+    const polygon = CITY_COLLISION_POLYGONS[index];
+    assert.ok(polygon.points.length >= 3, `${polygon.id} must be a closed polygon`);
+    assert.equal(isCityMapPointBlocked(...interiorSamples[index], FULL_MAP_BOUNDS), true,
+      `${polygon.id} should block a point in its interior`);
+    const [vertex] = polygon.points;
+    assert.equal(isCityMapPointBlocked(vertex.x, vertex.y, FULL_MAP_BOUNDS), true,
+      `${polygon.id} should block its boundary`);
   }
 });
 
-test('rectangles leave unmarked map space open and preserve the outer map bounds', async () => {
-  const { CITY_COLLISION_BOXES, isCityMapPointBlocked } = await geometry;
-  const bounds = { minX: 13, maxX: 87, minY: 34, maxY: 92 };
-  assert.equal(isCityMapPointBlocked(50, 60, bounds), false, 'open plaza lane should remain walkable');
-  assert.equal(isCityMapPointBlocked(13, 34, bounds), false, 'minimum map corner should stay walkable');
-  assert.equal(isCityMapPointBlocked(87, 92, bounds), false, 'maximum map corner should stay walkable');
-  assert.equal(isCityMapPointBlocked(12.99, 60, bounds), true, 'movement should stay inside the left bound');
-  assert.equal(isCityMapPointBlocked(87.01, 60, bounds), true, 'movement should stay inside the right bound');
-  assert.equal(isCityMapPointBlocked(50, 33.99, bounds), true, 'movement should stay inside the top bound');
-  assert.equal(isCityMapPointBlocked(50, 92.01, bounds), true, 'movement should stay inside the bottom bound');
-  assert.equal(isCityMapPointBlocked(Number.NaN, 60, bounds), true, 'invalid coordinates should be rejected');
+test('polygon collisions preserve exterior map bounds and open plaza space', async () => {
+  const { isCityMapPointBlocked } = await geometry;
+  assert.equal(isCityMapPointBlocked(50, 60, CITY_MAP_BOUNDS), false, 'open plaza should remain walkable');
+  assert.equal(isCityMapPointBlocked(36, 55.5, CITY_MAP_BOUNDS), false, 'the Forge-side route node should remain open');
+  assert.equal(isCityMapPointBlocked(50.5, 67.5, CITY_MAP_BOUNDS), false, 'the Market-side lane should remain open');
+  assert.equal(isCityMapPointBlocked(13, 34, CITY_MAP_BOUNDS), false, 'minimum map corner should stay walkable');
+  assert.equal(isCityMapPointBlocked(87, 92, CITY_MAP_BOUNDS), false, 'maximum map corner should stay walkable');
+  assert.equal(isCityMapPointBlocked(12.99, 60, CITY_MAP_BOUNDS), true, 'movement should stay inside the left bound');
+  assert.equal(isCityMapPointBlocked(87.01, 60, CITY_MAP_BOUNDS), true, 'movement should stay inside the right bound');
+  assert.equal(isCityMapPointBlocked(50, 33.99, CITY_MAP_BOUNDS), true, 'movement should stay inside the top bound');
+  assert.equal(isCityMapPointBlocked(50, 92.01, CITY_MAP_BOUNDS), true, 'movement should stay inside the bottom bound');
+  assert.equal(isCityMapPointBlocked(Number.NaN, 60, CITY_MAP_BOUNDS), true, 'invalid coordinates should be rejected');
+});
 
-  const fullMapBounds = { minX: 0, maxX: 100, minY: 0, maxY: 100 };
-  let clearSideSamples = 0;
-  for (const box of CITY_COLLISION_BOXES) {
-    const midX = (box.minX + box.maxX) / 2;
-    const midY = (box.minY + box.maxY) / 2;
-    const outside = [
-      [box.minX - 0.01, midY],
-      [box.maxX + 0.01, midY],
-      [midX, box.minY - 0.01],
-      [midX, box.maxY + 0.01]
-    ];
-    for (const [x, y] of outside) {
-      const coveredByNeighbor = CITY_COLLISION_BOXES.some((other) => other.id !== box.id
-        && x >= other.minX && x <= other.maxX && y >= other.minY && y <= other.maxY);
-      const withinFullMap = x >= fullMapBounds.minX && x <= fullMapBounds.maxX
-        && y >= fullMapBounds.minY && y <= fullMapBounds.maxY;
-      if (withinFullMap && !coveredByNeighbor) {
-        assert.equal(isCityMapPointBlocked(x, y, fullMapBounds), false, `space immediately outside box ${box.id} should be open`);
-        clearSideSamples += 1;
-      }
-    }
+test('city graph nodes and segments keep access around buildings and behind the Reliquary', async () => {
+  const { isCityMapPointBlocked } = await geometry;
+  const nodes = {
+    plaza_c: { x: 50, y: 53 },
+    plaza_n: { x: 43, y: 52 },
+    altar_front: { x: 45, y: 51 },
+    plaza_nw: { x: 35, y: 50 },
+    plaza_sw: { x: 36, y: 55.5 },
+    forge_front: { x: 33, y: 57 },
+    west_lane: { x: 24.5, y: 64.5 },
+    west_gap: { x: 30, y: 72.5 },
+    mkt_alley: { x: 32.5, y: 76 },
+    market_front: { x: 39, y: 77 },
+    mkt_mid_lane: { x: 47.8, y: 72.5 },
+    plaza_center_s: { x: 48.8, y: 60 },
+    market_east_lane: { x: 50.5, y: 67.5 },
+    mkt_se: { x: 47.5, y: 79 },
+    south_road: { x: 51, y: 86 },
+    inn_front: { x: 54, y: 88.5 },
+    plaza_ne: { x: 62, y: 50 },
+    plaza_mid_e: { x: 66, y: 55 },
+    reliquary_back_approach: { x: 70.5, y: 50.5 },
+    reliquary_back_west: { x: 74.5, y: 46.5 },
+    reliquary_back_mid: { x: 78, y: 40.5 },
+    reliquary_back_north: { x: 82, y: 37.8 },
+    reliquary_back_exit: { x: 85.8, y: 34.8 },
+    reliquary_front: { x: 74, y: 66 },
+    east_lane: { x: 78, y: 74 },
+    east_road: { x: 82, y: 75 }
+  };
+  const edges = [
+    ['plaza_c', 'plaza_n'], ['plaza_n', 'altar_front'], ['plaza_n', 'plaza_nw'],
+    ['plaza_nw', 'plaza_sw'], ['plaza_sw', 'forge_front'], ['forge_front', 'west_lane'],
+    ['west_lane', 'west_gap'], ['west_gap', 'mkt_alley'], ['mkt_alley', 'market_front'],
+    ['market_front', 'mkt_mid_lane'], ['mkt_mid_lane', 'mkt_se'], ['mkt_se', 'south_road'],
+    ['south_road', 'inn_front'], ['plaza_c', 'plaza_center_s'],
+    ['plaza_center_s', 'market_east_lane'], ['market_east_lane', 'mkt_mid_lane'],
+    ['plaza_c', 'plaza_ne'], ['plaza_ne', 'plaza_mid_e'],
+    ['plaza_mid_e', 'reliquary_back_approach'],
+    ['reliquary_back_approach', 'reliquary_back_west'],
+    ['reliquary_back_west', 'reliquary_back_mid'],
+    ['reliquary_back_mid', 'reliquary_back_north'],
+    ['reliquary_back_north', 'reliquary_back_exit'],
+    ['plaza_mid_e', 'reliquary_front'], ['reliquary_front', 'east_lane'], ['east_lane', 'east_road']
+  ];
+
+  for (const [id, node] of Object.entries(nodes)) {
+    assert.equal(isWalkerFootprintBlocked(isCityMapPointBlocked, node.x, node.y), false,
+      `${id} should have enough clearance for the walker`);
   }
-  assert.ok(clearSideSamples > 0, 'at least some unmarked box edges should be verified as open');
+  for (const [fromId, toId] of edges) {
+    assertWalkableSegment(isCityMapPointBlocked, nodes[fromId], nodes[toId], `${fromId} → ${toId}`);
+  }
 });
 
 test('foreground occlusion follows the narrow Reliquary footprint, not its approach or sides', async () => {
