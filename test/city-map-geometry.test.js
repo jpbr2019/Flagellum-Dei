@@ -37,3 +37,24 @@ test('visual and logical map coordinates round-trip across the walkable city', a
     assert.ok(Math.abs(logical.y - y) < 1e-10, `y did not round-trip for ${x},${y}`);
   }
 });
+
+test('Reliquary passage is narrow, connected, and keeps its radius margin', async () => {
+  const { RELIQUARY_BACK_PASSAGE, RELIQUARY_BACK_PASSAGE_HALF_WIDTH, isReliquaryBackPassagePoint } = await geometry;
+  assert.equal(RELIQUARY_BACK_PASSAGE.length, 6);
+  assert.ok(RELIQUARY_BACK_PASSAGE_HALF_WIDTH > 0.75);
+  for (const point of RELIQUARY_BACK_PASSAGE) {
+    assert.equal(isReliquaryBackPassagePoint(point.x, point.y), true, `route point blocked at ${point.x},${point.y}`);
+    assert.equal(isReliquaryBackPassagePoint(point.x + 0.75, point.y), true, `radius margin blocked at ${point.x},${point.y}`);
+  }
+  assert.equal(isReliquaryBackPassagePoint(80.2, 44), false, 'passage should not expand above the Reliquary corridor');
+  assert.equal(isReliquaryBackPassagePoint(90, 60), false, 'passage should not open the lower Reliquary frontage');
+  assert.equal(isReliquaryBackPassagePoint(80, 30), false, 'passage should not open the upper city boundary');
+});
+
+test('foreground occlusion is limited to the part of the passage behind the Reliquary', async () => {
+  const { isReliquaryBackOccluded } = await geometry;
+  assert.equal(isReliquaryBackOccluded(78, 40.5), true);
+  assert.equal(isReliquaryBackOccluded(82, 37.8), true);
+  assert.equal(isReliquaryBackOccluded(70.5, 50.5), false);
+  assert.equal(isReliquaryBackOccluded(85.8, 34.8), false);
+});
