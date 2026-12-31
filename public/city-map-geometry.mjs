@@ -18,6 +18,23 @@ const HOUSE_BACK_WALK_PASSAGE = Object.freeze([
   Object.freeze({ x: 66, y: 55 })
 ]);
 const HOUSE_BACK_WALK_HALF_WIDTH = 1.8;
+// The owner-marked red street, aligned to the source screenshot over the city map.
+export const CITY_HOUSE_MARKED_PASSAGE = Object.freeze([
+  Object.freeze({ x: 60.9, y: 57.9 }),
+  Object.freeze({ x: 62.9, y: 58.3 }),
+  Object.freeze({ x: 64.8, y: 59.2 }),
+  Object.freeze({ x: 66.7, y: 60.3 }),
+  Object.freeze({ x: 68.6, y: 61.5 }),
+  Object.freeze({ x: 70.6, y: 63.2 }),
+  Object.freeze({ x: 72.3, y: 65.3 }),
+  Object.freeze({ x: 74, y: 67.5 }),
+  Object.freeze({ x: 75.3, y: 69.3 }),
+  Object.freeze({ x: 76.3, y: 70.3 })
+]);
+export const CITY_HOUSE_MARKED_PASSAGE_HALF_WIDTH = 2.25;
+// Overlap the existing rear street so the foreground never flickers at their junction.
+const HOUSE_MARKED_ROOF_OCCLUSION_START = Object.freeze({ x: 64.8, y: 59.2 });
+const HOUSE_MARKED_ROOF_OCCLUSION_END = Object.freeze({ x: 72.4, y: 65.3 });
 
 const collisionPolygon = (id, coordinates) => Object.freeze({
   id,
@@ -116,6 +133,50 @@ function isWithinPolyline(x, y, points, halfWidth) {
   return false;
 }
 
+function nearestPolylineProgress(x, y, points) {
+  const px = Number(x);
+  const py = Number(y);
+  if (!Number.isFinite(px) || !Number.isFinite(py)) return Number.NaN;
+  let traversed = 0;
+  let nearestDistance = Number.POSITIVE_INFINITY;
+  let nearestProgress = 0;
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const start = points[index];
+    const end = points[index + 1];
+    const segmentLength = Math.hypot(end.x - start.x, end.y - start.y);
+    const progressOnSegment = pointToSegmentProgress(px, py, start, end);
+    const distance = pointToSegmentDistance(px, py, start, end);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearestProgress = traversed + (progressOnSegment * segmentLength);
+    }
+    traversed += segmentLength;
+  }
+  return nearestProgress;
+}
+
+function pointToSegmentProgress(x, y, start, end) {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const lengthSquared = dx * dx + dy * dy;
+  return lengthSquared === 0
+    ? 0
+    : Math.max(0, Math.min(1, ((x - start.x) * dx + (y - start.y) * dy) / lengthSquared));
+}
+
+const HOUSE_MARKED_ROOF_OCCLUSION_PROGRESS = Object.freeze({
+  start: nearestPolylineProgress(
+    HOUSE_MARKED_ROOF_OCCLUSION_START.x,
+    HOUSE_MARKED_ROOF_OCCLUSION_START.y,
+    CITY_HOUSE_MARKED_PASSAGE
+  ),
+  end: nearestPolylineProgress(
+    HOUSE_MARKED_ROOF_OCCLUSION_END.x,
+    HOUSE_MARKED_ROOF_OCCLUSION_END.y,
+    CITY_HOUSE_MARKED_PASSAGE
+  )
+});
+
 export function isReliquaryBackOccluded(x, y) {
   const px = Number(x);
   const py = Number(y);
@@ -127,8 +188,20 @@ export function isReliquaryBackOccluded(x, y) {
 export function isHouseBackOccluded(x, y) {
   const px = Number(x);
   const py = Number(y);
-  return isWithinPolyline(px, py, HOUSE_BACK_WALK_PASSAGE, HOUSE_BACK_WALK_HALF_WIDTH)
-    && isInsideCitySurface(px, py, 'house-roof-surface');
+  const overlapsHouseRoof = isInsideCitySurface(px, py, 'house-roof-surface');
+  if (!overlapsHouseRoof) return false;
+  const onExistingBackstreet = isWithinPolyline(px, py, HOUSE_BACK_WALK_PASSAGE, HOUSE_BACK_WALK_HALF_WIDTH);
+  const onMarkedPassage = isWithinPolyline(
+    px,
+    py,
+    CITY_HOUSE_MARKED_PASSAGE,
+    CITY_HOUSE_MARKED_PASSAGE_HALF_WIDTH
+  );
+  if (!onMarkedPassage) return onExistingBackstreet;
+  const progress = nearestPolylineProgress(px, py, CITY_HOUSE_MARKED_PASSAGE);
+  const betweenYellowBoundaries = progress >= HOUSE_MARKED_ROOF_OCCLUSION_PROGRESS.start
+    && progress <= HOUSE_MARKED_ROOF_OCCLUSION_PROGRESS.end;
+  return onExistingBackstreet || betweenYellowBoundaries;
 }
 
 export function isCityMapPointWithinBounds(x, y, bounds) {
@@ -168,11 +241,18 @@ export function isCityMapPointBlocked(x, y, bounds, polygons = CITY_COLLISION_PO
   const px = Number(x);
   const py = Number(y);
   if (!isCityMapPointWithinBounds(px, py, bounds)) return true;
-  if (polygons.some(({ points }) => isPointInPolygon(px, py, points))) return true;
+  if (polygons.some(({ id, points }) => isPointInPolygon(px, py, points)
+    && !(id === 'house' && isWithinPolyline(
+      px,
+      py,
+      CITY_HOUSE_MARKED_PASSAGE,
+      CITY_HOUSE_MARKED_PASSAGE_HALF_WIDTH
+    )))) return true;
   const onRoofOrObelisk = CITY_SURFACE_COLLISION_POLYGONS.some(({ points }) => isPointInPolygon(px, py, points));
   if (!onRoofOrObelisk) return false;
   const walkBehindHouse = isInsideCitySurface(px, py, 'house-roof-surface')
-    && isWithinPolyline(px, py, HOUSE_BACK_WALK_PASSAGE, HOUSE_BACK_WALK_HALF_WIDTH);
+    && (isWithinPolyline(px, py, HOUSE_BACK_WALK_PASSAGE, HOUSE_BACK_WALK_HALF_WIDTH)
+      || isWithinPolyline(px, py, CITY_HOUSE_MARKED_PASSAGE, CITY_HOUSE_MARKED_PASSAGE_HALF_WIDTH));
   const walkBehindReliquary = (isInsideCitySurface(px, py, 'obelisk-surface')
     || isInsideCitySurface(px, py, 'reliquary-roof-surface'))
     && isWithinPolyline(px, py, RELIQUARY_BACK_WALK_PASSAGE, RELIQUARY_BACK_WALK_HALF_WIDTH);
@@ -203,15 +283,34 @@ export function isCityMapFootprintBlocked(x, y, radius, bounds, polygons = CITY_
   const maxY = Number(bounds?.maxY);
   if (![px, py, r, minX, maxX, minY, maxY].every(Number.isFinite) || r < 0) return true;
   if (px - r < minX || px + r > maxX || py - r < minY || py + r > maxY) return true;
-  if (polygons.some(({ points }) => doesCircleIntersectPolygon(px, py, r, points))) return true;
+  for (const polygon of polygons) {
+    if (!doesCircleIntersectPolygon(px, py, r, polygon.points)) continue;
+    const insideMarkedHousePassage = polygon.id === 'house'
+      && isWalkerFootprintInsidePassage(
+        px,
+        py,
+        r,
+        CITY_HOUSE_MARKED_PASSAGE,
+        CITY_HOUSE_MARKED_PASSAGE_HALF_WIDTH
+      );
+    if (!insideMarkedHousePassage) return true;
+  }
 
   for (const surface of CITY_SURFACE_COLLISION_POLYGONS) {
     if (!doesCircleIntersectPolygon(px, py, r, surface.points)) continue;
     const insideHouseBackstreet = surface.id === 'house-roof-surface'
       && isWalkerFootprintInsidePassage(px, py, r, HOUSE_BACK_WALK_PASSAGE, HOUSE_BACK_WALK_HALF_WIDTH);
+    const insideMarkedHousePassage = surface.id === 'house-roof-surface'
+      && isWalkerFootprintInsidePassage(
+        px,
+        py,
+        r,
+        CITY_HOUSE_MARKED_PASSAGE,
+        CITY_HOUSE_MARKED_PASSAGE_HALF_WIDTH
+      );
     const insideReliquaryBackstreet = ['obelisk-surface', 'reliquary-roof-surface'].includes(surface.id)
       && isWalkerFootprintInsidePassage(px, py, r, RELIQUARY_BACK_WALK_PASSAGE, RELIQUARY_BACK_WALK_HALF_WIDTH);
-    if (!insideHouseBackstreet && !insideReliquaryBackstreet) return true;
+    if (!insideHouseBackstreet && !insideMarkedHousePassage && !insideReliquaryBackstreet) return true;
   }
   return false;
 }

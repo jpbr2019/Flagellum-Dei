@@ -1383,7 +1383,7 @@
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, cityMapLogicalPoint, cityMapVisualPoint, clampJoystickVector, isCityMapFootprintBlocked, isHouseBackOccluded, isReliquaryBackOccluded } from './city-map-geometry.mjs';
+    import { CITY_ENV_ORIGIN, CITY_ENV_SCALE, CITY_HOUSE_MARKED_PASSAGE, cityMapLogicalPoint, cityMapVisualPoint, clampJoystickVector, isCityMapFootprintBlocked, isHouseBackOccluded, isReliquaryBackOccluded } from './city-map-geometry.mjs';
 
     const splashDone = new Promise((resolve) => {
       const splash = document.getElementById('splash-screen');
@@ -2578,6 +2578,10 @@
     const CITY_STAGE_H = 960;
     const CITY_MAP_BOUNDS = { minX: 13, maxX: 87, minY: 34, maxY: 92 };
     const CITY_WALK_RADIUS = 0.75;
+    const CITY_HOUSE_MARKED_PASSAGE_NODE_IDS = CITY_HOUSE_MARKED_PASSAGE.map((_, index) => `house_marked_passage_${index + 1}`);
+    const CITY_HOUSE_MARKED_PASSAGE_GRAPH_NODES = Object.fromEntries(
+      CITY_HOUSE_MARKED_PASSAGE.map((point, index) => [CITY_HOUSE_MARKED_PASSAGE_NODE_IDS[index], point])
+    );
     const CITY_WALK_NODES = {
       plaza_c:         { x: 50, y: 53 },
       plaza_n:         { x: 43, y: 52 },
@@ -2609,7 +2613,8 @@
       reliquary_front_bend_w: { x: 65, y: 56.25 },
       reliquary_front_bend_e: { x: 73, y: 63.75 },
       east_lane:       { x: 78, y: 74 },
-      east_road:       { x: 82, y: 75 }
+      east_road:       { x: 82, y: 75 },
+      ...CITY_HOUSE_MARKED_PASSAGE_GRAPH_NODES
     };
     const CITY_WALK_EDGES = [
       ['plaza_c', 'plaza_n'],
@@ -2634,6 +2639,11 @@
       ['house_back_west', 'house_back_mid'],
       ['house_back_mid', 'house_back_east'],
       ['house_back_east', 'plaza_mid_e'],
+      ['house_back_east', CITY_HOUSE_MARKED_PASSAGE_NODE_IDS[2]],
+      ...CITY_HOUSE_MARKED_PASSAGE_NODE_IDS.slice(1).map((toId, index) => [
+        CITY_HOUSE_MARKED_PASSAGE_NODE_IDS[index], toId
+      ]),
+      [CITY_HOUSE_MARKED_PASSAGE_NODE_IDS[CITY_HOUSE_MARKED_PASSAGE_NODE_IDS.length - 1], 'east_lane'],
       ['plaza_mid_e', 'reliquary_back_approach'],
       ['reliquary_back_approach', 'reliquary_back_west'],
       ['reliquary_back_west', 'reliquary_back_mid'],

@@ -35,6 +35,29 @@ function isPointInsidePolygon(x, y, polygon) {
   return inside;
 }
 
+function projectPointToPolyline(x, y, points) {
+  let traversed = 0;
+  let nearestDistance = Number.POSITIVE_INFINITY;
+  let nearestProgress = 0;
+  for (let index = 1; index < points.length; index += 1) {
+    const start = points[index - 1];
+    const end = points[index];
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const length = Math.hypot(dx, dy);
+    const t = length === 0
+      ? 0
+      : Math.max(0, Math.min(1, ((x - start.x) * dx + (y - start.y) * dy) / (length * length)));
+    const distance = Math.hypot(x - (start.x + t * dx), y - (start.y + t * dy));
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearestProgress = traversed + (t * length);
+    }
+    traversed += length;
+  }
+  return { distance: nearestDistance, progress: nearestProgress };
+}
+
 test('city map zoom keeps its fixed origin anchored', async () => {
   const { CITY_ENV_ORIGIN, cityMapVisualPoint } = await geometry;
   assert.deepEqual(cityMapVisualPoint(CITY_ENV_ORIGIN.x, CITY_ENV_ORIGIN.y), CITY_ENV_ORIGIN);
@@ -143,11 +166,19 @@ test('the complete circular footprint blocks diagonal roof contact and respects 
 
 test('every walkable roof or obelisk sample is covered by its matching foreground mask', async () => {
   const {
+    CITY_HOUSE_MARKED_PASSAGE,
+    CITY_HOUSE_MARKED_PASSAGE_HALF_WIDTH,
     CITY_SURFACE_COLLISION_POLYGONS,
     isCityMapPointBlocked,
     isHouseBackOccluded,
     isReliquaryBackOccluded
   } = await geometry;
+  const markedOcclusionStart = projectPointToPolyline(64.8, 59.2, CITY_HOUSE_MARKED_PASSAGE).progress;
+  const markedOcclusionEnd = projectPointToPolyline(72.4, 65.3, CITY_HOUSE_MARKED_PASSAGE).progress;
+  const oldBackstreet = [
+    { x: 48.8, y: 60 }, { x: 52.5, y: 62.5 }, { x: 58, y: 64.5 },
+    { x: 63, y: 61.5 }, { x: 66, y: 55 }
+  ];
   const occlusionBySurface = {
     'house-roof-surface': isHouseBackOccluded,
     'obelisk-surface': isReliquaryBackOccluded,
@@ -164,6 +195,18 @@ test('every walkable roof or obelisk sample is covered by its matching foregroun
         if (isCityMapPointBlocked(x, y, CITY_MAP_BOUNDS)) continue;
         sampledWalkable[surface.id] += 1;
         const occludes = occlusionBySurface[surface.id];
+        if (surface.id === 'house-roof-surface') {
+          const passageProjection = projectPointToPolyline(x, y, CITY_HOUSE_MARKED_PASSAGE);
+          const insideMarkedPassage = passageProjection.distance <= CITY_HOUSE_MARKED_PASSAGE_HALF_WIDTH;
+          const betweenYellowBoundaries = passageProjection.progress >= markedOcclusionStart
+            && passageProjection.progress <= markedOcclusionEnd;
+          const insideOldBackstreet = projectPointToPolyline(x, y, oldBackstreet).distance <= 1.8;
+          if (insideMarkedPassage && !betweenYellowBoundaries && !insideOldBackstreet) {
+            assert.equal(occludes(x, y), false,
+              `the house mask must stay off outside the yellow crossings at (${x.toFixed(2)}, ${y.toFixed(2)})`);
+            continue;
+          }
+        }
         assert.equal(typeof occludes, 'function',
           `${surface.id} must not gain a walking exception without a matching mask`);
         assert.equal(occludes(x, y), true,
@@ -197,7 +240,7 @@ test('polygon collisions preserve exterior map bounds and open plaza space', asy
 });
 
 test('city graph nodes and segments keep access around buildings and behind the Reliquary', async () => {
-  const { isCityMapFootprintBlocked } = await geometry;
+  const { CITY_HOUSE_MARKED_PASSAGE, isCityMapFootprintBlocked } = await geometry;
   const nodes = {
     plaza_c: { x: 50, y: 53 },
     plaza_n: { x: 43, y: 52 },
@@ -229,7 +272,11 @@ test('city graph nodes and segments keep access around buildings and behind the 
     reliquary_front_bend_w: { x: 65, y: 56.25 },
     reliquary_front_bend_e: { x: 73, y: 63.75 },
     east_lane: { x: 78, y: 74 },
-    east_road: { x: 82, y: 75 }
+    east_road: { x: 82, y: 75 },
+    ...Object.fromEntries(CITY_HOUSE_MARKED_PASSAGE.map((point, index) => [
+      `house_marked_passage_${index + 1}`,
+      point
+    ]))
   };
   const edges = [
     ['plaza_c', 'plaza_n'], ['plaza_n', 'altar_front'], ['plaza_n', 'plaza_nw'],
@@ -241,6 +288,12 @@ test('city graph nodes and segments keep access around buildings and behind the 
     ['plaza_c', 'plaza_ne'], ['plaza_ne', 'plaza_mid_e'],
     ['plaza_center_s', 'house_back_west'], ['house_back_west', 'house_back_mid'],
     ['house_back_mid', 'house_back_east'], ['house_back_east', 'plaza_mid_e'],
+    ['house_back_east', 'house_marked_passage_3'],
+    ...CITY_HOUSE_MARKED_PASSAGE.slice(1).map((_, index) => [
+      `house_marked_passage_${index + 1}`,
+      `house_marked_passage_${index + 2}`
+    ]),
+    [`house_marked_passage_${CITY_HOUSE_MARKED_PASSAGE.length}`, 'east_lane'],
     ['plaza_mid_e', 'reliquary_back_approach'],
     ['reliquary_back_approach', 'reliquary_back_west'],
     ['reliquary_back_west', 'reliquary_back_mid'],
@@ -259,8 +312,8 @@ test('city graph nodes and segments keep access around buildings and behind the 
   for (const [fromId, toId] of edges) {
     assertWalkableSegment(isCityMapFootprintBlocked, nodes[fromId], nodes[toId], `${fromId} → ${toId}`);
   }
-  assert.equal(isWalkerFootprintBlocked(isCityMapFootprintBlocked, 72.57, 64.04), true,
-    'the shortcut toward the Reliquary front must not cross the house roof');
+  assert.equal(isWalkerFootprintBlocked(isCityMapFootprintBlocked, 72.57, 64.04), false,
+    'the newly marked diagonal street must remain walkable across the roof surface');
 });
 
 test('the house backstreet stays physically open while its roof occludes only the back passage', async () => {
@@ -283,10 +336,65 @@ test('the house backstreet stays physically open while its roof occludes only th
 
   assert.equal(isHouseBackOccluded(58, 64.5), true, 'the walker should be covered behind the house roof');
   assert.equal(isHouseBackOccluded(63, 61.5), true);
+  assert.equal(isHouseBackOccluded(64.194, 58.913), true,
+    'the original backstreet remains occluded where it crosses the new corridor');
   assert.equal(isHouseBackOccluded(48.8, 60), false, 'the plaza approach should remain visible');
   assert.equal(isHouseBackOccluded(66, 55), false, 'the plaza exit should remain visible');
   assert.equal(isHouseBackOccluded(58, 61), false, 'the street approach should remain visible');
   assert.equal(isCityMapPointBlocked(65, 80, CITY_MAP_BOUNDS), true, 'the house wall collision must remain intact');
+});
+
+test('the owner-marked house street stays narrow and switches roof occlusion at the yellow boundaries', async () => {
+  const {
+    CITY_HOUSE_MARKED_PASSAGE,
+    CITY_HOUSE_MARKED_PASSAGE_HALF_WIDTH,
+    isCityMapFootprintBlocked,
+    isCityMapPointBlocked,
+    isHouseBackOccluded
+  } = await geometry;
+  assert.equal(CITY_HOUSE_MARKED_PASSAGE_HALF_WIDTH, 2.25);
+
+  for (const point of CITY_HOUSE_MARKED_PASSAGE) {
+    assert.equal(isCityMapPointBlocked(point.x, point.y, CITY_MAP_BOUNDS), false,
+      `marked passage point (${point.x}, ${point.y}) should be walkable`);
+    assert.equal(isWalkerFootprintBlocked(isCityMapFootprintBlocked, point.x, point.y), false,
+      `the full walker footprint should clear (${point.x}, ${point.y})`);
+  }
+  for (let index = 1; index < CITY_HOUSE_MARKED_PASSAGE.length; index += 1) {
+    assertWalkableSegment(
+      isCityMapFootprintBlocked,
+      CITY_HOUSE_MARKED_PASSAGE[index - 1],
+      CITY_HOUSE_MARKED_PASSAGE[index],
+      'the red-marked diagonal street'
+    );
+  }
+
+  assert.equal(isWalkerFootprintBlocked(isCityMapFootprintBlocked, 72.57, 64.04), false,
+    'the route through the marked roof area must clear the full character radius');
+  assert.equal(isWalkerFootprintBlocked(isCityMapFootprintBlocked, 69.53, 64.89), true,
+    'the full character radius must not spill outside the marked corridor');
+  assert.equal(isWalkerFootprintBlocked(isCityMapFootprintBlocked, 62.8, 67.8), true,
+    'the house polygon remains blocking beside the marked route');
+  assert.equal(isWalkerFootprintBlocked(isCityMapFootprintBlocked, 65, 70), true,
+    'the house interior remains blocking beside the marked route');
+
+  assert.equal(isHouseBackOccluded(60.9, 57.9), false,
+    'the house foreground must stay behind the character before the yellow crossing and old backstreet');
+  assert.equal(isHouseBackOccluded(64.8, 59.2), true,
+    'the old backstreet keeps its occlusion where it overlaps the new passage');
+  for (let x = 64.8; x <= 66.7; x += 0.05) {
+    const y = 59.2 + (x - 64.8) * (1.1 / 1.9);
+    assert.equal(isHouseBackOccluded(x, y), true,
+      `the joining roof mask must stay continuous at (${x.toFixed(2)}, ${y.toFixed(2)})`);
+  }
+  assert.equal(isHouseBackOccluded(66.7, 60.3), true,
+    'the roof foreground must cover the character just after the first yellow crossing');
+  assert.equal(isHouseBackOccluded(70.6, 63.2), true,
+    'the roof foreground must remain over the character between the yellow boundaries');
+  assert.equal(isHouseBackOccluded(72.3, 65.3), true,
+    'the character remains covered through the second crossing');
+  assert.equal(isHouseBackOccluded(74, 67.5), false,
+    'the roof foreground must stop after the second yellow crossing');
 });
 
 test('foreground occlusion follows the rear route only where it overlaps the Obelisk or Reliquary', async () => {
