@@ -185,23 +185,30 @@ export function isReliquaryBackOccluded(x, y) {
       || isInsideCitySurface(px, py, 'reliquary-roof-surface'));
 }
 
-export function isHouseBackOccluded(x, y) {
+export function getHouseBackOcclusionMode(x, y) {
   const px = Number(x);
   const py = Number(y);
   const overlapsHouseRoof = isInsideCitySurface(px, py, 'house-roof-surface');
-  if (!overlapsHouseRoof) return false;
-  const onExistingBackstreet = isWithinPolyline(px, py, HOUSE_BACK_WALK_PASSAGE, HOUSE_BACK_WALK_HALF_WIDTH);
+  if (!overlapsHouseRoof) return null;
   const onMarkedPassage = isWithinPolyline(
     px,
     py,
     CITY_HOUSE_MARKED_PASSAGE,
     CITY_HOUSE_MARKED_PASSAGE_HALF_WIDTH
   );
-  if (!onMarkedPassage) return onExistingBackstreet;
-  const progress = nearestPolylineProgress(px, py, CITY_HOUSE_MARKED_PASSAGE);
-  const betweenYellowBoundaries = progress >= HOUSE_MARKED_ROOF_OCCLUSION_PROGRESS.start
-    && progress <= HOUSE_MARKED_ROOF_OCCLUSION_PROGRESS.end;
-  return onExistingBackstreet || betweenYellowBoundaries;
+  if (onMarkedPassage) {
+    const progress = nearestPolylineProgress(px, py, CITY_HOUSE_MARKED_PASSAGE);
+    const betweenYellowBoundaries = progress >= HOUSE_MARKED_ROOF_OCCLUSION_PROGRESS.start
+      && progress <= HOUSE_MARKED_ROOF_OCCLUSION_PROGRESS.end;
+    if (betweenYellowBoundaries) return 'tiles';
+  }
+  return isWithinPolyline(px, py, HOUSE_BACK_WALK_PASSAGE, HOUSE_BACK_WALK_HALF_WIDTH)
+    ? 'full'
+    : null;
+}
+
+export function isHouseBackOccluded(x, y) {
+  return getHouseBackOcclusionMode(x, y) !== null;
 }
 
 export function isCityMapPointWithinBounds(x, y, bounds) {
