@@ -1504,11 +1504,11 @@
       '/sprites/classes/female/hunt/valkyrie_walk_back.png': { frames: 8, fps: 6.5, loop: true, pingPong: false, painted: true, isWalk: true }
     };
 
-    // Uniform scale factors align median visible height for the six current walk-cycle variants.
-    // The shared target is the midpoint between the male and female Ossuary render heights.
+    // Per-variant CSS scales stay uniform and preserve each sprite's proportions and grounded feet.
+    // Ossuary receives a small perceptual size correction because its body reads shorter than its accessories.
     const CITY_WALKER_RENDER_SCALES = {
-      male: { ossuary: 1.03557, ash_knight: 0.98894, valkyrie: 1.06192 },
-      female: { ossuary: 0.96680, ash_knight: 0.98437, valkyrie: 0.95430 }
+      male: { ossuary: 1.08735, ash_knight: 0.98894, valkyrie: 1.06192 },
+      female: { ossuary: 1.01514, ash_knight: 0.98437, valkyrie: 0.95430 }
     };
 
     const state = {
