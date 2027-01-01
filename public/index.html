@@ -1505,10 +1505,10 @@
     };
 
     // Per-variant CSS scales stay uniform and preserve each sprite's proportions and grounded feet.
-    // Ossuary receives a small perceptual size correction because its body reads shorter than its accessories.
+    // Ossuary uses a 7% perceptual size correction over its original scale because its body reads shorter.
     const CITY_WALKER_RENDER_SCALES = {
-      male: { ossuary: 1.08735, ash_knight: 0.98894, valkyrie: 1.06192 },
-      female: { ossuary: 1.01514, ash_knight: 0.98437, valkyrie: 0.95430 }
+      male: { ossuary: 1.10806, ash_knight: 0.98894, valkyrie: 1.06192 },
+      female: { ossuary: 1.03448, ash_knight: 0.98437, valkyrie: 0.95430 }
     };
 
     const state = {
