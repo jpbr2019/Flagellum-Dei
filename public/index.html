@@ -626,6 +626,7 @@
       display: flex;
       align-items: flex-end;
       justify-content: center;
+      scale: var(--city-walker-render-scale, 1);
       transform-origin: 50% 100%;
       filter: drop-shadow(0 0 1px rgba(196, 220, 236, 0.32));
     }
@@ -1501,6 +1502,13 @@
       '/sprites/classes/male/hunt/valkyrie_walk_back.png': { frames: 8, fps: 6.5, loop: true, pingPong: false, painted: true, isWalk: true },
       '/sprites/classes/female/hunt/valkyrie_walk.png': { frames: 8, fps: 6.5, loop: true, pingPong: false, painted: true, isWalk: true },
       '/sprites/classes/female/hunt/valkyrie_walk_back.png': { frames: 8, fps: 6.5, loop: true, pingPong: false, painted: true, isWalk: true }
+    };
+
+    // Uniform scale factors align median visible height for the six current walk-cycle variants.
+    // The shared target is the midpoint between the male and female Ossuary render heights.
+    const CITY_WALKER_RENDER_SCALES = {
+      male: { ossuary: 1.03557, ash_knight: 0.98894, valkyrie: 1.06192 },
+      female: { ossuary: 0.96680, ash_knight: 0.98437, valkyrie: 0.95430 }
     };
 
     const state = {
@@ -2827,7 +2835,10 @@
       if (!wrap || !c) return;
       const gender = c.gender || state.creator.gender || 'Masculino';
       const classId = resolveClassSpriteId(c.class_name);
-      const key = `${getGenderFolder(gender)}:${classId}`;
+      const genderFolder = getGenderFolder(gender);
+      const renderScale = CITY_WALKER_RENDER_SCALES[genderFolder]?.[classId] ?? 1;
+      wrap.style.setProperty('--city-walker-render-scale', renderScale.toFixed(5));
+      const key = `${genderFolder}:${classId}`;
       if (cityWorld.walkerSpriteKey === key) return;
       cityWorld.walkerSpriteKey = key;
       cityWorld.walkerAnim?.destroy(); cityWorld.walkerAnim = null;
