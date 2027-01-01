@@ -3027,7 +3027,7 @@
         if (cityWorld.keys.has('arrowdown') || cityWorld.keys.has('s')) ky += 1;
         if (kx !== 0 || ky !== 0) {
           const mag = Math.hypot(kx, ky);
-          const spd = (8.0 / CITY_ENV_SCALE) * dt * Math.min(1, mag);
+          const spd = (9.5 / CITY_ENV_SCALE) * dt * Math.min(1, mag);
           const nx = cityWorld.x + (kx / mag) * spd;
           const ny = cityWorld.y + (ky / mag) * spd;
           cityWorld.path = []; cityWorld.target = null; cityWorld.idleTimer = 3.2;
@@ -3047,7 +3047,7 @@
           const dx = cityWorld.target.x - cityWorld.x;
           const dy = cityWorld.target.y - cityWorld.y;
           const dist = Math.hypot(dx, dy);
-          const spd = (7.1 / CITY_ENV_SCALE) * dt;
+          const spd = (8.6 / CITY_ENV_SCALE) * dt;
           const wantBack = Math.abs(dy) > Math.abs(dx) * 0.65 && dy < 0;
           cityWorld.facingBack = wantBack;
           if (wantBack) cityWorld.facingLeft = false;
